@@ -14,6 +14,9 @@ provisioning" work with it. The table says honestly how each was checked.
 | Nextcloud 30 | LDAP backend | ✅ **real Nextcloud**, Talaan 0.2.0, plain LDAP: login, groups from `member`, SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/nextcloud-test.sh)) |
 | Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | see [API gateways](api-gateways.md); checked by hand against a running server |
 
+The examples use port 3389 (a host install). **On Kubernetes, use the Service**:
+`talaan.<namespace>.svc`, port **389** (636 for LDAPS).
+
 Found a tool that misbehaves? Please [open an issue](https://github.com/talaan-dev/talaan/issues)
 with the tool's version and its LDAP log.
 

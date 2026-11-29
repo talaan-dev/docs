@@ -30,6 +30,8 @@ before you put a company's logins on it.
 | **Failover was manual**: if the primary died, you promoted a replica by hand | **Fixed in 0.3.0**: a [Raft cluster](../guides/replication.md#a-cluster-with-automatic-failover-raft) of 3 or 5 members elects a new leader in about a second and loses no acknowledged write. Checked with three real servers: formation, referral, lockout on every member, the leader killed, a restarted member catching up | [Manual promotion](../guides/replication.md#when-the-primary-fails) with primary + replicas |
 | In a cluster, clients that do not follow referrals (for example Keycloak in writable mode) must reach the leader for writes, and there is no "leader" Service | **Planned**: followers forward writes to the leader, so any member accepts them | Enable referral following in the client, or use primary + replicas and point writes at `talaan-primary` |
 | `talaan restore` and `talaan compact` do not work on a cluster member; a cluster starts from empty data | **Built, ships in 0.4.0**: `talaan serve --seed-from <old talaan.redb>` on the first member starts a cluster from existing data, history included, and the others copy it. **Planned**: compaction of all members at the same point through the leader | Restore or compact a single server |
+| On Kubernetes, a cluster member's id is its pod ordinal, so a founder (`talaan-0`) that lost its volume cannot come back under a new id | **Planned for 0.4.0**: an id offset or per-pod id, so a replacement gets a new id | Restore the volume from a snapshot; volumes are kept on delete (`Retain`). [Details](../guides/replication.md#a-member-lost-its-data) |
+| Raising `replicaCount` does not add the new pods to the cluster | **Planned**: the leader adds listed members that are not in the cluster yet, opt-in (adding is safe; removing stays manual) | `talaan cluster add` after scaling up; `cluster remove` before scaling down ([how](../guides/replication.md#on-kubernetes)) |
 | A restarted member forced a new election even when the leader was healthy | **Fixed in 0.3.0** (pre-vote and one leader per term in talaan-raft); checked by restarting a follower: term and leader stay | None needed |
 | Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |
 | Lockout counters were per server | **Fixed in 0.3.0** for accounts: a lock on any server applies on all of them, and replicas still count while the primary is down. Per-address locks and rate limits stay per server **on purpose** (each protects its own server) | Limit a whole cluster at the load balancer or [API gateway](../guides/api-gateways.md) |
@@ -54,7 +56,7 @@ before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, and the integration tests re-run on 0.3 |
+| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, a subschema entry, computed operational attributes and optional nested groups, per-pod cluster ids on Kubernetes, and the integration tests re-run on 0.3 |
 | **Later** | write forwarding in a cluster, seeding and compaction for clusters, password policy, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).

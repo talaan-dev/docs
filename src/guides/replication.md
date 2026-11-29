@@ -129,7 +129,31 @@ helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
 ```
 
 The pods find each other through the headless Service, form the cluster and elect a leader on
-their own. A PodDisruptionBudget lets Kubernetes drain only one member at a time.
+their own: only `talaan-0` (member 1) forms it, and brings in the others. Members prefer
+different nodes, and a PodDisruptionBudget lets Kubernetes drain only one at a time. Check it:
+
+```sh
+kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster status
+```
+
+**Scaling** changes the member list but not the cluster by itself:
+
+- **Up**: raise `replicaCount` (all pods restart one by one with the new list), then add each
+  new pod. Pod `talaan-3` is member 4:
+
+  ```sh
+  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add 4 \
+    --raft-url http://talaan-3.talaan-headless.talaan.svc:8080 \
+    --ldap-url ldap://talaan-3.talaan-headless.talaan.svc:3389 \
+    --api-url  http://talaan-3.talaan-headless.talaan.svc:8080
+  ```
+
+- **Down**: `cluster remove <id>` for each member that goes, **then** lower `replicaCount`.
+
+Keep an odd number of voters (3 or 5).
+
+Writes through the `talaan` Service land on any member, usually a follower, which answers
+with a referral to the leader. Use clients that follow referrals, or see the known issues.
 
 ### Anywhere else
 
@@ -193,9 +217,31 @@ passes it to the leader.
 
 > **⚠️ Warning**
 >
-> **Never add back a removed id with empty data**: give it a new id. And never set
-> `join = false` (or leave out `join`) on a member that was not in the first members list.
-> Either can make two leaders.
+> **Never bring back a removed id with empty data**: give it a new id. A member with an old
+> id and no memory of its votes can help elect two leaders. See
+> [A member lost its data](#a-member-lost-its-data).
+
+### A member lost its data
+
+If a member's volume is gone, it comes back empty under its old id. Talaan protects the
+cluster where it can:
+
+- **The founder** (member 1, `talaan-0` on Kubernetes) refuses to start when its Raft state is
+  new but the others have a cluster: *"it lost its data. Give it a new id"*.
+- **Any other member** is copied again by the leader and rejoins. That is safe once it has
+  caught up; the narrow risk is a vote cast while it had no memory of its earlier vote.
+
+To bring the founder back on Kubernetes, where the id comes from the pod's ordinal:
+remove member 1 from the cluster on a healthy member (`cluster remove 1`), and restore its
+volume from a snapshot. If there is none, run the cluster on the remaining members and add a
+new member with a new id when 0.4.0 lets a pod's id be set independently of its ordinal (planned).
+Keep volumes on `Retain` (the chart's default) so this stays rare.
+
+### Protect the Raft port
+
+Members talk over plain HTTP on port 8080, with the cluster secret as a Bearer token. Inside a
+trusted network that is fine. Otherwise add a NetworkPolicy that lets only the release's pods
+(and your ingress or gateway) reach 8080, or put TLS in front of it.
 
 ### Not available in a cluster (yet)
 
