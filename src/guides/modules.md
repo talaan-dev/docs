@@ -1,0 +1,49 @@
+# Modules
+
+Talaan is built from small crates. The core is always there; everything else is a
+**module** you can leave out at build time or switch off at run time.
+
+| Module | Repository | Adds | Default |
+|---|---|---|---|
+| *(always)* | [talaan-core](https://github.com/talaan-dev/talaan-core), [talaan-store-redb](https://github.com/talaan-dev/talaan-store-redb), [talaan-ldap](https://github.com/talaan-dev/talaan-ldap) | the directory, its log, LDAP | on |
+| `ldaps` | talaan-ldap (`tls`) | LDAPS with rustls | on |
+| `api` | [talaan-api](https://github.com/talaan-dev/talaan-api) | `/api/v1`: search (and time travel), history, events, backup | on |
+| `scim` | [talaan-scim](https://github.com/talaan-dev/talaan-scim) | `/scim/v2`: Users, Groups | on |
+| `metrics` | [talaan-metrics](https://github.com/talaan-dev/talaan-metrics) | `/metrics` for Prometheus | on |
+| `webhooks` | [talaan-webhook](https://github.com/talaan-dev/talaan-webhook) | signed CloudEvents webhooks | on |
+| `otlp` | [talaan-otel](https://github.com/talaan-dev/talaan-otel) | OpenTelemetry traces | off |
+| `replica` | [talaan-replica](https://github.com/talaan-dev/talaan-replica) | run as a [read replica](replication.md) (`replication.role`, not `[modules]`) | built in |
+
+Any HTTP module also brings `/livez` and `/readyz`.
+
+## At run time
+
+```sh
+talaan config enable monitoring metrics
+talaan config enable monitoring otlp
+talaan config disable scim
+talaan config show
+```
+
+Edits keep the comments in your `talaan.toml`. Restart Talaan to apply.
+
+## At build time
+
+```sh
+cargo build --release --no-default-features --features ldaps,metrics
+docker build --build-arg FEATURES="ldaps,metrics" .
+```
+
+| Build | Binary size |
+|---|---|
+| everything | 10.0 MB |
+| LDAP + LDAPS | 7.1 MB |
+| LDAP only (no TLS) | 3.6 MB |
+
+If a module is switched on in the config but was not built in, Talaan warns at startup and
+`config show` says *not compiled into this build*.
+
+## Planned
+
+`cluster` (automatic failover with Raft), `web` (a UI) and `mcp` (an MCP server). The CLI answers
+*planned but not available yet* when you ask for them.

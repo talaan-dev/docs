@@ -1,0 +1,16 @@
+[book]
+title = "Talaan"
+description = "A lightweight LDAP directory that remembers everything."
+authors = ["The Talaan contributors"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/talaan-dev/talaan"
+edit-url-template = "https://github.com/talaan-dev/docs/edit/main/{path}"
+site-url = "/docs/"
+default-theme = "light"
+preferred-dark-theme = "navy"
+
+[output.html.search]
+enable = true
