@@ -8,7 +8,7 @@ Download it from [GitHub Releases](https://github.com/talaan-dev/talaan/releases
 `talaan-linux-x86_64` (all modules) or `talaan-minimal-linux-x86_64` (LDAP and LDAPS only).
 
 ```sh
-VERSION=v0.3.0
+VERSION=v0.3.1
 base=https://github.com/talaan-dev/talaan/releases/download/$VERSION
 curl -LO $base/talaan-linux-x86_64 -LO $base/SHA256SUMS -LO $base/talaan.service -LO $base/talaan.toml
 sha256sum -c SHA256SUMS --ignore-missing

@@ -1,6 +1,6 @@
 # Where we are now
 
-**Current release: 0.3.0** (30 November 2026). It fixes most of the issues v0.2 listed;
+**Current release: 0.3.1** (30 November 2026; 0.3.1 fixes the cluster CLI and hardens clusters). It fixes most of the issues v0.2 listed;
 see the [changelog](../reference/changelog.md). Talaan is still young: read the known issues
 before you put a company's logins on it.
 
@@ -28,7 +28,7 @@ before you put a company's logins on it.
 |---|---|---|
 | **Failover was manual**: if the primary died, you promoted a replica by hand | **Fixed in 0.3.0**: a [Raft cluster](../guides/replication.md#a-cluster-with-automatic-failover-raft) of 3 or 5 members elects a new leader in about a second and loses no acknowledged write. Checked with three real servers: formation, referral, lockout on every member, the leader killed, a restarted member catching up | [Manual promotion](../guides/replication.md#when-the-primary-fails) with primary + replicas |
 | In a cluster, clients that do not follow referrals (for example Keycloak in writable mode) must reach the leader for writes, and there is no "leader" Service | **Planned**: followers forward writes to the leader, so any member accepts them | Enable referral following in the client, or use primary + replicas and point writes at `talaan-primary` |
-| `talaan restore` and `talaan compact` do not work on a cluster member; a cluster starts from empty data | **Planned**: `--seed` on the first member starts a cluster from existing data (the others copy it); compaction of all members at the same point through the leader | Restore or compact a single server |
+| `talaan restore` and `talaan compact` do not work on a cluster member; a cluster starts from empty data | **Built, ships in 0.4.0**: `talaan serve --seed-from <old talaan.redb>` on the first member starts a cluster from existing data, history included, and the others copy it. **Planned**: compaction of all members at the same point through the leader | Restore or compact a single server |
 | A restarted member forced a new election even when the leader was healthy | **Fixed in 0.3.0** (pre-vote and one leader per term in talaan-raft); checked by restarting a follower: term and leader stay | None needed |
 | Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |
 | Lockout counters were per server | **Fixed in 0.3.0** for accounts: a lock on any server applies on all of them, and replicas still count while the primary is down. Per-address locks and rate limits stay per server **on purpose** (each protects its own server) | Limit a whole cluster at the load balancer or [API gateway](../guides/api-gateways.md) |
@@ -44,7 +44,7 @@ before you put a company's logins on it.
 | API gateways could not use Talaan to log in | **Fixed in 0.3.0**: [forward auth](../guides/api-gateways.md) for Traefik, nginx, Caddy, Envoy, Emissary, Kong | Gateway LDAP plugins |
 | Replica pods from the Helm chart did not start with image 0.2.0 (it was built without the `replica` feature) | **Fixed in 0.3.0**: the image includes it, and CI now fails if the image misses any default feature | Build the image with `--build-arg FEATURES=...,replica` |
 | `--set suffix=dc=example,dc=org` was split by Helm at the comma | **Fixed in chart 0.3.1**: the chart refuses a split suffix and shows the escaped form | Escape commas: `dc=example\,dc=org` |
-| Not yet run against real SSSD, Gitea, Grafana, Authentik, Nextcloud | **Planned for 0.3.0**: each gets a throwaway-cluster test like Keycloak's, kept in [talaan-e2e](https://github.com/talaan-dev/talaan-e2e) | Their settings are on [Integrations](../guides/integrations.md) |
+| Not yet run against real Authentik and Nextcloud | **In progress**: SSSD, Gitea and Grafana now pass their throwaway-cluster tests, like Keycloak ([talaan-e2e/cluster](https://github.com/talaan-dev/talaan-e2e/tree/main/cluster)); Authentik and Nextcloud are next | Their settings are on [Integrations](../guides/integrations.md) |
 | No web UI, no MCP server | **Built, ships in 0.4.0**: [talaan-web](https://github.com/talaan-dev/talaan-web) (browse, search, history, time travel, edit, unlock at `/ui`) and an MCP server at `/mcp`, both modules off by default, using the same logins, lockout and access rules as LDAP. Try the UI now: `cargo run --example demo` in talaan-web | LDAP tools, SCIM, the HTTP API |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
 | Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
@@ -54,7 +54,7 @@ before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.4.0** | the web UI and the MCP server (modules, off by default), and the integration tests with SSSD, Gitea, Grafana, Authentik and Nextcloud |
+| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, and the Authentik and Nextcloud tests |
 | **Later** | write forwarding in a cluster, seeding and compaction for clusters, password policy, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).

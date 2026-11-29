@@ -3,6 +3,18 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.3.1 — 2026-11-30
+
+The server binary only; the libraries stay at 0.3.0.
+
+### Fixed (found in review by Carl)
+- `talaan cluster status|add|remove` sent an empty secret when it came from `secret_file` (the Helm chart's
+  case), and did not take the member id from the host name.
+- Split-brain guard: only the founding member (lowest id) forms the cluster, and it refuses to start if it lost
+  its Raft state while the cluster exists.
+- Webhooks after a leader change arrive in order.
+- Member URLs are checked at startup.
+
 ## v0.3.0 — 2026-11-30
 
 ### Fixed (known issues listed for v0.2)
