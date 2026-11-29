@@ -17,7 +17,7 @@
 
 | Tag | Meaning |
 |---|---|
-| `0.2.0`, `0.2` | a release |
+| `0.3.0`, `0.3` | the latest release (`0.2.0` and older stay available) |
 | `edge` | the latest build of `main` |
 | `sha-<commit>` | one exact build |
 
@@ -26,7 +26,7 @@
 The images are signed with Sigstore (keyless, from GitHub Actions):
 
 ```sh
-cosign verify ghcr.io/talaan-dev/talaan:0.2.0 \
+cosign verify ghcr.io/talaan-dev/talaan:0.3.0 \
   --certificate-identity-regexp 'https://github.com/talaan-dev/talaan/.github/workflows/ci.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

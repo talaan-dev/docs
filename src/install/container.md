@@ -12,7 +12,7 @@ docker run -d --name talaan \
   -v talaan:/var/lib/talaan \
   -e TALAAN_SUFFIX=dc=example,dc=org \
   -e TALAAN_ADMIN_PASSWORD='a-long-admin-passphrase' \
-  ghcr.io/talaan-dev/talaan:0.2.0
+  ghcr.io/talaan-dev/talaan:0.3.0
 docker logs -f talaan
 ```
 
@@ -22,7 +22,7 @@ docker logs -f talaan
 ```yaml
 services:
   talaan:
-    image: ghcr.io/talaan-dev/talaan:0.2.0
+    image: ghcr.io/talaan-dev/talaan:0.3.0
     ports: ["3389:3389", "8080:8080"]
     environment:
       TALAAN_SUFFIX: dc=example,dc=org

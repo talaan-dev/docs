@@ -1,6 +1,6 @@
 # API gateways: Talaan as the login check
 
-> **New in 0.3.0** (not released yet). Built by the [talaan-gateway](https://github.com/talaan-dev/talaan-gateway) module.
+> **New in 0.3.0.** Built by the [talaan-gateway](https://github.com/talaan-dev/talaan-gateway) module.
 
 Many gateways can ask another service "may this request through?" before passing it on. This is
 called *forward auth*. Talaan can answer that question. The gateway sends it the request's

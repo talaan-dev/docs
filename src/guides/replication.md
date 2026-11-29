@@ -102,7 +102,7 @@ that is usually a few milliseconds of writes; with 0.2's 1-second poll, up to ab
 
 ## A cluster with automatic failover (Raft)
 
-> **New in 0.3.0** (not released yet). Built by [talaan-raft](https://github.com/talaan-dev/talaan-raft).
+> **New in 0.3.0.** Built by [talaan-raft](https://github.com/talaan-dev/talaan-raft).
 
 In a cluster, every server is an equal **member**. The members elect a **leader** among
 themselves. The leader takes the writes, and a write counts only when a majority of the members
@@ -178,8 +178,24 @@ talaan cluster add 5 ... --learner      # a read-only member that never votes
 talaan cluster remove 2
 ```
 
-A new member copies the whole directory first, then gets a vote. **Never add back a removed id
-with empty data**: give it a new id. Reusing one can make two leaders.
+Start the new member first, with `join = true` and no members list, so it waits to be added
+instead of forming a cluster of its own:
+
+```toml
+[cluster]
+id = 4
+secret_file = "/etc/talaan/cluster-secret"
+join = true
+```
+
+It copies the whole directory, then gets a vote. Run `cluster add` on any member: a follower
+passes it to the leader.
+
+> **⚠️ Warning**
+>
+> **Never add back a removed id with empty data**: give it a new id. And never set
+> `join = false` (or leave out `join`) on a member that was not in the first members list.
+> Either can make two leaders.
 
 ### Not available in a cluster (yet)
 
