@@ -100,11 +100,98 @@ Changes the old primary accepted but no replica had copied yet are lost. With st
 that is usually a few milliseconds of writes; with 0.2's 1-second poll, up to about a second. Restore them from a recent
 [backup](backup-restore.md) of the old primary, if its disk survived, by comparing logs.
 
+## A cluster with automatic failover (Raft)
+
+> **New in 0.3.0** (not released yet). Built by [talaan-raft](https://github.com/talaan-dev/talaan-raft).
+
+In a cluster, every server is an equal **member**. The members elect a **leader** among
+themselves. The leader takes the writes, and a write counts only when a majority of the members
+has stored it. If the leader dies, the others elect a new one within about a second. No write
+that was acknowledged is lost, and nobody promotes anything by hand.
+
+| | Primary + replicas | Raft cluster |
+|---|---|---|
+| Who writes | the primary you chose | the elected leader |
+| When the writer dies | [promote a replica by hand](#when-the-primary-fails) | a new leader within about a second |
+| Writes lost when the writer dies | the last few milliseconds | none that were acknowledged |
+| Servers | 1 + any number | 3 or 5 (odd, so a majority survives a loss) |
+| Survives losing | the replicas, not the primary (for writes) | any 1 of 3, or 2 of 5 |
+
+### On Kubernetes
+
+```sh
+kubectl -n talaan create secret generic talaan \
+  --from-literal=admin-password='...' \
+  --from-literal=api-token="$(openssl rand -hex 32)" \
+  --from-literal=cluster-secret="$(openssl rand -hex 32)"
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+  --set cluster.enabled=true --set replicaCount=3
+```
+
+The pods find each other through the headless Service, form the cluster and elect a leader on
+their own. A PodDisruptionBudget lets Kubernetes drain only one member at a time.
+
+### Anywhere else
+
+Every member gets the same `[cluster.members]` list, and its own `id`:
+
+```toml
+api_token_file = "/etc/talaan/api-token"          # the same on every member
+
+[cluster]
+id = 1                                             # unique; never reuse an id
+secret_file = "/etc/talaan/cluster-secret"         # the same on every member, 32+ characters
+
+[cluster.members]
+1 = { raft_url = "http://ldap1.example.org:8080", ldap_url = "ldap://ldap1.example.org:3389", api_url = "http://ldap1.example.org:8080" }
+2 = { raft_url = "http://ldap2.example.org:8080", ldap_url = "ldap://ldap2.example.org:3389", api_url = "http://ldap2.example.org:8080" }
+3 = { raft_url = "http://ldap3.example.org:8080", ldap_url = "ldap://ldap3.example.org:3389", api_url = "http://ldap3.example.org:8080" }
+```
+
+Start all members with **empty data directories**. Then check:
+
+```sh
+talaan cluster status
+# member 1 is Follower; leader 3; term 1; applied 4
+# voters: [1, 2, 3]
+```
+
+Members talk to each other over their HTTP port (`/raft/*`), authenticated by the cluster
+secret. Put that port on a private network or behind TLS.
+
+### What clients see
+
+- **Reads** work on every member.
+- **Writes** on a member that is not the leader get a **referral** to the leader (LDAP result
+  10, HTTP 503). Clients that follow referrals just work. Others should send writes to the
+  leader; see the known issues below.
+- **Failed logins** on any member count towards a lockout on all of them.
+- **Webhooks** are sent by the leader only. After a leader change the new leader sends the
+  last 1,000 changes again, so a change is delivered **at least once** and sometimes twice.
+  Drop duplicates by the CloudEvent `id`, which is the same every time for the same change.
+
+### Change the members
+
+```sh
+talaan cluster add 4 --raft-url http://ldap4:8080 --ldap-url ldap://ldap4:3389 --api-url http://ldap4:8080
+talaan cluster add 5 ... --learner      # a read-only member that never votes
+talaan cluster remove 2
+```
+
+A new member copies the whole directory first, then gets a vote. **Never add back a removed id
+with empty data**: give it a new id. Reusing one can make two leaders.
+
+### Not available in a cluster (yet)
+
+`talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
+logs. To compact or restore, use a single server for now. Both are on the
+[known issues list](../about/where-we-are.md).
+
 ## Limits, and what comes next
 
 | Limit | Status |
 |---|---|
-| Failover is manual | **In progress**: Raft consensus (talaan-raft). A prototype elects a leader, survives the leader's loss and brings a restarted member back to an identical log; the network transport and `talaan cluster` commands come next |
+| Failover is manual | **Fixed in 0.3.0**: a [Raft cluster](#a-cluster-with-automatic-failover-raft) elects a new leader by itself. Primary + replicas stays available for setups that want it |
 | Replicas poll (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming (long-poll) |
 | Lockout counters are per server | **Fixed in 0.3.0** for accounts: a lock applies on every server. Per-address locks and rate limits stay per server on purpose: each protects the server it runs on. Limit a whole cluster at your load balancer or [API gateway](api-gateways.md) |
 | Webhooks fire only on the primary | by design: each change is announced once |

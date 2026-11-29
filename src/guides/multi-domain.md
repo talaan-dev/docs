@@ -15,7 +15,7 @@ table says which parts of the Active Directory idea fit, and why.
 | Delegated administration of a domain or OU | ✅ [access rules](access-control.md) on a subtree | A group gets add/write/delete rights on its subtree only. |
 | Several unrelated domains in one place | ✅ several naming contexts | e.g. your company's and a partner's users, kept apart. |
 | Global Catalog (search every domain at once) | ✅ by design | One server holds all its naming contexts; a search of the parent also returns referrals to child servers. |
-| Domain controllers replicating to each other | ✅ partly: [primary + read replicas](replication.md) | One writer, many readers. Raft (in progress) adds automatic failover, still with one writer at a time. |
+| Domain controllers replicating to each other | ✅ [primary + read replicas](replication.md), or from 0.3.0 a [Raft cluster](replication.md#a-cluster-with-automatic-failover-raft) | One writer at a time; a cluster elects a new one by itself when it fails. |
 | Several writable masters at once | ❌ not planned | Two writers can accept conflicting changes. One ordered log is what makes Talaan's history and time travel exact. |
 | Forests and trusts between domains | ❌ does not fit | A trust is a Kerberos and Windows security feature, not an LDAP one. |
 | Kerberos, Group Policy, joining Windows PCs | ❌ does not fit | That is a Windows domain controller. Use Active Directory or Samba AD. |

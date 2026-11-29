@@ -157,4 +157,4 @@
   that signs and verifies images.
 
 **Raft**
-: A way for several servers to agree on one log, and to pick a new leader by themselves when one fails. Being built for Talaan (talaan-raft).
+: A way for several servers to agree on one log, and to pick a new leader by themselves when one fails. Talaan clusters use it from 0.3.0 (talaan-raft).

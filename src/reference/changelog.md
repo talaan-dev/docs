@@ -9,6 +9,7 @@ before 1.0, a minor version may change behaviour.
 
 | v0.2 issue | 0.3.0 |
 |---|---|
+| Failover was manual | **Raft cluster** (`[cluster]`, chart `cluster.enabled`): automatic leader election, no lost acknowledged writes; `talaan cluster status/add/remove`. Raft by Carl |
 | Replicas polled the primary | **Streaming**: replicas long-poll and get each change within milliseconds (`replication.long_poll_seconds`) |
 | Lockout counted per server | Failed logins on replicas reach the primary; **account locks apply on every server**, and replicas still count while the primary is down |
 | No schema checks | **Schema**: required attributes of standard classes, syntax of well-known attributes (`[schema] enforce`) |
@@ -22,6 +23,7 @@ before 1.0, a minor version may change behaviour.
 
 ### Added
 - **Referral entries** (RFC 3296) and the **ManageDsaIT** control: a subtree can live on another server.
+- Webhooks: the CloudEvent `id` is stable (`<seq>-<at_ms>`), so receivers can drop duplicates; in a cluster only the leader sends, at least once.
 - **API gateway forward auth** (`/gateway/auth`, module `gateway`, off by default), by Carl.
 - `DirError::Unavailable`: LDAP `unavailable` (52), HTTP 503, for a cluster without a leader.
 - `POST /api/v1/bind-failures` (admin) for replicas reporting failed logins; `GET /api/v1/backup?wait=` long-poll.

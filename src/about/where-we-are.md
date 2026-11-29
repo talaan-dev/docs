@@ -27,7 +27,10 @@ issues before you put a company's logins on it.
 
 | Issue | Status | What to do today |
 |---|---|---|
-| **Failover is manual**: if the primary dies, you promote a replica by hand | **In progress**: Raft consensus ([talaan-raft](https://github.com/talaan-dev)). A prototype with three real servers elects a leader, keeps taking writes after the leader is killed, and brings a restarted member back to an identical log. Next: the network transport and `talaan cluster init/join/status` | [Manual promotion](../guides/replication.md#when-the-primary-fails); frequent backups |
+| **Failover was manual**: if the primary died, you promoted a replica by hand | **Fixed in 0.3.0**: a [Raft cluster](../guides/replication.md#a-cluster-with-automatic-failover-raft) of 3 or 5 members elects a new leader in about a second and loses no acknowledged write. Checked with three real servers: formation, referral, lockout on every member, the leader killed, a restarted member catching up | [Manual promotion](../guides/replication.md#when-the-primary-fails) with primary + replicas |
+| In a cluster, clients that do not follow referrals (for example Keycloak in writable mode) must reach the leader for writes, and there is no "leader" Service | **Planned**: followers forward writes to the leader, so any member accepts them | Enable referral following in the client, or use primary + replicas and point writes at `talaan-primary` |
+| `talaan restore` and `talaan compact` do not work on a cluster member | **Planned**: seed a new cluster from a backup, and compact all members at the same point through the leader | Restore or compact a single server |
+| A restarted member forces a new election even when the leader is healthy | **Being checked** (pre-vote in talaan-raft). Harmless, but it causes a short pause in writes and resends recent webhooks | None needed |
 | Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |
 | Lockout counters were per server | **Fixed in 0.3.0** for accounts: a lock on any server applies on all of them, and replicas still count while the primary is down. Per-address locks and rate limits stay per server **on purpose** (each protects its own server) | Limit a whole cluster at the load balancer or [API gateway](../guides/api-gateways.md) |
 | No attribute **schema** checks | **Fixed in 0.3.0**: required attributes for the standard classes, and the syntax of well-known attributes. Unknown classes stay open for applications | Validate in the provisioning tool |
@@ -43,7 +46,7 @@ issues before you put a company's logins on it.
 | Replica pods from the Helm chart did not start with image 0.2.0 (it was built without the `replica` feature) | **Fixed in 0.3.0**: the image includes it, and CI now fails if the image misses any default feature | Build the image with `--build-arg FEATURES=...,replica` |
 | `--set suffix=dc=example,dc=org` was split by Helm at the comma | **Fixed in chart 0.3.1**: the chart refuses a split suffix and shows the escaped form | Escape commas: `dc=example\,dc=org` |
 | Not yet run against real SSSD, Gitea, Grafana, Authentik, Nextcloud | **Planned for 0.3.0**: each gets a throwaway-cluster test like Keycloak's, kept in [talaan-e2e](https://github.com/talaan-dev/talaan-e2e) | Their settings are on [Integrations](../guides/integrations.md) |
-| No web UI, no MCP server | **Planned**: separate programs on top of the HTTP API, so the server stays small | LDAP tools, SCIM, the HTTP API |
+| No web UI, no MCP server | **In progress**: the web UI is a module (`talaan-web`, off by default, at `/ui`) that uses the same logins, lockout and access rules as LDAP; the MCP server follows | LDAP tools, SCIM, the HTTP API |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
 | Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
 | Forests, trusts, Group Policy | **Do not fit** an LDAP server. [Why](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) | Active Directory or Samba AD for Windows |
@@ -52,7 +55,7 @@ issues before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.3.0** | everything marked *Fixed in 0.3.0* above, the integration tests, and Raft if the transport and `talaan cluster` commands are ready and tested in time; otherwise Raft becomes 0.4 |
-| **Later** | Raft (if not in 0.3.0), password policy, a web UI and an MCP server as separate programs, a Kubernetes operator |
+| **0.3.0** | everything marked *Fixed in 0.3.0* above, including the Raft cluster, and the integration tests |
+| **Later** | write forwarding in a cluster, restore and compaction for clusters, password policy, a web UI (a module, off by default) and an MCP server, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).
