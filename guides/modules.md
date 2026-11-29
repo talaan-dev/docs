@@ -36,7 +36,8 @@ docker build --build-arg FEATURES="ldaps,metrics" .
 | Build | Binary size |
 |---|---|
 | everything | 9.5 MB |
-| LDAP + LDAPS only | 3.6 MB |
+| LDAP + LDAPS | 7.1 MB |
+| LDAP only (no TLS) | 3.6 MB |
 
 If a module is switched on in the config but was not built in, Talaan warns at startup and
 `config show` says *not compiled into this build*.

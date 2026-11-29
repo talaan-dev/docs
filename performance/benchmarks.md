@@ -49,7 +49,8 @@ Ranges cover three runs.
 | | |
 |---|---|
 | Binary, all modules | 9.5 MB |
-| Binary, LDAP + LDAPS only | 3.6 MB |
+| Binary, LDAP + LDAPS | 7.1 MB |
+| Binary, LDAP only (no TLS) | 3.6 MB |
 | Memory at idle | 33 MB (13 MB with `MIMALLOC_PURGE_DELAY=0`) |
 | Memory peak under the 1,000-user test | 150–161 MB |
 | Memory peak under the 10,000-user test | 425 MB |
