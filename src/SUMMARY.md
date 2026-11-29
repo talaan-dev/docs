@@ -29,6 +29,7 @@
 - [Replication: more than one server](guides/replication.md)
 - [Several domains, and child domains](guides/multi-domain.md)
 - [Integrations: Keycloak and other tools](guides/integrations.md)
+- [API gateways: Talaan as the login check](guides/api-gateways.md)
 - [Modules](guides/modules.md)
 
 # Reference

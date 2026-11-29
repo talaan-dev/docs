@@ -12,6 +12,7 @@ provisioning" work with it. The table says honestly how each was checked.
 | Grafana | LDAP | configuration below, not yet run |
 | Authentik | LDAP source | configuration below, not yet run |
 | Nextcloud | LDAP backend | configuration below, not yet run |
+| Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | see [API gateways](api-gateways.md); checked by hand against a running server |
 
 Found a tool that misbehaves? Please [open an issue](https://github.com/talaan-dev/talaan/issues)
 with the tool's version and its LDAP log.
@@ -27,7 +28,9 @@ with the tool's version and its LDAP log.
 | Object-class inheritance (`inetOrgPerson` is also `person`) | ✅ |
 | Password Modify extended operation (RFC 3062) | ✅ |
 | Renames (modrdn) | ✅, and group members follow |
-| StartTLS, LDAPS, SASL PLAIN | ✅ |
+| StartTLS, LDAPS, SASL PLAIN | ✅; SASL EXTERNAL (client certificates) from 0.3.0 |
+| Referrals (RFC 3296) | ✅ writes on a replica; from 0.3.0, subtrees held by another server |
+| `jpegPhoto`, `userCertificate;binary` | ✅ from 0.3.0 |
 | Disabled accounts | ✅ `pwdAccountLockedTime` / SCIM `active` |
 
 ## Keycloak

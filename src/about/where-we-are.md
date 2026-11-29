@@ -1,8 +1,9 @@
 # Where we are now
 
-**Current release: v0.2** (November 2026). Every limit listed for v0.1 is fixed; see the
-[changelog](../reference/changelog.md). Talaan is still young: read the known issues below
-before you put a company's logins on it.
+**Current release: v0.2** (November 2026). **0.3.0 is being finished**: most of the issues
+v0.2 listed are fixed in the code and tested, and are released together. Items marked
+*0.3.0* below are not in a published release yet. Talaan is still young: read the known
+issues before you put a company's logins on it.
 
 ## What works today
 
@@ -20,29 +21,38 @@ before you put a company's logins on it.
 | Backup (offline and online), point-in-time restore | ✅ |
 | Prometheus metrics, Grafana dashboard, 8 alerts, OpenTelemetry, CloudEvents webhooks | ✅ |
 | Container image (amd64, arm64) with SBOM, provenance, signature; Helm chart; systemd | ✅ |
+| **Keycloak** user federation, read and write | ✅ checked against a real Keycloak 26.0.8 |
 
 ## Known issues, and the plan for each
 
-| Issue | Workaround today | Plan |
+| Issue | Status | What to do today |
 |---|---|---|
-| **Failover is manual**: if the primary dies, you promote a replica by hand, and up to ~1 s of unreplicated writes can be lost | [Manual promotion](../guides/replication.md#when-the-primary-fails); frequent backups | v0.3: Raft consensus, automatic election, no lost acknowledged writes |
-| Replicas poll the primary (up to `poll_interval_ms` behind) | Lower `poll_interval_ms` | v0.3: streaming replication |
-| Lockout and rate-limit counters are per server | Put per-address limits on a shared proxy if needed | v0.3: share through the replicated log |
-| No attribute **schema** checks beyond object-class inheritance | Validate in the provisioning tool | v0.3: schema rules (required/allowed attributes, syntaxes) |
-| **Binary values** (`jpegPhoto`, `userCertificate`) are refused | Store images elsewhere; reference by URL | v0.3: binary attributes with `;binary` |
-| SASL **EXTERNAL** (client certificates) and GSSAPI not supported | Simple bind or SASL PLAIN over TLS | EXTERNAL in v0.3; GSSAPI/Kerberos does not fit Talaan (see [Several domains](../guides/multi-domain.md)) |
-| The log and history index grow forever (about 4.8 MB per 1,000 users plus changes) | Plenty for most directories; backups stay small | v0.3: `talaan compact --before <time>` to drop old history on purpose |
-| `memberOf` and time travel: `memberOf` is computed from the current groups | Use the group's own history | Later: historical `memberOf` |
-| No `talaan login` (credentials are flags or environment variables) | `TALAAN_URL`, `TALAAN_API_TOKEN` | v0.3 |
-| No Windows or macOS binaries | Use the container image | Later |
-| No web UI, no MCP server | LDAP tools, SCIM, the HTTP API | Separate programs that use the API |
-| Not yet run against real SSSD, Gitea, Grafana, Authentik, Nextcloud | Their settings are on [Integrations](../guides/integrations.md) | Add each to the end-to-end tests |
+| **Failover is manual**: if the primary dies, you promote a replica by hand | **In progress**: Raft consensus ([talaan-raft](https://github.com/talaan-dev)). A prototype with three real servers elects a leader, keeps taking writes after the leader is killed, and brings a restarted member back to an identical log. Next: the network transport and `talaan cluster init/join/status` | [Manual promotion](../guides/replication.md#when-the-primary-fails); frequent backups |
+| Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |
+| Lockout counters were per server | **Fixed in 0.3.0** for accounts: a lock on any server applies on all of them, and replicas still count while the primary is down. Per-address locks and rate limits stay per server **on purpose** (each protects its own server) | Limit a whole cluster at the load balancer or [API gateway](../guides/api-gateways.md) |
+| No attribute **schema** checks | **Fixed in 0.3.0**: required attributes for the standard classes, and the syntax of well-known attributes. Unknown classes stay open for applications | Validate in the provisioning tool |
+| **Binary values** (`jpegPhoto`, `userCertificate`) were refused | **Fixed in 0.3.0**: stored byte for byte, `;binary` for certificates (RFC 4522) | Store images elsewhere |
+| No SASL **EXTERNAL** (client certificates) | **Fixed in 0.3.0** (`ldap.client_ca`) | Simple bind or SASL PLAIN over TLS |
+| SASL **GSSAPI** (Kerberos) | **Will not be added**: it needs a Kerberos KDC, which is a second security system. [Why, and what to use instead](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) | An identity provider for SSO; AD or Samba AD for Windows |
+| The log grows forever (about 4.8 MB per 1,000 users plus changes) | **Fixed in 0.3.0**: [`talaan compact --before <time>`](../guides/backup-restore.md#compaction-dropping-old-history), offline, safe with replicas | Plenty for most directories |
+| `memberOf` in time travel showed the current groups | **Fixed in 0.3.0**: `memberOf` as it was at that moment | Use the group's own history |
+| No `talaan login` | **Fixed in 0.3.0**: `talaan login` / `logout`; the saved login is used by `backup` | `TALAAN_URL`, `TALAAN_API_TOKEN` |
+| No Windows or macOS binaries | **Fixed in 0.3.0**: release builds for Windows x86_64 and macOS (Apple silicon and Intel), tested in CI on both | The container image |
+| A child domain could not live on another server | **Fixed in 0.3.0**: [referral entries](../guides/multi-domain.md#a-child-domain-on-another-server) (RFC 3296) with ManageDsaIT | Keep the child in the same server |
+| API gateways could not use Talaan to log in | **Fixed in 0.3.0**: [forward auth](../guides/api-gateways.md) for Traefik, nginx, Caddy, Envoy, Emissary, Kong | Gateway LDAP plugins |
+| Replica pods from the Helm chart did not start with image 0.2.0 (it was built without the `replica` feature) | **Fixed in 0.3.0**: the image includes it, and CI now fails if the image misses any default feature | Build the image with `--build-arg FEATURES=...,replica` |
+| `--set suffix=dc=example,dc=org` was split by Helm at the comma | **Fixed in chart 0.3.1**: the chart refuses a split suffix and shows the escaped form | Escape commas: `dc=example\,dc=org` |
+| Not yet run against real SSSD, Gitea, Grafana, Authentik, Nextcloud | **Planned for 0.3.0**: each gets a throwaway-cluster test like Keycloak's, kept in [talaan-e2e](https://github.com/talaan-dev/talaan-e2e) | Their settings are on [Integrations](../guides/integrations.md) |
+| No web UI, no MCP server | **Planned**: separate programs on top of the HTTP API, so the server stays small | LDAP tools, SCIM, the HTTP API |
+| No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
+| Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
+| Forests, trusts, Group Policy | **Do not fit** an LDAP server. [Why](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) | Active Directory or Samba AD for Windows |
 
 ## Roadmap
 
 | Version | Planned |
 |---|---|
-| **v0.3** | Raft replication with automatic failover, streaming replicas, schema rules, binary attributes, SASL EXTERNAL, log compaction, `talaan login`, shared throttling counters, a Kubernetes operator |
-| **Later** | web UI and MCP server as separate programs, Windows and macOS builds |
+| **0.3.0** | everything marked *Fixed in 0.3.0* above, the integration tests, and Raft if the transport and `talaan cluster` commands are ready and tested in time; otherwise Raft becomes 0.4 |
+| **Later** | Raft (if not in 0.3.0), password policy, a web UI and an MCP server as separate programs, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).

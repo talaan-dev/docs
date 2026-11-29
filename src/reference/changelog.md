@@ -3,6 +3,32 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.3.0 — not released yet
+
+### Fixed (known issues listed for v0.2)
+
+| v0.2 issue | 0.3.0 |
+|---|---|
+| Replicas polled the primary | **Streaming**: replicas long-poll and get each change within milliseconds (`replication.long_poll_seconds`) |
+| Lockout counted per server | Failed logins on replicas reach the primary; **account locks apply on every server**, and replicas still count while the primary is down |
+| No schema checks | **Schema**: required attributes of standard classes, syntax of well-known attributes (`[schema] enforce`) |
+| Binary values refused | **Binary attributes** byte for byte, `;binary` (RFC 4522) |
+| No SASL EXTERNAL | **Client-certificate login** (`ldap.client_ca`) |
+| The log grows forever | **`talaan compact --before`**: keeps the present and each entry's last change; replicas stay correct |
+| `memberOf` in time travel was current | **Historical `memberOf`** |
+| No `talaan login` | `talaan login` / `logout`; `backup` uses the saved login (`--offline` to skip it) |
+| No Windows or macOS builds | Release binaries for Windows x86_64, macOS arm64 and x86_64; CI tests both |
+| Replica pods did not start with image 0.2.0 | The image is built with `replica` (and `gateway`); CI checks the image has every default feature |
+
+### Added
+- **Referral entries** (RFC 3296) and the **ManageDsaIT** control: a subtree can live on another server.
+- **API gateway forward auth** (`/gateway/auth`, module `gateway`, off by default), by Carl.
+- `DirError::Unavailable`: LDAP `unavailable` (52), HTTP 503, for a cluster without a leader.
+- `POST /api/v1/bind-failures` (admin) for replicas reporting failed logins; `GET /api/v1/backup?wait=` long-poll.
+
+### Changed
+- Entries of standard classes must have their required attributes (for example `person` needs `cn` and `sn`). Set `[schema] enforce = false` to keep the 0.2 behaviour while you fix old data.
+
 ## v0.2.0 — 2026-11-29
 
 ### Fixed (every known issue listed for v0.1)

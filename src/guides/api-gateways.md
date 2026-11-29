@@ -1,0 +1,135 @@
+# API gateways: Talaan as the login check
+
+> **New in 0.3.0** (not released yet). Built by the [talaan-gateway](https://github.com/talaan-dev/talaan-gateway) module.
+
+Many gateways can ask another service "may this request through?" before passing it on. This is
+called *forward auth*. Talaan can answer that question. The gateway sends it the request's
+`Authorization` header, and Talaan checks the login and, if you ask, the user's groups.
+
+```text
+client ──► gateway ──► your app
+              │  ▲
+   Authorization │ 200 + X-Talaan-User / -Dn / -Groups
+              ▼  │     (or 401, 403, 429)
+            Talaan  /gateway/auth
+```
+
+## Turn it on
+
+The module is **off by default**: it is one more place that checks passwords, so you choose to
+open it.
+
+```toml
+[modules]
+gateway = true
+
+[gateway]
+cache_ttl = "30s"                  # reuse a "yes" this long; "0s" turns the cache off
+trusted_proxies = ["10.42.0.0/16"] # your gateway's addresses (see below)
+```
+
+Or `talaan config enable gateway`. With Helm:
+
+```sh
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
+  --set modules.gateway=true --set 'gateway.trustedProxies={10.42.0.0/16}'
+```
+
+The container image and the release binaries include the module. If you build from source, add
+the `gateway` feature: `cargo build --release --features gateway`.
+
+## The two endpoints
+
+| Endpoint | For | Who decides on groups |
+|---|---|---|
+| `/gateway/auth?group=admins&group=ops&mode=any` | Traefik, nginx, Caddy, APISIX, Kong (forward auth) | Talaan, from the query (`mode=all` needs every group; the default is any) |
+| `/gateway/auth/<original path>` | Envoy, Emissary, Istio `ext_authz` (HTTP) | the gateway, from `X-Talaan-Groups`; the query is ignored so a client cannot choose its own policy |
+
+A group is a name (`admins`) or a full DN (`cn=admins,ou=groups,dc=example,dc=org`).
+
+**Answers:**
+
+- **200** with `X-Talaan-User`, `X-Talaan-Dn` and `X-Talaan-Groups` (comma-separated names of
+  the user's direct groups). Pass these on to your app.
+- **401** with `WWW-Authenticate: Basic`: no login, or a wrong one.
+- **403**: logged in, but not in a required group.
+- **429** with `Retry-After`: the account or address is locked out.
+
+The `Authorization` header can be a Basic login (`ana` or a full DN, and the password) or
+`Bearer <api_token>`.
+
+## Same protection as LDAP
+
+- [Login lockout and rate limits](security.md) count these logins exactly like LDAP binds.
+  With replicas, a lockout on one server applies on all of them.
+- A cached "yes" is dropped as soon as the user, their password or one of their groups changes,
+  so `cache_ttl` only delays what nothing changed.
+- `X-Forwarded-For` is believed **only** from `trusted_proxies`. Without it, every request seems
+  to come from the gateway, and one bad client could lock the gateway's address out for everyone.
+- The policy never comes from request headers, because some gateways forward every header the
+  client sends.
+
+## Examples
+
+**Traefik**
+
+```yaml
+http:
+  middlewares:
+    talaan:
+      forwardAuth:
+        address: "http://talaan.talaan.svc:8080/gateway/auth?group=admins"
+        authResponseHeaders: ["X-Talaan-User", "X-Talaan-Groups"]
+```
+
+**nginx**
+
+```nginx
+location = /_auth {
+    internal;
+    proxy_pass http://talaan:8080/gateway/auth?group=admins;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+}
+location / {
+    auth_request /_auth;
+    auth_request_set $user $upstream_http_x_talaan_user;
+    proxy_set_header X-User $user;
+    proxy_pass http://app;
+}
+```
+
+**Caddy**
+
+```caddy
+forward_auth talaan:8080 {
+    uri /gateway/auth?group=admins
+    copy_headers X-Talaan-User X-Talaan-Groups
+}
+```
+
+**Emissary**
+
+```yaml
+apiVersion: getambassador.io/v3alpha1
+kind: AuthService
+metadata: { name: talaan }
+spec:
+  auth_service: "talaan.talaan.svc:8080"
+  path_prefix: "/gateway/auth"
+  allowed_request_headers: ["authorization"]
+  allowed_authorization_headers: ["x-talaan-user", "x-talaan-groups"]
+```
+
+## Gateways that already speak LDAP
+
+Kong `ldap-auth`, APISIX `ldap-auth` and nginx-ldap-auth do not need this module: point them at
+Talaan's LDAP port as described in [Integrations](integrations.md).
+
+## How it was checked
+
+The talaan-gateway crate has its own tests against a real directory. The binary was checked by
+hand against a running server. A user in `devs` got 200 with the three headers, `?group=devs`
+gave 200, `?group=ops` gave 403, a wrong password and a missing login gave 401, and the Envoy
+path gave 200 without reading the query. An end-to-end test is planned for the 0.3.0 release
+(`talaan-e2e/tests/gateway.rs`).

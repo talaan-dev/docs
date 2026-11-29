@@ -21,5 +21,5 @@
 
 * Very large directories (hundreds of thousands of entries): searches scan every entry until
   indexes arrive in v0.2. See [Speed tests](../performance/benchmarks.md).
-* Setups that need replication or high availability today: Raft replication is planned for v0.3.
+* Setups that need automatic failover today: replicas work, but promoting one is manual until Raft lands.
 * Windows domains: use Active Directory or Samba AD.

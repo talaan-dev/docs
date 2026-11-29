@@ -23,6 +23,7 @@ listen = "0.0.0.0:3389"
 # ldaps_listen = "0.0.0.0:3636"
 # tls_cert = "/etc/talaan/tls.crt"
 # tls_key = "/etc/talaan/tls.key"
+# client_ca = "/etc/talaan/client-ca.crt"    # 0.3.0: accept client certificates (SASL EXTERNAL)
 
 [http]
 listen = "0.0.0.0:8080"
@@ -33,6 +34,14 @@ scim = true
 metrics = true
 webhooks = true
 otlp = false
+gateway = false                              # 0.3.0: /gateway/auth for API gateways
+
+# [gateway]
+# cache_ttl = "30s"
+# trusted_proxies = ["10.42.0.0/16"]
+
+# [schema]
+# enforce = true                             # 0.3.0: required attributes and value syntax
 
 # More naming contexts (see "Several domains")
 # additional_suffixes = ["dc=branch,dc=example,dc=org"]
@@ -58,6 +67,7 @@ max_connections_per_ip = 0
 role = "primary"                             # primary | replica | auto
 # primary_url = "http://primary:8080"
 # token_file = "/etc/talaan/primary-api-token"
+# long_poll_seconds = 25                     # 0.3.0: streaming; 0 = poll every poll_interval_ms
 
 [access]
 keep_default_rules = true
@@ -85,6 +95,7 @@ keep_default_rules = true
 | `TALAAN_API_TOKEN` / `_FILE` | Bearer token for the API and SCIM, at least 32 characters |
 | `TALAAN_LDAP_LISTEN`, `TALAAN_LDAPS_LISTEN` | LDAP and LDAPS addresses |
 | `TALAAN_TLS_CERT`, `TALAAN_TLS_KEY` | PEM certificate chain and key for LDAPS |
+| `TALAAN_CLIENT_CA` | `ldap.client_ca`: CA that signs client certificates (SASL EXTERNAL) |
 | `TALAAN_HTTP_LISTEN` | HTTP address |
 | `TALAAN_WEBHOOK_URL`, `TALAAN_WEBHOOK_SECRET` | one webhook target |
 | `TALAAN_LOG` | log filter: `info`, `debug`, `talaan=debug,warn` |
@@ -97,8 +108,9 @@ keep_default_rules = true
 | `TALAAN_REPLICATION_ROLE`, `_PRIMARY_URL`, `_PRIMARY_LDAP_URL`, `_TOKEN`, `_TOKEN_FILE` | `[replication]` |
 | `MIMALLOC_PURGE_DELAY=0` | return freed memory immediately: lower memory, some search speed lost |
 
-See [Security](security.md), [Access control](access-control.md) and
-[Replication](replication.md) for what the new sections do.
+See [Security](security.md), [Access control](access-control.md),
+[Replication](replication.md), [API gateways](api-gateways.md) and
+[LDAP support](../reference/ldap-support.md#schema-030) for what the sections do.
 
 ## Secrets
 

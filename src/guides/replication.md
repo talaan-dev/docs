@@ -57,11 +57,20 @@ role = "replica"
 primary_url = "http://primary.example.org:8080"        # the primary's HTTP address
 primary_ldap_url = "ldap://primary.example.org:3389"   # sent to clients as the referral
 token_file = "/etc/talaan/primary-api-token"            # the primary's api_token
-poll_interval_ms = 1000
+poll_interval_ms = 1000                                # retry pause after an error
+long_poll_seconds = 25                                 # 0.3.0: wait on the primary for changes
 ```
 
 Start the replica with an **empty data directory**. It copies the whole log, then follows new
-changes, polling once a second when idle and continuously while catching up.
+changes. From 0.3.0 it **streams**: each request waits on the primary (up to
+`long_poll_seconds`) and returns the moment a change is written, so a replica is usually a few
+milliseconds behind instead of up to `poll_interval_ms`. Set `long_poll_seconds = 0` to poll
+like 0.2 did.
+
+**Failed logins on a replica** are sent to the primary (`POST /api/v1/bind-failures`), and the
+lock it writes reaches every server through the log, so an account locked on one server is
+locked on all of them. A replica also counts failures itself, so lockout still works while the
+primary is down.
 
 `role = "auto"` makes a server a replica unless its host name ends in `-0`; that is how the
 Helm chart works.
@@ -80,22 +89,22 @@ The Grafana dashboard has a *Replication* row, and the alerts `TalaanReplicaLagg
 
 ## When the primary fails
 
-v0.2 has **no automatic failover**. To promote a replica by hand:
+0.2 and 0.3.0 have **no automatic failover** yet (Raft is being built; see below). To promote a replica by hand:
 
 1. Make sure the old primary is stopped, so there are never two primaries.
 2. On the replica with the highest `talaan_replication_applied_sequence`, set
    `replication.role = "primary"` and restart it. It keeps its data and history.
 3. Point the other replicas (`primary_url`) and your write clients at the new primary.
 
-Changes the old primary accepted but no replica had copied yet are lost. With the default
-1-second poll that is at most about a second of writes. Restore them from a recent
+Changes the old primary accepted but no replica had copied yet are lost. With streaming (0.3.0)
+that is usually a few milliseconds of writes; with 0.2's 1-second poll, up to about a second. Restore them from a recent
 [backup](backup-restore.md) of the old primary, if its disk survived, by comparing logs.
 
 ## Limits, and what comes next
 
-| Limit in v0.2 | Plan |
+| Limit | Status |
 |---|---|
-| Failover is manual | v0.3: Raft consensus among voting servers, automatic leader election, no lost writes |
-| Replicas poll (up to `poll_interval_ms` behind) | v0.3: streaming replication |
-| Lockout and rate-limit counters are per server | v0.3: shared through the replicated log |
+| Failover is manual | **In progress**: Raft consensus (talaan-raft). A prototype elects a leader, survives the leader's loss and brings a restarted member back to an identical log; the network transport and `talaan cluster` commands come next |
+| Replicas poll (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming (long-poll) |
+| Lockout counters are per server | **Fixed in 0.3.0** for accounts: a lock applies on every server. Per-address locks and rate limits stay per server on purpose: each protects the server it runs on. Limit a whole cluster at your load balancer or [API gateway](api-gateways.md) |
 | Webhooks fire only on the primary | by design: each change is announced once |

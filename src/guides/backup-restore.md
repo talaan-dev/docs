@@ -19,6 +19,18 @@ TALAAN_API_TOKEN=... talaan backup -o backup.jsonl --url http://talaan:8080
 ```
 Uses `GET /api/v1/backup` (admin only), page by page.
 
+From 0.3.0 you can save the server and credentials once, in `~/.config/talaan/credentials.toml`
+(mode `0600`), and leave out `--url`, `-u` and `-p`:
+
+```sh
+talaan login http://talaan:8080 -u admin -p "$ADMIN_PW"   # checks the login, then saves it
+talaan login http://talaan:8080 --token "$TOKEN"         # or save the API token
+talaan backup -o backup.jsonl                            # uses the saved login
+talaan logout
+```
+
+With a saved login, `talaan backup --offline` still reads the local data directory.
+
 
 **Offline (server stopped)**
 
@@ -45,7 +57,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: ghcr.io/talaan-dev/talaan:0.2.0
+              image: ghcr.io/talaan-dev/talaan:0.2.0   # or later
               args: ["backup", "-o", "/backup/", "--url", "http://talaan:8080"]
               env:
                 - name: TALAAN_API_TOKEN
@@ -88,3 +100,33 @@ mv /var/lib/talaan /var/lib/talaan.broken
 mv /var/lib/talaan-restored /var/lib/talaan
 systemctl start talaan
 ```
+
+## Compaction: dropping old history
+
+> **New in 0.3.0.** This removes history for good. Take a backup first.
+
+The log keeps every change, so it only grows (about 4.8 MB per 1,000 users, plus their
+changes). If you do not need time travel before some date, drop that history:
+
+```sh
+systemctl stop talaan
+talaan backup -o before-compact.jsonl --offline
+talaan compact --before 2026-01-01T00:00:00Z --yes   # or a sequence number: --before 4182
+systemctl start talaan
+```
+
+What stays and what goes:
+
+| | After compaction |
+|---|---|
+| The directory as it is now | unchanged; every search and login works as before |
+| History and time travel from the cut-off on | unchanged |
+| Time travel and history before the cut-off | refused: `unwillingToPerform` (53) over LDAP, `400` over HTTP |
+| Each entry's newest change, and the delete or move that ended a removed entry | kept, so the directory can still be rebuilt from the log |
+
+**With replicas.** Compact the primary while it is stopped. Replicas keep their own full
+history, and they keep following: a replica that was behind still learns about every delete and
+move, so it ends up with the same directory. A new replica, or a restore of a compacted backup,
+gets the compacted log and refuses time travel before the cut-off, just like the primary. To
+shrink a replica too, stop it and compact it the same way.
+

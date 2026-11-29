@@ -27,6 +27,7 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 | Turn on OpenTelemetry | `talaan config enable monitoring otlp` |
 | Turn on webhooks | `talaan config enable monitoring webhooks` |
 | Turn the API or SCIM on or off | `talaan config enable api` / `talaan config disable scim` |
+| Turn on forward auth for API gateways (0.3.0) | `talaan config enable gateway` |
 | More logs | `TALAAN_LOG=debug talaan` |
 
 ## Back up and restore
@@ -35,7 +36,9 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 |---|---|
 | Back up a running server | `talaan backup -o backup.jsonl --url http://localhost:8080 -u admin -p "$PW"` |
 | Back up into a folder (timestamped file) | `talaan backup -o /backups/ --url ...` |
-| Back up a stopped server | `talaan backup -o backup.jsonl` |
+| Back up a stopped server | `talaan backup -o backup.jsonl` (with a saved login: add `--offline`) |
+| Save a login for later commands (0.3.0) | `talaan login http://localhost:8080 -u admin -p "$PW"` · forget it: `talaan logout` |
+| Drop history before a date (0.3.0, server stopped) | `talaan compact --before 2026-01-01T00:00:00Z --yes` |
 | Restore everything | `TALAAN_DATA_DIR=/var/lib/talaan-new talaan restore --backup-file backup.jsonl` |
 | Restore to a moment | `talaan restore --backup-file backup.jsonl --until 2026-11-29T09:59:00Z` |
 | Restore to a log position | `talaan restore --backup-file backup.jsonl --until 4182` |
@@ -53,6 +56,7 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 | Change your password | `ldappasswd -H ldap://localhost:3389 -ZZ -D uid=juan,ou=people,dc=example,dc=org -W -A -S` |
 | Reset someone's password (generated) | `ldappasswd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" uid=juan,ou=people,dc=example,dc=org` |
 | Use StartTLS | add `-ZZ` |
+| Log in with a client certificate (0.3.0) | `LDAPTLS_CERT=me.crt LDAPTLS_KEY=me.key ldapwhoami -H ldaps://localhost:3636 -Y EXTERNAL` |
 | Groups of a user | `ldapsearch ... '(uid=juan)' memberOf` |
 | Page through results | add `-E pr=100/noprompt` |
 | Delete | `ldapdelete -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" uid=juan,ou=people,dc=example,dc=org` |

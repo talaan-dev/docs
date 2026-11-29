@@ -6,7 +6,8 @@
 |---|---|
 | Bind: simple | ✅ |
 | Bind: SASL PLAIN | ✅ over TLS |
-| Bind: SASL EXTERNAL, GSSAPI | ❌ (EXTERNAL with client certificates is planned) |
+| Bind: SASL EXTERNAL | ✅ 0.3.0: TLS client certificates, when `ldap.client_ca` is set |
+| Bind: SASL GSSAPI (Kerberos) | ❌ does not fit; see [Several domains](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) |
 | Search | ✅ all scopes; filters and, or, not, =, \*, substrings, >=, <=, ~= (as =) |
 | Compare | ✅ |
 | Add, Modify, Delete | ✅ |
@@ -20,6 +21,7 @@
 |---|---|
 | Talaan as-of (time travel) | `2.25.203361157072571637504597907948600948491` |
 | Simple paged results (RFC 2696) | `1.2.840.113556.1.4.319` |
+| ManageDsaIT (RFC 3296), 0.3.0 | `2.16.840.1.113730.3.4.2` |
 
 Other controls are ignored when not critical and refused (`unavailableCriticalExtension`)
 when critical, as RFC 4511 requires.
@@ -41,15 +43,31 @@ and the computed `memberOf`. Ask for them by name or with `+`.
 
 | Code | When |
 |---|---|
-| 10 referral | a write sent to a read replica |
+| 10 referral | a write sent to a read replica, or an operation below a [referral entry](../guides/multi-domain.md#a-child-domain-on-another-server) |
 | 13 confidentialityRequired | a password bind without TLS while `require_tls_for_bind` is on |
 | 49 invalidCredentials | wrong password, unknown user, or a disabled account |
 | 50 insufficientAccessRights | an access rule does not allow it |
 | 51 busy | rate-limited, or a locked account or address |
-| 53 unwillingToPerform | e.g. removing an entry's RDN value, binary values |
+| 53 unwillingToPerform | e.g. removing an entry's RDN value, or time travel to before a [compaction](../guides/backup-restore.md#compaction-dropping-old-history) |
+| 65 objectClassViolation | 0.3.0 schema check: a required attribute is missing, or a value has the wrong syntax |
 
-## Not supported yet
+## Binary values (0.3.0)
 
-Binary attribute values (`jpegPhoto`, `userCertificate`), schema validation of attribute
-syntax, `ppolicy` controls, and SASL EXTERNAL. See [Where we are now](../about/where-we-are.md)
-for the plan for each.
+`jpegPhoto`, `userCertificate`, `cACertificate`, `userSMIMECertificate` and the other binary
+attributes keep their bytes exactly. Certificate attributes are returned as `;binary`
+(RFC 4522), and `userCertificate;binary` in a request means the same attribute. Over HTTP and
+SCIM, binary values are base64.
+
+## Schema (0.3.0)
+
+Standard object classes need their required attributes (`person` needs `cn` and `sn`,
+`posixAccount` needs `uid`, `uidNumber`, `gidNumber` and `homeDirectory`, and so on), and
+well-known attributes are checked for their syntax (integers, DNs, GeneralizedTime, LDAP URLs).
+Classes and attributes Talaan does not know are stored as they are, so applications can keep
+their own. Turn the checks off with `[schema] enforce = false`.
+
+## Not supported
+
+`ppolicy` controls: lockout and disabled accounts are covered by [Security](../guides/security.md)
+and `pwdAccountLockedTime`; a password-quality policy is on the list in
+[Where we are now](../about/where-we-are.md).

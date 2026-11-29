@@ -17,11 +17,28 @@ TLS uses rustls (no OpenSSL). Certificates are PEM files; on Kubernetes use a
 |---|---|
 | Simple bind (DN + password) | the standard; use TLS |
 | **SASL PLAIN** (RFC 4616) | over TLS only; the login may be a DN (`dn:uid=...`), `u:name`, or a plain name |
+| **SASL EXTERNAL** (RFC 4422), 0.3.0 | a TLS **client certificate** signed by `ldap.client_ca`; the certificate's `UID` (or else its `CN`) is the login name. No password crosses the wire |
 | HTTP Basic | `admin`, a `uid`, or a full DN |
 | HTTP Bearer | the API token; acts as the admin |
 
 Passwords are stored as Argon2id hashes, verified at most one per CPU at a time so that a
 flood of logins cannot exhaust memory.
+
+**Client certificates** (SASL EXTERNAL):
+
+```toml
+[ldap]
+tls_cert = "/etc/talaan/tls.crt"
+tls_key = "/etc/talaan/tls.key"
+client_ca = "/etc/talaan/client-ca.crt"   # the CA that signs your users' or services' certificates
+```
+
+```sh
+LDAPTLS_CERT=ana.crt LDAPTLS_KEY=ana.key ldapwhoami -H ldaps://talaan:3636 -Y EXTERNAL
+```
+
+Clients without a certificate can still connect and use passwords. A certificate only logs in
+an account that exists and is not disabled or locked.
 
 **Disabled accounts** (`pwdAccountLockedTime` set, or `active: false` over SCIM) cannot log
 in; they fail exactly like a wrong password, so attackers cannot tell them apart.
@@ -69,4 +86,5 @@ dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts
 >
 > Behind a load balancer or proxy, every client may appear to come from the proxy's address.
 > Raise or disable the per-address limits there, or let the proxy rate-limit instead.
-> Counters are kept per server; with replicas, each server counts its own traffic.
+> With replicas, **account** lockouts apply on every server (0.3.0); per-address locks and
+> rate limits are counted by each server for itself.
