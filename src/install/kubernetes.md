@@ -16,13 +16,18 @@ kubectl -n talaan create secret generic talaan \
 
 ```sh
 helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
-  --set suffix=dc=example,dc=org
+  --set suffix='dc=example\,dc=org'
 kubectl -n talaan rollout status statefulset/talaan
 ```
 
 This creates a StatefulSet with one replica and a 1 Gi volume, a Service (LDAP 389, HTTP
 8080), and probes on `/livez` and `/readyz`. The pod runs as non-root with a read-only root
 filesystem and no capabilities.
+
+> **⚠️ Warning**
+>
+> Helm's `--set` splits values at commas: write `--set suffix='dc=example\,dc=org'`, or put
+> `suffix` in a values file. The chart refuses to install a suffix that was split.
 
 ## 3. Connect
 

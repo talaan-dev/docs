@@ -89,7 +89,7 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 
 | Do this | Type this |
 |---|---|
-| Install | `helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --set suffix=dc=example,dc=org` |
+| Install | `helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --set suffix='dc=example\,dc=org'` |
 | All values | `helm show values oci://ghcr.io/talaan-dev/charts/talaan` |
 | Reach it locally | `kubectl -n talaan port-forward svc/talaan 3389:389 8080:8080` |
 | Logs | `kubectl -n talaan logs statefulset/talaan -f` |

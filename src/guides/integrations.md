@@ -5,7 +5,7 @@ provisioning" work with it. The table says honestly how each was checked.
 
 | Tool | How it connects | Checked |
 |---|---|---|
-| **Keycloak** (user federation) | LDAP, read and write | ✅ its exact queries, in the [end-to-end tests](https://github.com/talaan-dev/talaan-e2e) |
+| **Keycloak** (user federation) | LDAP, read and write | ✅✅ **against a real Keycloak 26.0.8** on Kubernetes (2026-11-30), and its queries in the [end-to-end tests](https://github.com/talaan-dev/talaan-e2e) |
 | **Microsoft Entra ID, Okta** (provisioning) | SCIM 2.0 with PATCH | ✅ their PATCH forms, in the end-to-end tests |
 | SSSD (Linux logins) | LDAP + StartTLS | configuration below, not yet run against SSSD |
 | Gitea / Forgejo | LDAP | configuration below, not yet run |
@@ -50,6 +50,20 @@ with the tool's version and its LDAP log.
 | Pagination | on |
 | Use password modify extended operation | on (Advanced settings) |
 | Sync | "Periodic changed users sync" works; it filters on `modifyTimestamp` |
+
+**What the real test covered** (Talaan from the published Helm chart, Keycloak 26.0.8, a
+throwaway namespace): *Test connection* and *Test authentication*; full sync imported every
+user; the group mapper put users in their LDAP groups; logins through Keycloak bind to Talaan
+and wrong passwords are refused; a user registered in Keycloak is created in Talaan; a password
+reset in Keycloak (Password Modify) works against Talaan directly; an edit in Keycloak is written
+to Talaan, and Talaan's history names Keycloak's service account as the actor; changed-users sync
+works.
+
+> **ℹ️ Note**
+>
+> Keycloak's default mapper for vendor *Other* writes **first name to `cn`**, not `givenName`.
+> To keep `cn` as the full name, edit the *first name* mapper and set its LDAP attribute to
+> `givenName`.
 
 **Groups**: add a *group-ldap-mapper* with LDAP Groups DN `ou=groups,dc=example,dc=org`,
 group name attribute `cn`, object class `groupOfNames`, membership attribute `member`,
