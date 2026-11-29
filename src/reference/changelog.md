@@ -3,6 +3,12 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.3.3 — 2026-11-30
+
+- Fixed: a founder that lost its data, started with a wrong cluster secret, could form a second cluster
+  (its peers' "secret refused" answers were read as "no cluster yet"). Now only an unreachable peer is unknown.
+- A skipped webhook resend after a leader change is logged; the release workflow can be re-run.
+
 ## v0.3.2 — 2026-11-30
 
 - Fixed: 0.3.1 did not build without the `raft` feature (the LDAP-only binary), so it has no GitHub release

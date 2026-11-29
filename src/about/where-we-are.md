@@ -1,6 +1,6 @@
 # Where we are now
 
-**Current release: 0.3.2** (30 November 2026; 0.3.1 and 0.3.2 fix the cluster CLI, harden clusters, and fix the LDAP-only build). It fixes most of the issues v0.2 listed;
+**Current release: 0.3.3** (30 November 2026; 0.3.1 to 0.3.3 fix the cluster CLI, harden clusters against lost data and wrong secrets, and fix the LDAP-only build). It fixes most of the issues v0.2 listed;
 see the [changelog](../reference/changelog.md). Talaan is still young: read the known issues
 before you put a company's logins on it.
 
@@ -30,7 +30,7 @@ before you put a company's logins on it.
 | **Failover was manual**: if the primary died, you promoted a replica by hand | **Fixed in 0.3.0**: a [Raft cluster](../guides/replication.md#a-cluster-with-automatic-failover-raft) of 3 or 5 members elects a new leader in about a second and loses no acknowledged write. Checked with three real servers: formation, referral, lockout on every member, the leader killed, a restarted member catching up | [Manual promotion](../guides/replication.md#when-the-primary-fails) with primary + replicas |
 | In a cluster, clients that do not follow referrals (for example Keycloak in writable mode) must reach the leader for writes, and there is no "leader" Service | **Planned**: followers forward writes to the leader, so any member accepts them | Enable referral following in the client, or use primary + replicas and point writes at `talaan-primary` |
 | `talaan restore` and `talaan compact` do not work on a cluster member; a cluster starts from empty data | **Built, ships in 0.4.0**: `talaan serve --seed-from <old talaan.redb>` on the first member starts a cluster from existing data, history included, and the others copy it. **Planned**: compaction of all members at the same point through the leader | Restore or compact a single server |
-| On Kubernetes, a cluster member's id is its pod ordinal, so a founder (`talaan-0`) that lost its volume cannot come back under a new id | **Planned for 0.4.0**: an id offset or per-pod id, so a replacement gets a new id | Restore the volume from a snapshot; volumes are kept on delete (`Retain`). [Details](../guides/replication.md#a-member-lost-its-data) |
+| On Kubernetes, a cluster member's id is its pod ordinal, so a founder (`talaan-0`) that lost its volume cannot come back under a new id | **Must-have for 0.4.0**: a per-pod id (or an id offset), so a replacement gets a new id | Remove member 1 and run on the others; volumes are kept on delete (`Retain`). Do not restore an old snapshot of one member. [Details](../guides/replication.md#a-member-lost-its-data) |
 | Raising `replicaCount` does not add the new pods to the cluster | **Planned**: the leader adds listed members that are not in the cluster yet, opt-in (adding is safe; removing stays manual) | `talaan cluster add` after scaling up; `cluster remove` before scaling down ([how](../guides/replication.md#on-kubernetes-1)) |
 | A restarted member forced a new election even when the leader was healthy | **Fixed in 0.3.0** (pre-vote and one leader per term in talaan-raft); checked by restarting a follower: term and leader stay | None needed |
 | Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |

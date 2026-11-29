@@ -152,8 +152,9 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 
 Keep an odd number of voters (3 or 5).
 
-Writes through the `talaan` Service land on any member, usually a follower, which answers
-with a referral to the leader. Use clients that follow referrals, or see the known issues.
+Writes through the `talaan` Service land on any member, usually a follower. LDAP clients get
+a referral to the leader (use clients that follow referrals); HTTP and SCIM writes get `503`
+and must be sent to the leader. See the known issues.
 
 ### Anywhere else
 
@@ -186,8 +187,8 @@ secret. Put that port on a private network or behind TLS.
 ### What clients see
 
 - **Reads** work on every member.
-- **Writes** on a member that is not the leader get a **referral** to the leader (LDAP result
-  10, HTTP 503). Clients that follow referrals just work. Others should send writes to the
+- **Writes** on a member that is not the leader get a **referral** to the leader over LDAP
+  (result 10); over HTTP and SCIM they get `503`. Clients that follow referrals just work. Others should send writes to the
   leader; see the known issues below.
 - **Failed logins** on any member count towards a lockout on all of them.
 - **Webhooks** are sent by the leader only. After a leader change the new leader sends the
@@ -231,10 +232,23 @@ cluster where it can:
 - **Any other member** is copied again by the leader and rejoins. That is safe once it has
   caught up; the narrow risk is a vote cast while it had no memory of its earlier vote.
 
-To bring the founder back on Kubernetes, where the id comes from the pod's ordinal:
-remove member 1 from the cluster on a healthy member (`cluster remove 1`), and restore its
-volume from a snapshot. If there is none, run the cluster on the remaining members and add a
-new member with a new id when 0.4.0 lets a pod's id be set independently of its ordinal (planned).
+**If `talaan-0` (the founder) lost its volume on Kubernetes**, where the id comes from the
+pod's ordinal:
+
+1. Leave `talaan-0` refusing to start. While it crash-loops it is out of the Service, which is
+   what you want.
+2. On a healthy member, remove it: `kubectl exec talaan-1 -- talaan --config
+   /etc/talaan/talaan.toml cluster remove 1`.
+3. Run on the remaining members until 0.4.0 lets a pod take a new id (planned), then add the
+   replacement under that new id.
+
+> **⚠️ Warning**
+>
+> **Do not restore an old snapshot of a member's volume.** A member back from an old snapshot
+> has forgotten the votes it cast since then (the same risk as a wiped one), and it can serve
+> stale data through the Service. Volume snapshots are for disaster recovery of the **whole**
+> cluster, not for one member.
+
 Keep volumes on `Retain` (the chart's default) so this stays rare.
 
 ### Protect the Raft port
