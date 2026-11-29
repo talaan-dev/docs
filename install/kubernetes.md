@@ -1,0 +1,66 @@
+# On Kubernetes (Helm)
+
+The chart is published as an OCI artifact: `oci://ghcr.io/talaan-dev/charts/talaan`
+([source](https://github.com/talaan-dev/helm-charts)).
+
+## 1. Create the secret
+
+```sh
+kubectl create namespace talaan
+kubectl -n talaan create secret generic talaan \
+  --from-literal=admin-password='a-long-admin-passphrase' \
+  --from-literal=api-token="$(openssl rand -hex 32)"
+```
+
+## 2. Install
+
+```sh
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+  --set suffix=dc=example,dc=org
+kubectl -n talaan rollout status statefulset/talaan
+```
+
+This creates a StatefulSet with one replica and a 1 Gi volume, a Service (LDAP 389, HTTP
+8080), and probes on `/livez` and `/readyz`. The pod runs as non-root with a read-only root
+filesystem and no capabilities.
+
+## 3. Connect
+
+```sh
+kubectl -n talaan port-forward svc/talaan 3389:389 8080:8080
+ldapwhoami -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W
+```
+
+## Monitoring with kube-prometheus-stack
+
+One install gives you scraping, the [Grafana dashboard](../guides/monitoring.md) and alerts.
+Set `release` to the name of your kube-prometheus-stack release:
+
+```sh
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
+  --set serviceMonitor.enabled=true  --set serviceMonitor.labels.release=kps \
+  --set prometheusRule.enabled=true  --set prometheusRule.labels.release=kps \
+  --set grafanaDashboard.enabled=true
+```
+
+## Common values
+
+| Value | Default | Meaning |
+|---|---|---|
+| `suffix` | `dc=example,dc=org` | base DN |
+| `existingSecret` | `talaan` | secret with `admin-password` and optional `api-token` |
+| `modules.api`, `.scim`, `.metrics`, `.webhooks`, `.otlp` | on, on, on, on, off | switch modules |
+| `otlpEndpoint` | `http://otel-collector.observability:4318` | used when `modules.otlp` is on |
+| `ldaps.enabled`, `ldaps.tlsSecret` | off | LDAPS with a `kubernetes.io/tls` secret (e.g. from cert-manager) |
+| `persistence.size`, `.storageClass` | `1Gi` | data volume |
+| `serviceMonitor.enabled`, `.labels` | off | Prometheus Operator scraping |
+| `prometheusRule.enabled`, `.labels` | off | alert rules |
+| `grafanaDashboard.enabled`, `.labels` | off, `grafana_dashboard: "1"` | dashboard for the Grafana sidecar |
+| `webhooks` | `[]` | `- url: ...` with optional `secretKey` |
+
+See all values with `helm show values oci://ghcr.io/talaan-dev/charts/talaan`.
+
+{% hint style="info" %}
+The chart runs **one replica**. Replication arrives in v0.3; until then, protect the data with
+[backups](../guides/backup-restore.md).
+{% endhint %}

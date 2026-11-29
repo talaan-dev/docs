@@ -1,0 +1,71 @@
+# HTTP API and SCIM
+
+All endpoints share one listener (default `:8080`).
+
+## Authentication
+
+| Header | Who you are |
+|---|---|
+| `Authorization: Bearer <api token>` | the admin, recorded as actor `cn=api` |
+| `Authorization: Basic <base64(login:password)>` | a directory login: `admin`, a user's `uid`, or a full DN |
+
+Without valid credentials you get `401` with a `WWW-Authenticate` header.
+
+## Health and metrics (no login)
+
+| Method and path | Returns |
+|---|---|
+| `GET /livez` | `200 ok` while the process runs |
+| `GET /readyz` | `200 ready` when storage is readable, else `503` |
+| `GET /metrics` | OpenMetrics text (module `metrics`) |
+
+## Talaan API (module `api`)
+
+Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.
+
+| Method and path | Query | Returns |
+|---|---|---|
+| `GET /api/v1/search` | `base` (default suffix), `scope` = `base`\|`one`\|`sub`\|`children`, `filter` (LDAP syntax), `attrs` (comma list, `*`, `+`), `asOf` (seq or RFC 3339) | `[{ "dn": "...", "attributes": { "cn": ["..."] } }]` |
+| `GET /api/v1/history` | `dn` | the entry's events, oldest first |
+| `GET /api/v1/events` | `after` (seq, default 0), `limit` (max 1000) | events after `after`, secrets removed |
+| `GET /api/v1/backup` | `after`, `limit` | raw events **with password hashes**; admin only |
+
+An event:
+
+```json
+{ "seq": 42, "at_ms": 1764411302114, "actor": "cn=admin,dc=example,dc=org",
+  "dn": "uid=juan,ou=people,dc=example,dc=org", "kind": "modified",
+  "entry": { "dn": "...", "attrs": { "mail": { "name": "mail", "values": ["juan@example.org"] } } } }
+```
+
+## SCIM 2.0 (module `scim`)
+
+Base path `/scim/v2`. Content type `application/scim+json`. Errors follow RFC 7644 §3.12.
+
+| Method and path | Does |
+|---|---|
+| `GET /ServiceProviderConfig`, `GET /ResourceTypes` | discovery |
+| `GET /Users`, `GET /Groups` | list; `filter`, `startIndex`, `count` |
+| `POST /Users`, `POST /Groups` | create (`201` with `Location`) |
+| `GET /Users/{id}`, `GET /Groups/{id}` | read (`id` is the entry's `entryUUID`) |
+| `PUT /Users/{id}`, `PUT /Groups/{id}` | replace |
+| `DELETE /Users/{id}`, `DELETE /Groups/{id}` | delete (`204`) |
+
+Supported filters: `<attr> eq "<value>"`, joined with `and`, on `id`, `userName`,
+`displayName`, `emails`/`emails.value`, `name.givenName`, `name.familyName` (Users) and `id`,
+`displayName` (Groups).
+
+### Mapping
+
+| SCIM | LDAP |
+|---|---|
+| User `userName` | `uid` (and the DN: `uid=<userName>,ou=people,<suffix>`) |
+| `name.givenName` / `name.familyName` | `givenName` / `sn` |
+| `displayName` | `cn` |
+| `emails[].value` | `mail` |
+| `password` (write only) | `userPassword` (hashed) |
+| Group `displayName` | `cn` (DN `cn=<name>,ou=groups,<suffix>`) |
+| Group `members[].value` | `member` (the user's DN) |
+| `id` | `entryUUID` |
+
+Not in v0.1: PATCH, bulk, sorting, ETags, renaming a user or group.
