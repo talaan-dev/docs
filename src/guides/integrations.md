@@ -10,8 +10,8 @@ provisioning" work with it. The table says honestly how each was checked.
 | SSSD (Linux logins) | LDAP + StartTLS | ✅ **real SSSD**, Talaan 0.2.0, StartTLS against a CA: `getent`, `id`, PAM login, wrong password refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/sssd-test.sh)) |
 | Gitea 1.22 / Forgejo | LDAP (via BindDN) | ✅ **real Gitea**, Talaan 0.2.0, plain LDAP: login, `memberOf` admin filter, lockout and SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/gitea-test.sh)) |
 | Grafana 11.3 | LDAP | ✅ **real Grafana**, Talaan 0.2.0, plain LDAP: login, group → role mapping, roles follow group changes ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/grafana-test.sh)) |
-| Authentik | LDAP source | configuration below, not yet run |
-| Nextcloud | LDAP backend | configuration below, not yet run |
+| Authentik 2024.12 | LDAP source | ✅ **real Authentik**, Talaan 0.2.0, plain LDAP: users, groups and membership synced, login checks the password against Talaan ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/authentik-test.sh)) |
+| Nextcloud 30 | LDAP backend | ✅ **real Nextcloud**, Talaan 0.2.0, plain LDAP: login, groups from `member`, SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/nextcloud-test.sh)) |
 | Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | see [API gateways](api-gateways.md); checked by hand against a running server |
 
 Found a tool that misbehaves? Please [open an issue](https://github.com/talaan-dev/talaan/issues)
@@ -172,9 +172,54 @@ and `GF_AUTH_LDAP_ALLOW_SIGN_UP=true`. Keep `ldap.toml` in a Secret: it holds th
 Roles follow group changes at the user's next login. `GET /api/admin/ldap/status` checks the
 connection. The test ran with `start_tls = false`.
 
-## Authentik (LDAP source) and Nextcloud
+## Authentik (LDAP source)
 
-Both use the same few settings: server `ldap://talaan.example.org:3389` with StartTLS, base DN
-`dc=example,dc=org`, users under `ou=people` with filter `(objectClass=inetOrgPerson)` and
-`uid` as the login name, groups under `ou=groups` with `(objectClass=groupOfNames)` and
-membership in `member`, and `entryUUID` as the unique id.
+*Directory → Federation and Social login → Create → LDAP Source*, or `POST /api/v3/sources/ldap/`:
+
+| Setting | Value |
+|---|---|
+| Server URI | `ldap://talaan.example.org:3389` |
+| Bind CN / password | a service account, e.g. `cn=authentik,ou=services,dc=example,dc=org` |
+| Base DN | `dc=example,dc=org` |
+| Addition user DN / group DN | `ou=people` / `ou=groups` |
+| User object filter | `(objectClass=inetOrgPerson)` |
+| Group object filter | `(objectClass=groupOfNames)` |
+| Group membership field | `member` |
+| Object uniqueness field | `entryUUID` |
+| Sync users / groups | on; *sync users' passwords* off (logins check the password against Talaan) |
+| User property mappings | the built-in *default-name*, *default-mail*, *openldap-uid*, *openldap-cn* |
+| Group property mappings | *openldap-cn* |
+
+> **ℹ️ Note**
+>
+> Authentik 2024.12 does not sync right after you save the source: syncing runs every two
+> hours. Press *Sync* in the source's page, or run `ak ldap_sync <source-slug>` in the worker.
+
+## Nextcloud
+
+Enable the *LDAP user and group backend* app, then:
+
+```sh
+occ ldap:create-empty-config                 # prints the config id, e.g. s01
+occ ldap:set-config s01 ldapHost talaan.example.org
+occ ldap:set-config s01 ldapPort 3389
+occ ldap:set-config s01 ldapAgentName cn=nextcloud,ou=services,dc=example,dc=org
+occ ldap:set-config s01 ldapAgentPassword '...'
+occ ldap:set-config s01 ldapBase dc=example,dc=org
+occ ldap:set-config s01 ldapBaseUsers ou=people,dc=example,dc=org
+occ ldap:set-config s01 ldapBaseGroups ou=groups,dc=example,dc=org
+occ ldap:set-config s01 ldapUserFilter '(objectClass=inetOrgPerson)'
+occ ldap:set-config s01 ldapLoginFilter '(&(objectClass=inetOrgPerson)(uid=%uid))'
+occ ldap:set-config s01 ldapGroupFilter '(objectClass=groupOfNames)'
+occ ldap:set-config s01 ldapGroupMemberAssocAttr member
+occ ldap:set-config s01 ldapUserDisplayName cn
+occ ldap:set-config s01 ldapEmailAttribute mail
+occ ldap:set-config s01 ldapExpertUsernameAttr uid        # otherwise Nextcloud names users by a UUID
+occ ldap:set-config s01 ldapExpertUUIDUserAttr entryUUID
+occ ldap:set-config s01 ldapExpertUUIDGroupAttr entryUUID
+occ ldap:set-config s01 ldapConfigurationActive 1
+occ ldap:test-config s01                     # "The configuration is valid"
+```
+
+Nextcloud's user search matches the **start** of names by default ("Mar" finds Maria, "a" does
+not). That is a Nextcloud setting, not a Talaan limit.

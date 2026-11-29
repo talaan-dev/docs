@@ -21,6 +21,7 @@ before you put a company's logins on it.
 | Prometheus metrics, Grafana dashboard, 8 alerts, OpenTelemetry, CloudEvents webhooks | ✅ |
 | Container image (amd64, arm64) with SBOM, provenance, signature; Helm chart; systemd | ✅ |
 | **Keycloak** user federation, read and write | ✅ checked against a real Keycloak 26.0.8 |
+| **SSSD, Gitea, Grafana, Authentik, Nextcloud** | ✅ checked against real installs ([how](../guides/integrations.md)) |
 
 ## Known issues, and the plan for each
 
@@ -44,7 +45,6 @@ before you put a company's logins on it.
 | API gateways could not use Talaan to log in | **Fixed in 0.3.0**: [forward auth](../guides/api-gateways.md) for Traefik, nginx, Caddy, Envoy, Emissary, Kong | Gateway LDAP plugins |
 | Replica pods from the Helm chart did not start with image 0.2.0 (it was built without the `replica` feature) | **Fixed in 0.3.0**: the image includes it, and CI now fails if the image misses any default feature | Build the image with `--build-arg FEATURES=...,replica` |
 | `--set suffix=dc=example,dc=org` was split by Helm at the comma | **Fixed in chart 0.3.1**: the chart refuses a split suffix and shows the escaped form | Escape commas: `dc=example\,dc=org` |
-| Not yet run against real Authentik and Nextcloud | **In progress**: SSSD, Gitea and Grafana now pass their throwaway-cluster tests, like Keycloak ([talaan-e2e/cluster](https://github.com/talaan-dev/talaan-e2e/tree/main/cluster)); Authentik and Nextcloud are next | Their settings are on [Integrations](../guides/integrations.md) |
 | No web UI, no MCP server | **Built, ships in 0.4.0**: [talaan-web](https://github.com/talaan-dev/talaan-web) (browse, search, history, time travel, edit, unlock at `/ui`) and an MCP server at `/mcp`, both modules off by default, using the same logins, lockout and access rules as LDAP. Try the UI now: `cargo run --example demo` in talaan-web | LDAP tools, SCIM, the HTTP API |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
 | Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
@@ -54,7 +54,7 @@ before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, and the Authentik and Nextcloud tests |
+| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, and the integration tests re-run on 0.3 |
 | **Later** | write forwarding in a cluster, seeding and compaction for clusters, password policy, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).
