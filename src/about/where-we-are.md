@@ -1,6 +1,6 @@
 # Where we are now
 
-**Current release: 0.3.1** (30 November 2026; 0.3.1 fixes the cluster CLI and hardens clusters). It fixes most of the issues v0.2 listed;
+**Current release: 0.3.2** (30 November 2026; 0.3.1 and 0.3.2 fix the cluster CLI, harden clusters, and fix the LDAP-only build). It fixes most of the issues v0.2 listed;
 see the [changelog](../reference/changelog.md). Talaan is still young: read the known issues
 before you put a company's logins on it.
 

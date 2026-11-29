@@ -3,6 +3,11 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.3.2 — 2026-11-30
+
+- Fixed: 0.3.1 did not build without the `raft` feature (the LDAP-only binary), so it has no GitHub release
+  or image. Use 0.3.2.
+
 ## v0.3.1 — 2026-11-30
 
 The server binary only; the libraries stay at 0.3.0.
