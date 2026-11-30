@@ -314,7 +314,8 @@ With Helm (image 0.5.0 or later), a **new** cluster sets the port and a TLS Secr
 (`kubernetes.io/tls` with `ca.crt`, naming `*.<release>-headless.<namespace>.svc`):
 
 ```sh
-helm install talaan talaan/talaan --set cluster.enabled=true --set replicaCount=3 \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+  --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls ...
 ```
 
@@ -328,11 +329,13 @@ alone doesn't move them. Move them straight to their final, TLS address:
 
 1. **Serve both ports.** Upgrade to chart 0.6 with `cluster.raftPort=7946`,
    `cluster.raftTlsSecret=<secret>` and `cluster.moveRaftPort=true`. Raft then answers on 8080
-   (plain, as before) and on 7946 (TLS). Leave `https.tlsSecret` off during the move.
+   (plain, as before) and on 7946 (TLS). Leave `https.tlsSecret` off during the move. The
+   Secret's certificate must name `*.<release>-headless.<namespace>.svc`: a member whose
+   certificate doesn't cover its own address refuses to start, in the middle of the upgrade.
 2. **Move every member.** The upgrade's notes print one command per member, for example:
 
    ```sh
-   kubectl exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
+   kubectl -n <namespace> exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
      --raft-url https://talaan-0.talaan-headless.<namespace>.svc:7946
    ```
 
