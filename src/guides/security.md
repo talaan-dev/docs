@@ -80,7 +80,9 @@ with `Retry-After`. Over a connection cap, the connection receives a *Notice of 
 and is closed.
 
 Everything refused is counted in `talaan_throttled_total{protocol,reason}` and shown in the
-dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts.
+dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts. From 0.5.1,
+`TalaanPasswordCheckBusy` and `TalaanPasswordCheckTimeouts` fire when password checks are turned
+away or time out ([alerts](monitoring.md#the-alerts)).
 
 > **ℹ️ Note**
 >

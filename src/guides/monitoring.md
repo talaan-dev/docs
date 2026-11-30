@@ -60,8 +60,15 @@ rule_files:
 | `TalaanSlowSearches` | search p99 above 250 ms for 10 min | warning |
 | `TalaanBindFailureSpike` | more than 1 failed bind per second for 5 min | warning |
 | `TalaanWebhookDeliveryFailures` | webhooks fail or are dropped for 10 min | warning |
+| `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
+| `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
+| `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
+| `TalaanPasswordCheckBusy` | password checks are turned away because every slot is in use (clients get LDAP `busy` (51) or HTTP 429), for 5 min; needs 0.5.1 | warning |
+| `TalaanPasswordCheckTimeouts` | password checks time out while waiting for a slot, for 10 min; needs 0.5.1 | warning |
+| `TalaanForwardedWritesFailing` | a cluster member cannot reach the leader for forwarded writes, for 5 min; needs 0.5.0 | warning |
 
-The thresholds are starting points; tune them to your traffic.
+The thresholds are starting points; tune them to your traffic. An alert that needs a newer
+Talaan never fires on an older one: its metric is missing there.
 
 ## The metrics
 
@@ -75,6 +82,12 @@ The thresholds are starting points; tune them to your traffic.
 | `talaan_directory_events_total` | counter | `op` (added, modified, deleted) | committed changes, from every protocol |
 | `talaan_webhook_deliveries_total` | counter | `outcome` (delivered, failed, dropped) | webhook results |
 | `talaan_forwarded_writes_total` | counter | `outcome` (ok, stale, refused, unavailable) | writes a cluster follower sent to the leader (0.5). `stale`: done, but this member had not caught up within 2 s, so a read here right after may not show it yet |
+| `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
+| `talaan_password_check_timeouts_total` | counter | | password checks that waited longer than `[limits] hash_wait_ms` for a slot (0.5.1) |
+| `talaan_replication_applied_sequence` | gauge | | last primary log position this replica applied |
+| `talaan_replication_lag_events` | gauge | | changes this replica is behind the primary |
+| `talaan_replication_last_success_timestamp_seconds` | gauge | | Unix time of this replica's last successful poll of the primary |
+| `talaan_replication_errors_total` | counter | | failed polls of the primary |
 
 Useful queries:
 
