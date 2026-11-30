@@ -1,6 +1,6 @@
 # Where we are now
 
-**Current release: 0.4.4** (30 November 2026; chart 0.5.2). Since 0.4.0: safer cluster replacements (0.4.2, 0.4.3), `memberOf` access checks (0.4.1) and a complete schema for clients such as Authentik (0.4.4). 0.4.0 brought a web UI, an MCP server, migration from OpenLDAP, 389-DS, FreeIPA and Active Directory, HTTPS, PROXY protocol, and seeding a cluster from an existing server. It fixes most of the issues v0.2 listed;
+**Current release: 0.5.0** (30 November 2026; chart 0.6.0): writes on any cluster member, Raft on its own TLS port (so a cluster can serve HTTPS), seeding a cluster on Kubernetes. Before that, 0.4.x brought safer cluster replacements, `memberOf` access checks and a complete schema for clients such as Authentik. 0.4.0 brought a web UI, an MCP server, migration from OpenLDAP, 389-DS, FreeIPA and Active Directory, HTTPS, PROXY protocol, and seeding a cluster from an existing server. It fixes most of the issues v0.2 listed;
 see the [changelog](../reference/changelog.md). Talaan is still young: read the known issues
 before you put a company's logins on it.
 

@@ -3,26 +3,46 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## Unreleased (0.5.0)
+## v0.5.0 — 2026-11-30
 
 ### Added
-- **Writes on any cluster member:** a follower forwards a write to the leader over the Raft port and returns its
-  answer (LDAP, SCIM, the HTTP API, the web UI); a client reads its own write back on the same member. No reachable
-  leader: "no leader reachable", nothing written; an answer lost mid-request: "may or may not", never retried
-  (talaan-raft 0.5.0, by Carl).
-- **Raft on its own TLS port** (`[cluster] raft_listen`, chart `cluster.raftPort`), so a cluster can serve HTTPS;
-  `talaan cluster move` moves a running 0.4 cluster there (talaan-raft 0.5.0 + Talaan 0.5.0, by Carl and Franco).
-
-### Added
-- **talaan-core 0.4.3** (a library release, additive): the write-forwarding port that Talaan 0.5 uses so a write
-  sent to any cluster member works (`Directory::with_forwarder`, `apply_forwarded`). A follower waits up to 2 s
-  until it has the leader's write, so a read back from the same member sees it. The metric outcome `stale`
-  counts the rare case where it doesn't catch up in time (the write still succeeded). By Franco; design by Carl.
-- **talaan-metrics 0.4.1:** `talaan_forwarded_writes_total{outcome}` (ok, stale, refused, unavailable).
-
-### Changed
+- **Writes on any cluster member** (`[cluster] forward_writes`, on by default): a follower sends a write to the
+  leader over the Raft port and returns its answer, for LDAP, SCIM, the HTTP API and the web UI. A client reads
+  its own write back on the same member (the follower waits up to 2 s; `talaan_forwarded_writes_total{outcome}`
+  counts the rare `stale` case, which still succeeded). With no reachable leader the answer is "no leader
+  reachable" and nothing was written. If an answer is lost mid-request, the error says "may or may not have been
+  applied", and the write is never retried. LAN clients behind `lanService` can now write too (talaan-raft 0.5.0,
+  talaan-core 0.4.3, talaan-metrics 0.4.1; by Carl and Franco).
+- **Raft on its own TLS port** (`[cluster] raft_listen`, `raft_tls_cert`/`raft_tls_key`, `raft_ca_file`; chart
+  `cluster.raftPort`, `cluster.raftTlsSecret`): a cluster can serve HTTPS, and Raft (which carries password hashes
+  and the cluster secret) is encrypted. A member whose certificate does not name its own Raft address refuses to
+  start and names the missing host. `talaan cluster move` moves a running 0.4 cluster there in four steps
+  ([how](../guides/replication.md#moving-a-running-04-cluster)).
+- **Start a cluster from an existing server on Kubernetes:** `TALAAN_SEED_FROM`, chart `cluster.seedFrom`. It is
+  ignored once the cluster exists ([how](../guides/replication.md#start-a-cluster-from-an-existing-server)).
 - Web UI: each history line shows the directory's change number (`#42`), the same one time travel uses
   (talaan-web 0.4.1, by Carl).
+
+### Changed
+- `talaan compact` and `talaan restore` on a cluster member say what to do instead: restore into a single server,
+  then start a new cluster from it. A compacted store can't seed a cluster.
+
+### Deprecated
+- Raft on the HTTP port (the 0.4 layout) still works, with a warning, but sends Raft in plain text. Move to
+  `raft_listen`. From 0.6.0 it is refused unless `insecure_raft = true`.
+
+### Libraries
+- talaan-core 0.4.3 (additive): the write-forwarding port (`Directory::with_forwarder`, `apply_forwarded`,
+  `Observer::forwarded_write`). talaan-raft 0.5.0: the TLS client, `/raft/forward`, `PUT /raft/members/{id}`, and
+  membership changes run one at a time. talaan-metrics 0.4.1: `talaan_forwarded_writes_total`. talaan-web 0.4.1:
+  the history's change numbers.
+
+## Helm chart 0.6.0 — 2026-11-30
+
+Talaan 0.5.0 by default. New values: `cluster.raftPort`, `raftTlsSecret` (default `https.tlsSecret`),
+`raftCaKey`, `insecureRaft`, `moveRaftPort`, `forwardWrites`, `seedFrom`. `https.tlsSecret` now works with
+`cluster.enabled` once Raft has its own port. The certificate must name `*.<release>-headless.<namespace>.svc`.
+The Raft port is not on the ClusterIP Service. A single server renders exactly as with 0.5.2.
 
 ## v0.4.4 — 2026-11-30
 
