@@ -325,7 +325,9 @@ helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
 #### Moving a running 0.4 cluster
 
 Each member remembers the others' Raft addresses inside the cluster, so a configuration change
-alone doesn't move them. Move them straight to their final, TLS address:
+alone doesn't move them. Move them straight to their final, TLS address. (From chart 0.6.1 a
+cluster without `cluster.raftPort` doesn't render. Step 1 sets it, so moving needs nothing else;
+to upgrade the chart now and move later, set `cluster.legacyRaftOnHttpPort=true` until you do.)
 
 1. **Serve both ports.** Upgrade to chart 0.6 with `cluster.raftPort=7946`,
    `cluster.raftTlsSecret=<secret>` and `cluster.moveRaftPort=true`. Raft then answers on 8080
@@ -410,7 +412,7 @@ yet, and is ignored afterwards, so it can stay set.
 ### Not available in a cluster (yet)
 
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. Cluster compaction is planned for 0.6.0 ([known issues](../about/where-we-are.md)).
+logs. Cluster compaction is planned for 0.7.0 ([known issues](../about/where-we-are.md)).
 
 To **restore** a cluster to an earlier point today, restore into a single server and start a new
 cluster from it (tested on Talaan 0.4.4):
@@ -422,7 +424,7 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, wait for cluster compaction in 0.6.0: a compacted store can't
+To **shrink** a cluster's history, wait for cluster compaction in 0.7.0: a compacted store can't
 seed a cluster, because seeding replays the log and needs it without gaps.
 
 

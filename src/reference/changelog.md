@@ -3,6 +3,27 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.5.1 — DATE
+
+### Security
+- Web UI: changing **your own** password needs the current one. A wrong one counts as a failed login
+  (lockout and throttling), and your other web sessions end after the change. Before, anyone holding a
+  logged-in session could change the password and lock the owner out. An administrator's reset of someone
+  else's password is unchanged, and is now recorded with who made it (by Carl; found by Franco).
+
+### Fixed
+- The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
+- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0.
+- README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
+
+## Helm chart 0.6.1 — DATE
+
+Talaan 0.5.1 by default. **A cluster needs `cluster.raftPort`**: `cluster.enabled=true` without it rendered
+Raft, which carries password hashes and the cluster secret, in plain HTTP on 8080. The render now fails and
+says what to set (`cluster.raftPort` and `cluster.raftTlsSecret`, or `cluster.insecureRaft=true` for local
+tests). To upgrade a release that still runs that layout without moving yet:
+`cluster.legacyRaftOnHttpPort=true` ([moving](../guides/replication.md#moving-a-running-04-cluster)).
+
 ## v0.5.0 — 2026-11-30
 
 ### Added
