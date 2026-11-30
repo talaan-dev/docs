@@ -17,8 +17,8 @@ docker run -p 3389:3389 -p 8080:8080 -e TALAAN_ADMIN_PASSWORD='a-long-passphrase
 |---|---|
 | **Speaks** | LDAPv3 (read and write), LDAPS, StartTLS, SCIM 2.0, an HTTP API |
 | **Remembers** | every change, with who made it and when |
-| **Weighs** | one 10 MB binary; about 33 MB of memory at idle |
-| **Scales** | ~45,000 searches/s on a 4-core desktop; read replicas |
+| **Weighs** | one 14 MiB binary (7.7 MiB with LDAP and LDAPS only); about 30 MiB of memory at idle |
+| **Scales** | ~17,000 searches/s on a busy 2-core host, the same at 10,000 users; read replicas, Raft clusters |
 | **Works with** | Keycloak, Entra ID / Okta (SCIM), Grafana, Gitea, SSSD, ... |
 | **Runs on** | a Linux host with systemd, any container runtime, Kubernetes |
 | **Reports to** | Prometheus and Grafana, OpenTelemetry, webhooks (CloudEvents) |

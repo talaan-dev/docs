@@ -19,7 +19,6 @@
 
 ## Who it is not for (yet)
 
-* Very large directories (hundreds of thousands of entries): searches scan every entry until
-  indexes arrive in v0.2. See [Speed tests](../performance/benchmarks.md).
-* Setups that need automatic failover today: replicas work, but promoting one is manual until Raft lands.
+* Very large directories (hundreds of thousands of entries): searches use indexes since v0.2,
+  but our published tests stop at 10,000 users. See [Speed tests](../performance/benchmarks.md).
 * Windows domains: use Active Directory or Samba AD.

@@ -57,7 +57,19 @@ assistants (read-only unless allowed), a forward-auth endpoint for API gateways,
 
 ### Footprint (Talaan, measured)
 
-BENCH: Carl's 0.5.0 numbers and setup line go here.
+| Talaan 0.5.0 | 1,000 users | 10,000 users |
+|---|---|---|
+| Binary, all modules / LDAP + LDAPS only | 14.1 MiB / 7.7 MiB | |
+| Container image (`linux/amd64`) | 41.9 MiB | |
+| Memory at idle / peak under load | 29 / 114 MiB | 34 / 170 MiB |
+| Searches by `uid` | 17,893 /s (p50 0.74 ms) | 17,281 /s (p50 0.74 ms) |
+| Searches as of a past time | 9,835 /s | 9,808 /s |
+| Logins (Argon2id, slow on purpose) | 69 /s | 69 /s |
+| Data on disk | 4.8 MB | 48 MB |
+
+Measured on 30 November 2026 with the released 0.5.0 image, capped at 512 MiB, on an Intel
+i3-7100T (2 cores, 4 threads) with an NVMe SSD. That host is a busy Kubernetes worker, so treat
+the numbers as a floor. Method and caveats: [speed tests](../performance/benchmarks.md).
 
 We publish only our own measurements. For the others, see their own docs.
 
@@ -209,7 +221,9 @@ cluster upgrade, write forwarding, and seeding a cluster from a server's data.
 gateway. The [guide](../guides/api-gateways.md) has configurations for Traefik, nginx, Envoy and
 others.
 
-**Resources:** BENCH: minimum from Carl's 0.5.0 bench.
+**Resources:** our 0.5.0 load test ran with a 512 MiB memory cap and peaked at 170 MiB with
+10,000 users, on 2 cores / 4 threads ([speed tests](../performance/benchmarks.md)). We have not
+measured smaller limits.
 
 ## The four ideas behind it
 
