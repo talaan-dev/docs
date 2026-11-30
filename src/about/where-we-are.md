@@ -60,6 +60,7 @@ before you put a company's logins on it.
 | **0.5.0:** a cluster still using the 0.4 layout (Raft on the HTTP port) sends Raft, which carries password hashes and the cluster secret, in plain text | **Deprecated in 0.5.0, refused from 0.6.0** unless `insecure_raft = true`: move to `raft_listen` over TLS ([how](../guides/replication.md#moving-a-running-04-cluster)) | Keep the HTTP port inside the cluster's network (`networkPolicy`) until you move |
 | No LDAP subschema entry; tools that read the schema found nothing | **Fixed in 0.4.0**: `cn=Subschema` (attribute types, object classes, syntaxes, matching rules) and computed attributes such as `hasSubordinates` | — |
 | **Up to 0.4.0:** `memberOf` listed groups the reader may not be allowed to see, and filters on it could reveal them | **Fixed in 0.4.1** (talaan-core 0.4.1, by Carl): `memberOf` lists only groups the reader may read, and filters on it see only those | With `keep_default_rules = false`, give service accounts that read `memberOf` (Keycloak, SSSD) read access to `ou=groups` |
+| The root DSE's `vendorVersion` gives talaan-core's version (0.4.3 on Talaan 0.5.0), not the server's | **Planned for 0.5.1**: talaan-core 0.4.4 lets the server set it (`Directory::with_vendor_version`), and the binary passes its own version | Read the server's version from the image tag or `talaan --version` |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned for 0.6.0**: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
 | Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
 | Forests, trusts, Group Policy | **Do not fit** an LDAP server. [Why](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) | Active Directory or Samba AD for Windows |
@@ -69,6 +70,7 @@ before you put a company's logins on it.
 | Version | Planned |
 |---|---|
 | **0.5.0** | Raft on its own TLS port (HTTPS in a cluster), writes on any member (forwarding), the web UI's change numbers |
+| **0.5.1** | `vendorVersion` in the root DSE gives the server's version |
 | **0.6.0** | password-quality policy; compaction for clusters (the leader proposes "compact before T" in the log, every member applies it at the same point); new pods join the cluster when `replicaCount` grows (opt-in); per-attribute matching rules from the schema; mutual TLS between members; the 0.4 Raft layout refused |
 | **Later** | a Kubernetes operator |
 
