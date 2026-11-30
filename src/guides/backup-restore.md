@@ -15,7 +15,7 @@ log holds every change, a single backup can restore the directory to *any* momen
 ```sh
 talaan backup -o talaan-$(date +%F).jsonl --url http://talaan:8080 -u admin -p "$ADMIN_PW"
 # or with the API token:
-TALAAN_API_TOKEN=... talaan backup -o backup.jsonl --url http://talaan:8080
+TALAAN_API_TOKEN="$TOKEN" talaan backup -o backup.jsonl --url http://talaan:8080
 ```
 Uses `GET /api/v1/backup` (admin only), page by page.
 
