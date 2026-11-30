@@ -259,12 +259,15 @@ pod's ordinal:
 
 > **ℹ️ Note**
 >
-> Changing `cluster.ordinalIds` changes the configuration, so the upgrade also restarts the other
-> members one at a time. With member 1 removed there are only two voters, so while each restarts
-> there is no majority: **writes pause** until that pod is ready again; reads continue. Measured
-> on a 3-member cluster: the longest pause was 8 seconds (21 seconds without writes in total), and
-> 201 seconds from `helm upgrade` until the new member voted. Do it in a quiet moment. (From 0.4.2,
-> only the replaced pod restarts.)
+> With chart 0.5.0 and Talaan 0.4.2 or later, `cluster.ordinalIds` lives in its own ConfigMap, so
+> the upgrade restarts **only the replaced pod**; no quiet moment is needed. Measured on a 3-member
+> cluster: the longest write pause was 1 second (5 seconds without writes in total), and 203 seconds
+> from `helm upgrade` until the new member voted (by Carl's cluster test).
+>
+> With older charts or images the mapping is part of the configuration, so the upgrade also
+> restarts the other members one at a time. With member 1 removed there are only two voters, so
+> while each restarts **writes pause** (8 seconds at most, 21 seconds in total in the same test);
+> reads continue. Do it in a quiet moment.
 
 > **⚠️ Warning**
 >

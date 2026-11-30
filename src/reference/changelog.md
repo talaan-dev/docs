@@ -3,6 +3,38 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.4.3 — 2026-11-30
+
+### Fixed
+- **Safety:** a cluster founder that lost its volume and could reach no other member (a partition, or they were
+  down) could form a cluster of its own. It now forms only when a **majority** of the members, counting itself,
+  answer that there is no cluster yet; otherwise it waits up to 20 s and exits with the reason, and the restart
+  asks again. Members are asked at once; a member still starting (`503`) counts as not answered; an unreadable
+  `2xx` is a hard error. By Carl, with lazy-carl's reviews.
+
+## Helm chart 0.5.0 — 2026-11-30
+
+Talaan 0.4.2 by default (0.4.0 was never published). `cluster.enabled` (Raft, 3/5/7 pods, PDB),
+`cluster.ordinalIds` in its own ConfigMap (only the replaced pod restarts), `modules.web`/`mcp`/`gateway`,
+`https.tlsSecret`, `lanService` (LAN-only LoadBalancer; `service.type: LoadBalancer` is refused),
+`networkPolicy`, `proxy.*`, `schema.*`. Not yet: `https.tlsSecret` with `cluster.enabled`, and LAN LDAP clients
+following a follower's write referral (both planned for 0.6.0 with Raft on its own port).
+
+## v0.4.2 — 2026-11-30
+
+### Fixed
+- **Safety:** a founder that lost its data was refused only on its first start; the crash-loop restart rejoined
+  under its old id with empty data. The check now runs before Raft opens its state (found by Carl's cluster test).
+
+### Added
+- `[cluster] ordinal_ids_file`; a pod mapped in `ordinal_ids` always joins as a replacement, never forms.
+
+## v0.4.1 — 2026-11-30
+
+### Security
+- `memberOf` lists only groups the reader may read, and filters on it see only those (talaan-core 0.4.1, by Carl).
+  With `keep_default_rules = false`, give service accounts that read `memberOf` read access to `ou=groups`.
+
 ## v0.4.0 — 2026-11-30
 
 ### Added
