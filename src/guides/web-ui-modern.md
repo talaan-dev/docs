@@ -128,7 +128,7 @@ sits at the top of a suffix.
 | People, Groups | yes | yes | no (the org view and profiles show what their access rules let them read) |
 | History (the change feed) | yes | yes | no |
 | Cluster | yes | no | no |
-| Unlock or disable an account (incl. SCIM `active`) | yes | no | no |
+| Unlock or disable an account (incl. SCIM `active`) | yes, in the [classic web UI](web-ui.md#9-set-a-password-unlock-an-account), over LDAP or SCIM (not in this UI) | no | no |
 | Backups, the raw log, configuration | yes | no | no |
 
 Resetting someone else's password follows the access rules for everyone (see
