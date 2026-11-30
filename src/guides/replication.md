@@ -35,10 +35,15 @@ Set `replicaCount`. Pod 0 becomes the primary and the other pods become replicas
 wires them together. The secret needs an `api-token`, which replicas use to read the
 primary's log.
 
-<!-- e2e: id=replicas-scale needs=skip:outdated-raft-layout -->
+<!-- e2e: id=replicas-scale needs=k8s after=k8s-install -->
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values --set replicaCount=3
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+  --reuse-values --set replicaCount=3
 ```
+
+`--reuse-values` keeps the values of the chart the release runs now, so use it on a release
+already at {{chart_version}}. Moving to a newer chart this way would skip its new defaults: follow
+its upgrade notes, or pass your values with `-f values.yaml`.
 
 The chart creates three Services:
 
@@ -120,21 +125,27 @@ that was acknowledged is lost, and nobody promotes anything by hand.
 
 ### On Kubernetes
 
-<!-- e2e: id=cluster-k8s-install needs=skip:outdated-raft-layout -->
+<!-- e2e: id=cluster-k8s-install needs=k8s fresh -->
 ```sh
 kubectl -n talaan create secret generic talaan \
-  --from-literal=admin-password='...' \
+  --from-literal=admin-password='a-long-admin-passphrase' \
   --from-literal=api-token="$(openssl rand -hex 32)" \
   --from-literal=cluster-secret="$(openssl rand -hex 32)"
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
-  --set cluster.enabled=true --set replicaCount=3
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+  --set cluster.enabled=true --set replicaCount=3 \
+  --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
 ```
+
+Members talk Raft on port 7946 over TLS. `talaan-raft-tls` is a `kubernetes.io/tls` Secret with a
+`ca.crt`, whose certificate names `*.talaan-headless.talaan.svc` (cert-manager can issue it; see
+[Raft on its own TLS port](#raft-on-its-own-tls-port)). From chart 0.6.1 a cluster without
+`cluster.raftPort` doesn't render.
 
 The pods find each other through the headless Service, form the cluster and elect a leader on
 their own: only `talaan-0` (member 1) forms it, and brings in the others. Members prefer
 different nodes, and a PodDisruptionBudget lets Kubernetes drain only one at a time. Check it:
 
-<!-- e2e: id=cluster-k8s-status needs=skip:needs-cluster-install-above -->
+<!-- e2e: id=cluster-k8s-status needs=k8s after=cluster-k8s-install expect=stdout~voters -->
 ```sh
 kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster status
 ```
@@ -144,10 +155,10 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 - **Up**: raise `replicaCount` (all pods restart one by one with the new list), then add each
   new pod. Pod `talaan-3` is member 4:
 
-  <!-- e2e: id=cluster-k8s-scale-up needs=skip:outdated-raft-layout -->
+  <!-- e2e: id=cluster-k8s-scale-up needs=skip:replicaCount-4-is-refused-by-the-chart -->
   ```sh
   kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add 4 \
-    --raft-url http://talaan-3.talaan-headless.talaan.svc:8080 \
+    --raft-url https://talaan-3.talaan-headless.talaan.svc:7946 \
     --ldap-url ldap://talaan-3.talaan-headless.talaan.svc:3389 \
     --api-url  http://talaan-3.talaan-headless.talaan.svc:8080
   ```
@@ -257,20 +268,20 @@ pod's ordinal:
    /etc/talaan/talaan.toml cluster remove 1`.
 3. Give pod 0 a new id that no member has ever used, e.g. 7 (0.4.0):
 
-   <!-- e2e: id=cluster-ordinal-ids needs=skip:outdated-raft-layout -->
+   <!-- e2e: id=cluster-ordinal-ids needs=skip:needs-a-lost-member-scenario -->
    ```sh
-   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
-     --set-json 'cluster.ordinalIds={"0":7}'
+   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+     --reuse-values --set-json 'cluster.ordinalIds={"0":7}'
    ```
 
    If `talaan-0` is still crash-looping on the old revision, `kubectl -n talaan delete pod talaan-0`
    so it comes back on the new one. It then waits to be added instead of refusing.
 4. On a healthy member, add it under the new id. It copies the directory, then votes:
 
-   <!-- e2e: id=cluster-replace-member needs=skip:outdated-raft-layout -->
+   <!-- e2e: id=cluster-replace-member needs=skip:needs-a-lost-member-scenario -->
    ```sh
    kubectl -n talaan exec talaan-1 -- talaan --config /etc/talaan/talaan.toml cluster add 7 \
-     --raft-url http://talaan-0.talaan-headless.talaan.svc:8080 \
+     --raft-url https://talaan-0.talaan-headless.talaan.svc:7946 \
      --ldap-url ldap://talaan-0.talaan-headless.talaan.svc:3389 \
      --api-url  http://talaan-0.talaan-headless.talaan.svc:8080
    ```
