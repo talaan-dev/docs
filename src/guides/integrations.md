@@ -198,6 +198,14 @@ connection. The test ran with `start_tls = false`.
 > Authentik 2024.12 does not sync right after you save the source: syncing runs every two
 > hours. Press *Sync* in the source's page, or run `ak ldap_sync <source-slug>` in the worker.
 
+> **⚠️ Warning**
+>
+> **Talaan 0.4.0 to 0.4.3 do not work with Authentik.** Authentik's client checks every attribute
+> it asks for against Talaan's schema, and those versions don't list `distinguishedName`, so the
+> sync fails with *invalid attribute type distinguishedName*. Authentik has no setting to turn the
+> check off: use Talaan 0.3.x or wait for 0.4.4. Keep *sync users' passwords* off: it asks for
+> Active Directory attributes (`pwdProperties`, `sAMAccountName`) that no non-AD schema defines.
+
 ## Nextcloud
 
 Enable the *LDAP user and group backend* app, then:
