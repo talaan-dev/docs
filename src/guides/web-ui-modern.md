@@ -11,9 +11,8 @@ What you see depends on what the access rules let you do.
 ## Sign in
 
 Open `/ui` on your Talaan server and sign in with your username (or your full DN) and password.
-What you see depends on your access. Everyone has **Org** and **Me**, and **People** and
-**Groups** as far as their access rules let them read. Directory managers also have **History**,
-and the configured admin also has **Cluster** ([who counts as an administrator](#who-counts-as-an-administrator)).
+What you see depends on your access. Everyone has **Org** and **Me**. Directory managers also
+have **People**, **Groups** and **History**, and the configured admin also has **Cluster** ([who counts as an administrator](#who-counts-as-an-administrator)).
 
 ![The sign-in page](images/web-ui-modern/login.png)
 
@@ -126,7 +125,7 @@ sits at the top of a suffix.
 | | Configured admin | Directory manager | Everyone else |
 |---|---|---|---|
 | Org, Me | yes | yes | yes |
-| People, Groups | everything | everything | what their access rules let them read |
+| People, Groups | yes | yes | no (the org view and profiles show what their access rules let them read) |
 | History (the change feed) | yes | yes | no |
 | Cluster | yes | no | no |
 | Unlock or disable an account (incl. SCIM `active`) | yes | no | no |
