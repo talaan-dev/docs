@@ -115,6 +115,9 @@ role = "primary"                             # primary | replica | auto
 
 [access]
 keep_default_rules = true
+admin_only_account_state = false             # 0.5.2: true = only the admin (or the API token) locks, unlocks or
+                                             # disables accounts, whatever the rules say (0.6.0 default: true).
+                                             # Set it the same on every cluster member.
 
 # [[acl]]
 # subtree = "ou=people,dc=example,dc=org"
