@@ -5,6 +5,14 @@ authors = ["The Talaan contributors"]
 language = "en"
 src = "src"
 
+# The current releases: the one place to bump them (ci/versions.py fills {{talaan_version}},
+# {{talaan_minor}}, {{chart_version}}, {{core_version}}; ci/check-versions.py keeps copies out).
+[preprocessor.versions]
+command = "python3 -I ci/versions.py"
+talaan = "0.5.1"
+chart = "0.6.1"
+core = "0.4.5"
+
 [output.html]
 git-repository-url = "https://github.com/talaan-dev/talaan"
 edit-url-template = "https://github.com/talaan-dev/docs/edit/main/{path}"
