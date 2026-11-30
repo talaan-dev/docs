@@ -55,8 +55,26 @@ just not read. **Before upgrading,** make `data_dir` match where the volume is m
 line from the file.
 
 The Helm chart is not affected: it writes `data_dir = "/var/lib/talaan"` and mounts the volume
-there. The systemd unit we ship sets `TALAAN_DATA_DIR=/var/lib/talaan` itself, so it still wins
-over the file there, as before. *(Whether 0.6.0's unit keeps that line: to be confirmed.)*
+there.
+
+**With systemd:** the unit up to 0.5.x sets `TALAAN_DATA_DIR=/var/lib/talaan`, which still wins
+over the file. The 0.6.0 unit sets `TALAAN_DEFAULT_DATA_DIR=/var/lib/talaan` instead, like the
+image, so a `data_dir` in `talaan.toml` wins. *Planned.*
+
+- An **existing install keeps its old unit**: upgrading the binary doesn't replace a unit you copied
+  to `/etc/systemd/system`, so nothing changes until you install the new unit.
+- **When you switch to the new unit,** make `data_dir` in `talaan.toml` match where your data is
+  (normally `/var/lib/talaan`), or remove the line. Otherwise Talaan starts on the file's directory,
+  which is probably empty, just as with containers.
+- The unit is sandboxed (`ProtectSystem=strict`, `StateDirectory=talaan`): only `/var/lib/talaan`
+  is writable. A `data_dir` anywhere else also needs a drop-in, or start-up fails with a
+  permission error naming the path:
+
+  ```sh
+  sudo systemctl edit talaan
+  # [Service]
+  # ReadWritePaths=/srv/talaan
+  ```
 
 ## Changes in behaviour
 
