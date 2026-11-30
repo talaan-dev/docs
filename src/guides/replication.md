@@ -352,8 +352,41 @@ Only move a member to *its own* new address; never point a member's id at anothe
 ### Protect the Raft port
 
 Even over TLS, keep the Raft port inside your network: the cluster secret is what lets a member
-write, and forwarded writes are trusted because they carry it. The chart's
-`networkPolicy.enabled=true` lets only the release's pods reach the Raft port.
+write, and forwarded writes are trusted because they carry it. **Whoever holds the cluster secret
+can commit any change, like the admin.** From chart 0.6.1 a cluster gets a NetworkPolicy by
+default that lets only the release's pods reach the Raft port (`networkPolicy.enabled=false` turns
+it off; `true` also limits the HTTP port to `networkPolicy.httpFrom`).
+
+### Rotating the cluster secret
+
+Rotate it if it may have leaked, or after moving off plain-HTTP Raft. Members share one secret and
+accept no other, so there is a short write pause while a majority switches over:
+
+1. Put a new random value (`openssl rand -hex 32`) in the `cluster-secret` key of the Secret
+   (outside Kubernetes: in every member's `secret_file`).
+2. Restart the members: on Kubernetes `kubectl -n <namespace> rollout restart
+   statefulset/<release>` (one pod at a time, so reads stay up); elsewhere restart each member
+   in turn.
+3. Expect writes to fail for about 15 to 20 seconds while a majority switches over (`503` "no
+   leader reachable", or a forwarded write's "may or may not have been applied"): retry them.
+   Reads keep working on the members that aren't restarting.
+4. Check: `talaan cluster status` on any member shows every voter and a leader.
+
+No data is at risk: members with different secrets refuse each other's Raft calls before reading
+them, and a member left on the old secret rejoins as soon as it has the new one. Failed-login
+reports between members use the API token, not the cluster secret. (Measured once on a 3-member
+test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap of 15 s and no
+acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
+cluster rotate`, two secrets for a while) is planned for 0.7.0.
+
+### Snapshots and memory
+
+A member that joins late, or falls far behind, gets the whole event log as one snapshot. It must
+fit Raft's message limit (128 MiB), and the member holds about three times the snapshot in memory
+while installing it. With the chart's default memory limit (256Mi), keep the log under about
+70 MB (roughly 15,000 users with their history, at 4.8 MB per 1,000), or raise
+`resources.limits.memory` and the message limit together. Streamed snapshots are planned for
+0.7.0.
 
 ### Start a cluster from an existing server
 

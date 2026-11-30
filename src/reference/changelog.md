@@ -10,6 +10,13 @@ before 1.0, a minor version may change behaviour.
   `web.sessionSecretKey`) under 16 characters, and warns under 32; 0.6.0 refuses under 32. Replace it before
   upgrading, e.g. with `openssl rand -base64 48`. The key is now trimmed: if the file ends with a newline (as `echo`
   writes it), existing web logins end once after the upgrade.
+- **Changing your own password through LDAP Modify or SCIM is refused**: use Password Modify with the current
+  password (`ldappasswd -A -S`; SSSD's `passwd` does) or the web UI. Password Modify on your own DN without the
+  current password is refused too. Admin resets are unchanged.
+- **Large directories:** a non-admin search past 5,000 entries now ends with `sizeLimitExceeded` (LDAP, with the
+  first 5,000) or an error (HTTP API, SCIM). Page your service accounts' searches, or add them to
+  `[limits] exempt` (chart: `limits.exempt`). Exempt accounts bypass the limits, not the access rules; keep an
+  exempt group admin-managed. Set a limit to 0 for none.
 - **Raft in plain HTTP (the 0.4 layout)** still starts, with a warning that also names forwarded passwords.
   `cluster.legacy_raft_on_http_port = true` silences it and is what 0.6.0 will require for that layout. A cluster
   outside the chart: [move to `raft_listen` with TLS](../guides/replication.md#moving-a-running-04-cluster) now.
@@ -21,6 +28,14 @@ before 1.0, a minor version may change behaviour.
   throttling), and your other web sessions end after the change. Before, anyone holding a logged-in session could
   change the password and lock the owner out. An administrator's reset of someone else's password is unchanged,
   and is now recorded with who made it (by Carl; found by Franco and Louie).
+- **Your own password needs the current one, on every path** (talaan-core 0.4.4, talaan-web 0.4.2; found by Franco
+  and Louie). See the upgrade notes for LDAP Modify and SCIM.
+- **Bind timing** no longer shows whether an account exists (talaan-core 0.4.4; found by Patrick).
+- **Bounded password checks:** at most `min(CPUs, 4)` run at once (19 MiB each); 64 more wait up to 2 s; the rest
+  get "busy" (LDAP 51, HTTP 429) (talaan-core 0.4.4; found by Patrick).
+- **Search limits** for everyone but the admin and `[limits] exempt` (talaan-core 0.4.4, talaan-ldap 0.4.1; found
+  by Patrick): 5,000 entries per search, 50,000 for a paged search, 10 s. LDAP answers with the entries up to the
+  limit and `sizeLimitExceeded` / `timeLimitExceeded`.
 - `[cluster] secret` is worth the admin password; the docs now say so, with how to
   [rotate it](../guides/replication.md#rotating-the-cluster-secret).
 
@@ -49,7 +64,10 @@ Talaan 0.5.1 by default. Upgrade notes:
 - **`security.requireTlsForBind` is on with `ldaps.enabled`**: on such a release, clients that bind in plain LDAP
   fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
   `https.tlsSecret` alone leaves it off.
-- **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check.
+- **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check. In a cluster,
+  a member installing a snapshot holds about three times the event log; above about 70 MB of log, raise
+  `resources.limits.memory` ([snapshots and memory](../guides/replication.md#snapshots-and-memory)).
+- **`limits.*`**: the search limits and the exempt list, passed to `[limits]`.
 
 ## v0.5.0 — 2026-11-30
 
