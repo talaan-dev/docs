@@ -1,0 +1,91 @@
+# Choosing a web UI
+
+> **🚧 Planned for 0.6.0: not released yet.** This page describes the plan. Nothing here works on
+> Talaan 0.5.x, and names may still change before 0.6.0. Until then, use the
+> [classic web UI](web-ui.md).
+
+From 0.6.0, Talaan offers two web UIs at `/ui`. Both are optional, and you run one of them at a
+time.
+
+| | Classic | Modern |
+|---|---|---|
+| Built by | [talaan-web](https://github.com/talaan-dev/talaan-web), inside the server | [talaan-web-tailwind](https://github.com/talaan-dev/talaan-web-tailwind), static files that the server serves |
+| Pages | rendered on the server, no scripts | a single-page app (React) |
+| Best for | administrators: browse, search, edit any entry, history, time travel | everyone: an org chart, a time scrubber, people and groups, self-service password change |
+| Org chart ("who reports to whom") | no | yes, from the `manager` attribute |
+| Time travel | per entry, by change number or time | the whole org view, with a scrubber |
+| Edit any attribute, add and delete entries | yes | no (planned later) |
+| Works with scripts turned off | yes | no |
+| Extra install | none | the UI's files (the Helm chart adds them for you) |
+| Default | **yes** | no |
+
+The classic UI stays the default. Choose the modern one if your users should find people, see the
+org chart and change their own password in a friendlier interface. Keep the classic one if you
+mostly edit entries by hand, or need a UI with no scripts.
+
+## Switching to the modern UI
+
+### On Kubernetes (Helm)
+
+```yaml
+modules:
+  web: true
+web:
+  ui: tailwind               # planned for the chart that ships with Talaan 0.6.0; default: classic
+  sessionSecretKey: web-session-secret
+```
+
+The chart then adds an init container that copies the UI's files from the image
+`ghcr.io/talaan-dev/talaan-web-tailwind` into an `emptyDir` volume, and Talaan serves them. The
+init container only copies files: it runs as user 65532 with a read-only root file system and no
+capabilities. The chart pins the image (by digest), so an upgrade of the chart is also an upgrade
+of the UI.
+
+### On a host or in a container
+
+Put the UI's built files in a directory, and point Talaan at it:
+
+```toml
+[modules]
+web = true
+
+[web]
+ui = "tailwind"                    # planned for 0.6.0; default "classic"
+assets_dir = "/srv/talaan-ui"      # the built files (index.html and assets/)
+session_secret_file = "/etc/talaan/web-session.key"
+```
+
+Where to download the built files will be listed here at the 0.6.0 release.
+
+### Going back
+
+Set `web.ui: classic` (Helm) or `ui = "classic"` (TOML), or remove the setting, and restart.
+Nothing in the directory changes: both UIs read and write the same entries through the same
+access rules. Whether users stay logged in across the switch will be stated here once it is
+tested.
+
+## How the modern UI is kept safe
+
+The same rules as the classic UI, plus a few that a single-page app needs. Each one is a
+requirement for 0.6.0, reviewed by our security reviewer.
+
+- **Same origin, no tokens in the browser.** The UI is served at `/ui` by Talaan itself and talks
+  to it at `/ui/api`. It logs in with the same session cookie as the classic UI: `HttpOnly`,
+  `SameSite=Strict`, limited to `/ui`, and `Secure` over HTTPS. No API token or password is stored
+  in the browser; only UI preferences (theme, a collapsed menu) are kept in local storage.
+- **The cookie never reaches the other APIs.** `/api/v1` and `/scim` accept only an API token or a
+  directory login, never the web session cookie.
+- **Every change is protected against cross-site requests.** Each write carries a CSRF token, and
+  Talaan also checks that the request comes from its own origin. A write refused for that reason
+  is never applied.
+- **A strict Content Security Policy.** Scripts load only from Talaan itself, with no inline
+  scripts and no `eval`. The one inline style that the UI's dialogs need is allowed with a fresh
+  random value on every page load, not with `unsafe-inline`. Fonts and images are served by Talaan
+  too, so the UI never loads anything from another site.
+- **The server decides.** The UI hides buttons you can't use, but every request runs as the
+  logged-in user, with the same access rules, lockout and rate limits as LDAP.
+- **No hints for attackers.** A locked account and too many attempts give the same answer, so the
+  login form doesn't reveal whether an account exists or is locked.
+
+See [Security](security.md) for TLS and lockout, and [the classic web UI](web-ui.md#security) for
+the session cookie behind an ingress or load balancer. The same advice applies to both UIs.
