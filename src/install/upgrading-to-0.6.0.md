@@ -1,5 +1,7 @@
 # Upgrading to 0.6.0
 
+<!-- e2e-page: needs=skip:upgrade-steps-for-a-real-installation -->
+
 > **🚧 Draft for Talaan 0.6.0: not released yet.** Each item below says whether it is **planned**
 > (decided, not built yet) or **done** (merged; the item links the change). Names and defaults may
 > still change until 0.6.0 is tagged. This page will be the upgrade checklist at release time.
@@ -95,6 +97,38 @@ exempt = ["cn=sync-accounts,ou=groups,dc=example,dc=org"]
 Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SCIM lists are
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
 [Configuration: limits](../guides/configuration.md).
+
+### After upgrading: remove any optioned `userPassword` · *planned*
+
+Up to 0.5.x, a user with a write-everything access rule could store a password under an attribute
+option, such as `userPassword;x`. Such a value was neither hashed nor hidden: every reader saw it,
+and so did the change feed and webhooks. 0.6.0 refuses options on `userPassword` (and on the lock
+and server-kept attributes), and stops serving any such value already stored. It stays only in the
+admin's backups and in each entry's stored history.
+
+**If non-admins had write-everything rules, or a tool ever wrote `userPassword` with an option,**
+clean up after upgrading:
+
+1. Take a backup and look for them:
+
+   ```sh
+   talaan backup -o backup.jsonl
+   grep -i 'userpassword;' backup.jsonl
+   ```
+
+2. As the configured admin, delete each value found (only the admin may), for example:
+
+   ```sh
+   ldapmodify -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W <<'EOF'
+   dn: uid=juan,ou=people,dc=example,dc=org
+   changetype: modify
+   delete: userPassword;x
+   EOF
+   ```
+
+3. Change those users' passwords: the values were readable.
+4. The old values stay stored in history and in older backups until you compact
+   (`talaan compact`, [backup and restore](../guides/backup-restore.md)) and replace old backups.
 
 ### Only the admin unlocks or disables accounts · *planned*
 
