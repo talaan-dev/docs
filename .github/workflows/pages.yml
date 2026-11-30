@@ -39,6 +39,9 @@ jobs:
                       print(f"broken link in {f}: {link}"); bad += 1
           sys.exit(1 if bad else 0)
           PY
+      # Current release numbers live in book.toml only (ci/versions.py fills them in).
+      - name: No hard-coded current versions
+        run: python3 -I ci/check-versions.py
       - run: mdbook build
       # Per-page description, canonical link, Open Graph tags, noindex on print/404, sitemap.xml.
       - name: Search-engine metadata

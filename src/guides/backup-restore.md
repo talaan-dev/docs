@@ -15,7 +15,7 @@ log holds every change, a single backup can restore the directory to *any* momen
 ```sh
 talaan backup -o talaan-$(date +%F).jsonl --url http://talaan:8080 -u admin -p "$ADMIN_PW"
 # or with the API token:
-TALAAN_API_TOKEN=... talaan backup -o backup.jsonl --url http://talaan:8080
+TALAAN_API_TOKEN="$TOKEN" talaan backup -o backup.jsonl --url http://talaan:8080
 ```
 Uses `GET /api/v1/backup` (admin only), page by page.
 
@@ -57,7 +57,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: ghcr.io/talaan-dev/talaan:0.5.0
+              image: ghcr.io/talaan-dev/talaan:{{talaan_version}}
               args: ["backup", "-o", "/backup/", "--url", "http://talaan:8080"]
               env:
                 - name: TALAAN_API_TOKEN
@@ -91,6 +91,10 @@ talaan restore --backup-file backup.jsonl --until 4182
 
 To find the moment, look at an entry's [history](time-travel.md), or
 search the past with the as-of control until the data looks right.
+
+The server you start on the restored directory serves that moment **plus** any base entries it
+adds at start-up (such as `ou=groups`, if the point you restore to comes before it). Those show up as new changes by
+`cn=talaan`, dated when the server started.
 
 ### Swap it in
 
