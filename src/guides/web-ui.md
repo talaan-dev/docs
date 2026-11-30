@@ -118,7 +118,8 @@ On a person's entry, *New password* and *Set password* replace the password (at 
 characters; it is stored as an Argon2id hash and never shown). On **your own** entry you also type
 your current password (from 0.5.1): a wrong one counts as a failed login, and your other web
 sessions end once the change is made. An administrator setting someone else's password does not
-need theirs; that change is recorded with who made it. An account locked by failed logins
+need theirs; that change is recorded with who made it, and it ends all of that person's web
+sessions too (so does a change through LDAP or SCIM). An account locked by failed logins
 says so in a red bar, and *Unlock account* lifts the lock at once.
 
 ![A locked account, with a new password typed in and the Unlock button](images/web-ui/10-change.png)

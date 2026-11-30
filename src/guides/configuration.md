@@ -172,7 +172,7 @@ warns at start, but it is deprecated: it is refused from 0.6.0 unless
 | `raft_ca_file` | CA (PEM, may hold several) that members' certificates must chain to. Unset: the public web roots |
 | `raft_on_http_port` | serve Raft on the HTTP port too, only while [moving a running cluster](replication.md) |
 | `insecure_raft` | `raft_listen` without TLS, for local tests: Raft carries directory data, password hashes and the cluster secret, so it warns at start |
-| `max_message_mib` | 0.5.1: the largest Raft message a member accepts, in MiB (default 64). A snapshot is the whole event log in one message, held about three times in memory while installed; a larger one is refused and the leader logs an error naming this setting ([snapshots and memory](replication.md#snapshots-and-memory)) |
+| `max_message_mib` | 0.5.1: the largest Raft message a member accepts, in MiB: 1 to 4096 (default 64). A snapshot is the whole event log in one message, held about three times in memory while installed; a larger one is refused and the leader logs an error naming this setting ([snapshots and memory](replication.md#snapshots-and-memory)) |
 | `legacy_raft_on_http_port` | 0.5.1: acknowledges a cluster still on the 0.4 layout (no `raft_listen`, plain HTTP) and silences its start-up warning. 0.6.0 refuses that layout without it. Not combinable with `raft_listen` (use `raft_on_http_port` while moving) |
 | `forward_writes` | default `true`: a write that reaches a follower is sent to the leader over the Raft port and answered from there; the follower waits up to 2 s until it has the write, so a read back from it shows it (if not, the write still succeeded and `talaan_forwarded_writes_total{outcome="stale"}` counts it). `false`: a referral (LDAP) or `503` (HTTP), as in 0.4 |
 
@@ -191,7 +191,7 @@ Rules checked at start:
 | Setting | Meaning |
 |---|---|
 | `max_search_entries` | entries one search returns to anyone but the admin and `exempt`; 0 = unlimited, the default in 0.5.x (0.6.0 turns it on). Recommended: 5000. Past it, LDAP answers with the first ones and `sizeLimitExceeded`; the HTTP API returns the entries found with the header `X-Talaan-Search-Limit: size`; a SCIM list is refused with `400` `tooMany` (RFC 7644), so a provisioning tool never syncs a partial directory |
-| `max_paged_entries` | the same for a paged search (and SCIM lists), in all. Recommended: 50000 |
+| `max_paged_entries` | the same for a paged search (and SCIM lists), in all. A SCIM list over it gets `400` (`scimType: tooMany`); narrow the filter. Recommended: 50000 |
 | `search_time_limit_ms` | how long one search may run. Recommended: 10000. Past it, LDAP answers with what was found and `timeLimitExceeded` (HTTP: `X-Talaan-Search-Limit: time`) |
 | `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start |
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
