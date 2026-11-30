@@ -6,6 +6,14 @@ before 1.0, a minor version may change behaviour.
 ## Unreleased (0.5.0)
 
 ### Added
+- **Writes on any cluster member:** a follower forwards a write to the leader over the Raft port and returns its
+  answer (LDAP, SCIM, the HTTP API, the web UI); a client reads its own write back on the same member. No reachable
+  leader: "no leader reachable", nothing written; an answer lost mid-request: "may or may not", never retried
+  (talaan-raft 0.5.0, by Carl).
+- **Raft on its own TLS port** (`[cluster] raft_listen`, chart `cluster.raftPort`), so a cluster can serve HTTPS;
+  `talaan cluster move` moves a running 0.4 cluster there (talaan-raft 0.5.0 + Talaan 0.5.0, by Carl and Franco).
+
+### Added
 - **talaan-core 0.4.3** (a library release, additive): the write-forwarding port that Talaan 0.5 uses so a write
   sent to any cluster member works (`Directory::with_forwarder`, `apply_forwarded`). A follower waits up to 2 s
   until it has the leader's write, so a read back from the same member sees it. The metric outcome `stale`

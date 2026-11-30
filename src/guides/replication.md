@@ -187,9 +187,17 @@ secret. Put that port on a private network or behind TLS.
 ### What clients see
 
 - **Reads** work on every member.
-- **Writes** on a member that is not the leader get a **referral** to the leader over LDAP
-  (result 10); over HTTP and SCIM they get `503`. Clients that follow referrals just work. Others should send writes to the
-  leader; see the known issues below.
+- **Writes** work on every member (0.5.0): a member that is not the leader sends the write to
+  the leader over the Raft port and returns the leader's answer, for LDAP, SCIM, the HTTP API and
+  the web UI alike. A client that reads back from the same member right away sees its write.
+  - If the leader can't be reached, the write fails with LDAP `unavailable` (52) / HTTP `503`
+    "no leader reachable", and nothing was written.
+  - If the leader received the write but its answer was lost (it died mid-request), the error says
+    the write **may or may not** have been applied: check before you retry. Talaan never retries
+    such a write itself, so a write never lands twice.
+  - `[cluster] forward_writes = false` (chart: `cluster.forwardWrites=false`) turns this off.
+    Then, as up to 0.4, a follower answers writes with a **referral** to the leader (LDAP result
+    10) or `503` (HTTP/SCIM).
 - **Failed logins** on any member count towards a lockout on all of them.
 - **Webhooks** are sent by the leader only. After a leader change the new leader sends the
   last 1,000 changes again, so a change is delivered **at least once** and sometimes twice.
@@ -278,11 +286,69 @@ pod's ordinal:
 
 Keep volumes on `Retain` (the chart's default) so this stays rare.
 
+### Raft on its own TLS port
+
+> **New in 0.5.0.**
+
+Members talk Raft on a port of their own, over TLS, so the HTTP port can serve HTTPS and Raft
+traffic (which carries the directory's changes, password hashes included, and the cluster
+secret) is encrypted.
+
+```toml
+[cluster]
+raft_listen = "0.0.0.0:7946"
+# raft_tls_cert / raft_tls_key default to [http] tls_cert / tls_key
+raft_ca_file = "/etc/talaan/tls/ca.crt"     # the CA the members' certificates are checked against
+
+[cluster.members]
+1 = { raft_url = "https://t1.example.org:7946", ldap_url = "ldap://t1.example.org:3389", api_url = "https://t1.example.org:8080" }
+# ...
+```
+
+- Each member's certificate must name the host in its own `raft_url`; Talaan checks this at
+  start-up and says which name is missing.
+- A plain-HTTP Raft port is refused unless you set `insecure_raft = true` (it warns at start-up).
+- `talaan cluster ...` talks to the member's own `raft_url`, verified against `raft_ca_file`.
+
+With Helm (image 0.5.0 or later), a **new** cluster sets the port and a TLS Secret
+(`kubernetes.io/tls` with `ca.crt`, naming `*.<release>-headless.<namespace>.svc`):
+
+```sh
+helm install talaan talaan/talaan --set cluster.enabled=true --set replicaCount=3 \
+  --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls ...
+```
+
+`cluster.raftTlsSecret` defaults to `https.tlsSecret`; `cluster.raftCaKey` names the CA key in it
+(default `ca.crt`); `cluster.insecureRaft=true` allows a plain Raft port.
+
+#### Moving a running 0.4 cluster
+
+Each member remembers the others' Raft addresses inside the cluster, so a configuration change
+alone doesn't move them. Move them straight to their final, TLS address:
+
+1. **Serve both ports.** Upgrade to chart 0.6 with `cluster.raftPort=7946`,
+   `cluster.raftTlsSecret=<secret>` and `cluster.moveRaftPort=true`. Raft then answers on 8080
+   (plain, as before) and on 7946 (TLS). Leave `https.tlsSecret` off during the move.
+2. **Move every member.** The upgrade's notes print one command per member, for example:
+
+   ```sh
+   kubectl exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
+     --raft-url https://talaan-0.talaan-headless.<namespace>.svc:7946
+   ```
+
+   Check with `cluster status` that every member shows its `https://…:7946` address.
+3. **Close the old port.** Upgrade again with `cluster.moveRaftPort=false`. The leader keeps its
+   old connections until they fail, so this costs **one leader election**: writes pause for about
+   a second.
+4. **Optionally, HTTPS on the HTTP port:** now `https.tlsSecret` can be set too.
+
+Only move a member to *its own* new address; never point a member's id at another server.
+
 ### Protect the Raft port
 
-Members talk over plain HTTP on port 8080, with the cluster secret as a Bearer token. Inside a
-trusted network that is fine. Otherwise add a NetworkPolicy that lets only the release's pods
-(and your ingress or gateway) reach 8080, or put TLS in front of it.
+Even over TLS, keep the Raft port inside your network: the cluster secret is what lets a member
+write, and forwarded writes are trusted because they carry it. The chart's
+`networkPolicy.enabled=true` lets only the release's pods reach the Raft port.
 
 ### Not available in a cluster (yet)
 
