@@ -12,6 +12,10 @@ before 1.0, a minor version may change behaviour.
   asks again. Members are asked at once; a member still starting (`503`) counts as not answered; an unreadable
   `2xx` is a hard error. By Carl, with lazy-carl's reviews.
 
+## Helm chart 0.5.1 — 2026-11-30
+
+Talaan 0.4.3 by default; no value changes.
+
 ## Helm chart 0.5.0 — 2026-11-30
 
 Talaan 0.4.2 by default (0.4.0 was never published). `cluster.enabled` (Raft, 3/5/7 pods, PDB),
