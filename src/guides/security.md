@@ -84,7 +84,87 @@ dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts
 
 > **ℹ️ Note**
 >
-> Behind a load balancer or proxy, every client may appear to come from the proxy's address.
-> Raise or disable the per-address limits there, or let the proxy rate-limit instead.
+> Behind a load balancer or proxy, every client may appear to come from the proxy's address,
+> so one client's failures lock everyone out. Give Talaan the real addresses instead:
+> [Behind a TCP load balancer](#behind-a-tcp-load-balancer-proxy-protocol).
 > With replicas, **account** lockouts apply on every server (0.3.0); per-address locks and
 > rate limits are counted by each server for itself.
+
+## Behind a TCP load balancer (PROXY protocol)
+
+> **New in 0.4.0.** Built by [talaan-proxy](https://github.com/talaan-dev/talaan-proxy).
+
+A TCP load balancer (HAProxy, nginx `stream`, Traefik TCP, AWS NLB, …) hides the client: every
+connection seems to come from the balancer, so the per-address lockout, rate limit and connection
+caps above would hit every client at once. With the
+[PROXY protocol](https://www.haproxy.org/download/2.9/doc/proxy-protocol.txt) (v1 text or v2
+binary) the balancer writes the real client address at the start of each connection, and Talaan
+uses it for lockout and throttling.
+
+```toml
+[proxy]
+trusted = ["10.0.0.10", "10.0.1.0/24"]   # your balancers (IPs or CIDRs)
+# header_timeout = "5s"                  # how long a balancer may take to send the header
+# listeners = ["ldap"]                   # LDAP and LDAPS (the default); see the warning for "http"
+```
+
+- **Only `trusted` peers may state an address.** Everyone else is taken at their TCP address, and
+  a header they send is not believed, so clients can't fake their address.
+- **A trusted peer must send the header.** A connection from a balancer without one is refused, so
+  a missing `send-proxy` shows at once instead of every client quietly sharing one address. A
+  `LOCAL` header (the balancer's own health check) is accepted as the balancer itself.
+- The header comes **before** TLS: with LDAPS and StartTLS the balancer passes TLS through and
+  Talaan terminates it.
+- Until `trusted` is set, nothing changes.
+
+HAProxy (`send-proxy-v2` on every server line; `check-send-proxy` makes its health checks send
+the header too):
+
+```haproxy
+frontend ldap
+    mode tcp
+    bind :389
+    default_backend talaan
+backend talaan
+    mode tcp
+    server t1 10.0.0.21:3389 send-proxy-v2 check check-send-proxy
+    server t2 10.0.0.22:3389 send-proxy-v2 check check-send-proxy
+```
+
+nginx (`stream` module):
+
+```nginx
+stream {
+    upstream talaan { server 10.0.0.21:3389; server 10.0.0.22:3389; }
+    server { listen 389; proxy_pass talaan; proxy_protocol on; }
+}
+```
+
+> **⚠️ Warning**
+>
+> Add `"http"` to `listeners` only for an HTTP port that **nothing else** reaches from a trusted
+> address. The HTTP port also carries the health probes and, in a
+> [cluster](replication.md#a-cluster-with-automatic-failover-raft), Raft between members; none of
+> them send a header, so if `trusted` covers their addresses they are refused. In a cluster, Talaan logs a
+> warning when `http` is listed. For HTTP, put an ingress or reverse proxy in front instead
+> (the [gateway](api-gateways.md) endpoint reads `X-Forwarded-For` from `[gateway] trusted_proxies`).
+
+With Helm: `--set-json 'proxy.trusted=["10.0.0.10"]'` (and `proxy.headerTimeout`).
+
+### On Kubernetes with MetalLB: no PROXY needed
+
+The chart's `lanService` (a LoadBalancer Service for clients outside the cluster) uses
+`externalTrafficPolicy: Local` by default, so traffic goes straight to a node that runs Talaan and
+keeps the client's source address. Lockout then works without the PROXY protocol:
+
+```yaml
+lanService:
+  enabled: true
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 10.20.20.230
+  externalTrafficPolicy: Local
+  ports: [ldap]
+```
+
+Use `[proxy]` when another load balancer (HAProxy, a cloud NLB) sits in front instead.
+
