@@ -23,20 +23,25 @@ jobs:
           url="https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
           curl -sSfL "$url" | tar -xz -C /usr/local/bin mdbook
           mdbook --version
-      - name: Check internal links
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import re, os, glob, sys
-          bad = 0
-          for f in glob.glob('src/**/*.md', recursive=True):
-              for link in re.findall(r'\]\(([^)]+)\)', open(f).read()):
-                  if link.startswith(('http', '#', 'mailto')): continue
-                  t = os.path.normpath(os.path.join(os.path.dirname(f), link.split('#')[0]))
-                  if not os.path.exists(t):
-                      print(f"broken link in {f}: {link}"); bad += 1
-          sys.exit(1 if bad else 0)
-          PY
+      # Internal links and #anchors: a broken one fails the build.
+      - name: Check internal links and anchors
+        run: python3 -I ci/check-links.py src
+      # External links only warn: other sites go down or rate-limit us, which shouldn't block a docs change.
+      # The cache keeps results for a day, so a flaky site doesn't flap between runs.
+      - name: Restore link-check cache
+        uses: actions/cache@v4
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.sha }}
+          restore-keys: lychee-
+      - name: Check external links (warning only)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: false
+          args: >-
+            --no-progress --cache --max-cache-age 1d --scheme https --scheme http
+            --accept 200,206,429 --max-retries 2 --timeout 20
+            './src/**/*.md' README.md
       - run: mdbook build
       - uses: actions/upload-pages-artifact@v3
         with:
