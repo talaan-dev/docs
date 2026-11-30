@@ -64,7 +64,7 @@ assistants (read-only unless allowed), a forward-auth endpoint for API gateways,
 | Memory at idle / peak under load | 29 / 114 MiB | 34 / 170 MiB |
 | Searches by `uid` | 17,893 /s (p50 0.74 ms) | 17,281 /s (p50 0.74 ms) |
 | Searches as of a past time | 9,835 /s | 9,808 /s |
-| Logins (Argon2id, slow on purpose) | 69 /s | 69 /s |
+| Logins: 25 ms per check (Argon2id at the OWASP minimum, not configurable in 0.5.0), 16 connections | 69 /s | 69 /s |
 | Data on disk | 4.8 MB | 48 MB |
 
 Measured on 30 November 2026 with the released 0.5.0 image, capped at 512 MiB, on an Intel
@@ -185,7 +185,7 @@ with).
   Directory, Samba AD or FreeIPA.
 - **Several writable masters:** not planned. Talaan has one leader at a time, and any member
   accepts writes and forwards them ([where we are](where-we-are.md)).
-- **Password-quality policy** (length, history, `ppolicy`): planned for 0.6.0.
+- **Password-quality policy** (length, history, `ppolicy`) and a configurable hash cost: planned for 0.6.0.
 - **Case-exact matching** for the few attributes that need it: planned for 0.6.0.
 - **Compacting a cluster's history:** planned for 0.6.0; restore-and-seed works today.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or
