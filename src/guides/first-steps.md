@@ -61,7 +61,7 @@ ldapwhoami -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W
 With `ldappasswd` (the Password Modify extended operation). `-A` asks for the current password,
 which Talaan checks like a login; `-S` asks for the new one:
 
-<!-- e2e: id=first-steps-passwd needs=skip:needs-starttls -->
+<!-- e2e: id=first-steps-passwd pw=juan-initial-password old=juan-initial-password new=juan-changed-password-1 -->
 ```sh
 ldappasswd -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W -A -S
 ```
@@ -73,7 +73,7 @@ From 0.5.1 a user can't change their own password with a plain modify (`ldapmodi
 `replace: userPassword`, or SCIM): Talaan refuses it, because it can't check the current password
 that way. An administrator resets someone else's password without theirs:
 
-<!-- e2e: id=first-steps-own-modify pw=juan-initial-password expect=fail -->
+<!-- e2e: id=first-steps-admin-reset new=juan-reset-password-2 -->
 ```sh
 ldappasswd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -S uid=juan,ou=people,dc=example,dc=org
 ```
