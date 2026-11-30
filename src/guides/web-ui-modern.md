@@ -107,6 +107,32 @@ one to see its members. All three kinds of LDAP group are shown: `groupOfNames`,
 
 ## For administrators
 
+### Who counts as an administrator
+
+Two kinds of people get the administrator pages:
+
+- **the configured admin** (`admin_dn` in the configuration, `cn=admin,…` by default);
+- **directory managers:** users whom the [access rules](access-control.md) let read **and** write
+  every attribute of every entry, in every naming context (suffix) the server serves. In practice
+  that's a rule like `who = "group:cn=directory-admins,ou=groups,dc=example,dc=org"`,
+  `allow = ["read", "write"]` with no `attributes` list, covering each suffix.
+
+Talaan works this out on every request and never stores it. Remove someone from the group, or
+narrow the rule, and they lose the administrator pages at once, with no sign-out needed. A rule
+that lets a person manage only their own entry doesn't make them a manager, even if their entry
+sits at the top of a suffix.
+
+What a directory manager can't do, because it stays with the configured admin:
+
+- **unlock or disable an account** (that includes the SCIM `active` flag);
+- read the raw change log used for backups and replicas (`talaan backup`).
+
+Everything else follows their access rules, as it does for everyone. *(Planned for 0.6.0;
+which pages a directory manager sees, and the Cluster page in particular: to be confirmed with
+the web UI.)*
+
+### The administrator pages
+
 - **History** lists every change, newest first. Each one shows its number, a plain sentence
   (*Carla Ramos now reports to Paolo Garcia*), when it happened and who made it, and a *Show org as
   of this* link that opens the org view at that point.
