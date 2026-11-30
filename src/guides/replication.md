@@ -261,8 +261,10 @@ pod's ordinal:
 >
 > Changing `cluster.ordinalIds` changes the configuration, so the upgrade also restarts the other
 > members one at a time. With member 1 removed there are only two voters, so while each restarts
-> there is no majority: **writes pause** until that pod is ready again; reads continue. Do it in a
-> quiet moment. (Planned: only the replaced pod restarts.)
+> there is no majority: **writes pause** until that pod is ready again; reads continue. Measured
+> on a 3-member cluster: the longest pause was 8 seconds (21 seconds without writes in total), and
+> 201 seconds from `helm upgrade` until the new member voted. Do it in a quiet moment. (From 0.4.2,
+> only the replaced pod restarts.)
 
 > **⚠️ Warning**
 >
