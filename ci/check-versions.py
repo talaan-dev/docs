@@ -14,7 +14,7 @@ V = r"\d+\.\d+\.\d+"
 PATTERNS = [
     (rf"ghcr\.io/talaan-dev/talaan:{V}", "image tag: use talaan:{{talaan_version}}"),
     (rf"docker\.io/[\w.-]+/talaan:{V}", "image tag: use talaan:{{talaan_version}}"),
-    (rf"charts/talaan\S*\s+--version\s+{V}", "chart version: use --version {{chart_version}}"),
+    (rf"charts/talaan\b.*--version\s+{V}", "chart version: use --version {{chart_version}}"),
     (rf"VERSION=v{V}", "install version: use VERSION=v{{talaan_version}}"),
     (rf"talaan-core\b.*tag\s*=\s*\"v{V}\"", "Cargo tag: use v{{core_version}}"),
     (rf"Current release:?\**\s*{V}", "current release: use {{talaan_version}}"),
@@ -37,6 +37,9 @@ def check(files):
 if __name__ == "__main__":
     assert re.search(PATTERNS[0][0], "cosign verify ghcr.io/talaan-dev/talaan:0.5.0 \\")
     assert not re.search(PATTERNS[0][0], "ghcr.io/talaan-dev/talaan:{{talaan_version}}")
+    assert re.search(PATTERNS[2][0], "helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version 0.6.1")
+    assert re.search(PATTERNS[2][0], "helm upgrade x oci://ghcr.io/talaan-dev/charts/talaan --version 0.6.0 \\")
+    assert not re.search(PATTERNS[2][0], "charts/talaan -n talaan --version {{chart_version}}")
     assert re.search(PATTERNS[5][0], "**Current release: 0.5.0** (30 November")
     assert re.search(PATTERNS[6][0], "| `0.5.0`, `0.5` | the latest release |")
     problems = check(sorted(glob.glob("src/**/*.md", recursive=True)))
