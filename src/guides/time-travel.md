@@ -1,5 +1,7 @@
 # Time travel and history
 
+<!-- e2e-page: needs=single after=first-steps-add -->
+
 Talaan never overwrites. Every change is appended to the log with a **sequence number**
 (`seq`), the **time**, and the **actor** who made it. That gives you three tools.
 
