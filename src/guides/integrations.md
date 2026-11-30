@@ -7,11 +7,11 @@ provisioning" work with it. The table says honestly how each was checked.
 |---|---|---|
 | **Keycloak** (user federation) | LDAP, read and write | ✅✅ **against a real Keycloak 26.0.8** on Kubernetes (2026-11-30), and its queries in the [end-to-end tests](https://github.com/talaan-dev/talaan-e2e) |
 | **Microsoft Entra ID, Okta** (provisioning) | SCIM 2.0 with PATCH | ✅ their PATCH forms, in the end-to-end tests |
-| SSSD (Linux logins) | LDAP + StartTLS | ✅ **real SSSD**, Talaan 0.2.0, StartTLS against a CA: `getent`, `id`, PAM login, wrong password refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/sssd-test.sh)) |
-| Gitea 1.22 / Forgejo | LDAP (via BindDN) | ✅ **real Gitea**, Talaan 0.2.0, plain LDAP: login, `memberOf` admin filter, lockout and SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/gitea-test.sh)) |
-| Grafana 11.3 | LDAP | ✅ **real Grafana**, Talaan 0.2.0, plain LDAP: login, group → role mapping, roles follow group changes ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/grafana-test.sh)) |
-| Authentik 2024.12 | LDAP source | ✅ **real Authentik**, Talaan 0.2.0, plain LDAP: users, groups and membership synced, login checks the password against Talaan ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/authentik-test.sh)) |
-| Nextcloud 30 | LDAP backend | ✅ **real Nextcloud**, Talaan 0.2.0, plain LDAP: login, groups from `member`, SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/nextcloud-test.sh)) |
+| SSSD (Linux logins) | LDAP + StartTLS | ✅ **real SSSD**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), StartTLS against a CA: `getent`, `id`, PAM login, wrong password refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/sssd-test.sh)) |
+| Gitea 1.22 / Forgejo | LDAP (via BindDN) | ✅ **real Gitea**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: login, `memberOf` admin filter, lockout and SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/gitea-test.sh)) |
+| Grafana 11.3 | LDAP | ✅ **real Grafana**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: login, group → role mapping, roles follow group changes ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/grafana-test.sh)) |
+| Authentik 2024.12 | LDAP source | ✅ **real Authentik**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: users, groups and membership synced, login checks the password against Talaan ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/authentik-test.sh)) |
+| Nextcloud 30 | LDAP backend | ✅ **real Nextcloud**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: login, groups from `member`, SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/nextcloud-test.sh)) |
 | Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | see [API gateways](api-gateways.md); checked by hand against a running server |
 
 The examples use port 3389 (a host install). **On Kubernetes, use the Service**:
