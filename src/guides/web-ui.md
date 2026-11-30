@@ -75,10 +75,11 @@ with it.
 
 ### 5. See its history
 
-*Every change to this entry* lists each change: what it touched, who made it and when. Changes
-the server makes itself (here a lockout after failed logins) are recorded as `cn=talaan`.
+*Every change to this entry* lists each change: its change number, what it touched, who made it
+and when. Changes the server makes itself (here a lockout after failed logins) are recorded as
+`cn=talaan`.
 
-![Three changes to bong: created, title changed, locked by the server](images/web-ui/05-history.png)
+![Three changes to bong, numbered #5, #8 and #9: created, title changed, locked by the server](images/web-ui/05-history.png)
 
 ### 6. Travel in time
 
@@ -86,9 +87,10 @@ the server makes itself (here a lockout after failed logins) are recorded as `cn
 under it, as it was right after that change. The page turns amber so you can't mistake the
 past for now; *Back to now* leaves it. Nothing can be changed while you look at the past.
 
-The history numbers the entry's own changes (1, 2, 3 for bong); time travel uses the directory's
-change number, which counts every change to any entry. That's why the amber bar says change #5
-while bong's list ends at 3.
+The numbers are the directory's change numbers, which count every change to any entry, so they
+jump (#5, #8, #9 for bong). Time travel uses the same number: *See it then* on #5 opens the amber
+page at "change #5". (Up to Talaan 0.4 the history numbered an entry's own changes 1, 2, 3, which
+didn't match.)
 
 ![The entry uid=bong as it was after change 5, on an amber page](images/web-ui/06-time-travel.png)
 

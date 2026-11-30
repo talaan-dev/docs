@@ -3,6 +3,12 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Unreleased (0.5.0)
+
+### Changed
+- Web UI: each history line shows the directory's change number (`#42`), the same one time travel uses
+  (talaan-web 0.5.0, by Carl).
+
 ## v0.4.4 — 2026-11-30
 
 ### Fixed
