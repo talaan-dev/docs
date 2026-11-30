@@ -92,6 +92,10 @@ talaan restore --backup-file backup.jsonl --until 4182
 To find the moment, look at an entry's [history](time-travel.md), or
 search the past with the as-of control until the data looks right.
 
+The server you start on the restored directory serves that moment **plus** any base entries it
+adds at start-up (such as `ou=groups`, if the backup predates it). Those show up as new changes by
+`cn=talaan`, dated when the server started.
+
 ### Swap it in
 
 ```sh
