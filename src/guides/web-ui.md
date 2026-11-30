@@ -39,6 +39,88 @@ helm upgrade talaan talaan/talaan --reuse-values \
 
 (`web.sessionSecretKey` names a key in the chart's `existingSecret`.)
 
+## Using it, step by step
+
+The screenshots come from talaan-web's demo directory (`dc=example,dc=org`, see the end of this
+page), logged in as the admin.
+
+### 1. Log in
+
+Open `/ui` and log in with a user name (`uid`), a full DN, or `admin`. Wrong passwords count
+towards the same [lockout](security.md#login-lockout) as LDAP binds.
+
+![The login page](images/web-ui/01-login.png)
+
+### 2. Browse
+
+You start at the top of the directory. *Under this entry* lists the entries one level down;
+click one to go there. The trail above the DN takes you back up. *Kept by the server* opens the
+attributes Talaan maintains itself (timestamps, `entryUUID`, `memberOf`).
+
+![The top of the directory, with ou=groups and ou=people under it](images/web-ui/02-browse.png)
+
+### 3. Search
+
+Type in the box at the top: a bare word finds people by `uid`, name or mail; an LDAP filter such
+as `(mail=*@example.org)` works too.
+
+![Search results for "alice"](images/web-ui/03-search.png)
+
+### 4. Look at an entry
+
+An entry page shows its attributes, what is under it, and on the right everything you can do
+with it.
+
+![Alice's entry](images/web-ui/04-entry.png)
+
+### 5. See its history
+
+*Every change to this entry* lists each change: what it touched, who made it and when. Changes
+the server makes itself (here a lockout after failed logins) are recorded as `cn=talaan`.
+
+![Three changes to bong: created, title changed, locked by the server](images/web-ui/05-history.png)
+
+### 6. Travel in time
+
+*See it then* (or a change number or a time in *As it was at*) shows the entry, and everything
+under it, as it was right after that change. The page turns amber so you can't mistake the
+past for now; *Back to now* leaves it. Nothing can be changed while you look at the past.
+
+The history numbers the entry's own changes (1, 2, 3 for bong); time travel uses the directory's
+change number, which counts every change to any entry. That's why the amber bar says change #5
+while bong's list ends at 3.
+
+![The entry uid=bong as it was after change 5, on an amber page](images/web-ui/06-time-travel.png)
+
+### 7. Edit attributes
+
+*Edit attributes* opens the entry as `name: value` lines. Repeat a name for more values, delete a
+line to remove a value, then *Save*. The access rules decide what you may change.
+
+![Editing carmen: a title line added](images/web-ui/07-edit.png)
+
+The entry shows the change at once, and its history records you as the one who made it.
+
+![Carmen's entry with the new title](images/web-ui/08-saved.png)
+
+### 8. Add an entry
+
+*Add an entry under it* creates a child of the entry you are on: give the first part of the DN
+(`uid=dana`) and the attributes. `objectClass: inetOrgPerson` needs `cn` and `sn`.
+
+![Adding uid=dana under ou=people](images/web-ui/09-add.png)
+
+### 9. Set a password, unlock an account
+
+On a person's entry, *New password* and *Set password* replace the password (at least 8
+characters; it is stored as an Argon2id hash and never shown). An account locked by failed logins
+says so in a red bar, and *Unlock account* lifts the lock at once.
+
+![A locked account, with a new password typed in and the Unlock button](images/web-ui/10-change.png)
+
+To delete an entry, tick *I'm sure* and press *Delete entry*; it stays in the history, so time
+travel can still show it.
+
 ## Who can do what
 
 Every page runs as the logged-in user: the same [access rules](access-control.md), lockout and rate
