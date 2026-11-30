@@ -11,8 +11,9 @@ What you see depends on what the access rules let you do.
 ## Sign in
 
 Open `/ui` on your Talaan server and sign in with your username (or your full DN) and password.
-What you see depends on your access: ordinary users have **Org** and **Me** in the menu, and
-administrators also have People, Groups, History and Cluster.
+What you see depends on your access. Everyone has **Org** and **Me**, and **People** and
+**Groups** as far as their access rules let them read. Directory managers also have **History**,
+and the configured admin also has **Cluster** ([who counts as an administrator](#who-counts-as-an-administrator)).
 
 ![The sign-in page](images/web-ui-modern/login.png)
 
@@ -122,21 +123,24 @@ narrow the rule, and they lose the administrator pages at once, with no sign-out
 that lets a person manage only their own entry doesn't make them a manager, even if their entry
 sits at the top of a suffix.
 
-What a directory manager can't do, because it stays with the configured admin:
+| | Configured admin | Directory manager | Everyone else |
+|---|---|---|---|
+| Org, Me | yes | yes | yes |
+| People, Groups | everything | everything | what their access rules let them read |
+| History (the change feed) | yes | yes | no |
+| Cluster | yes | no | no |
+| Unlock or disable an account (incl. SCIM `active`) | yes | no | no |
+| Backups, the raw log, configuration | yes | no | no |
 
-- **unlock or disable an account** (that includes the SCIM `active` flag);
-- read the raw change log used for backups and replicas (`talaan backup`).
-
-Everything else follows their access rules, as it does for everyone. *(Planned for 0.6.0;
-which pages a directory manager sees, and the Cluster page in particular: to be confirmed with
-the web UI.)*
+Resetting someone else's password follows the access rules for everyone (see
+[above](#reset-someone-elses-password)). Planned for 0.6.0.
 
 ### The administrator pages
 
-- **History** lists every change, newest first. Each one shows its number, a plain sentence
+- **History** (administrators and directory managers) lists every change, newest first. Each one shows its number, a plain sentence
   (*Carla Ramos now reports to Paolo Garcia*), when it happened and who made it, and a *Show org as
   of this* link that opens the org view at that point.
-- **Cluster** (only in a cluster) shows the leader, the term, the changes applied on the server that
+- **Cluster** (the configured admin only, and only in a cluster) shows the leader, the term, the changes applied on the server that
   answered, and each member's role (leader, voter or learner) and addresses. It refreshes every 10
   seconds. It is one member's view: it doesn't report each member's health yet. A single server
   says it isn't in a cluster.
