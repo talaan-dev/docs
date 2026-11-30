@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # ci/seo.py dates each page in sitemap.xml from its last commit
       - name: Install mdBook
         run: |
           set -euo pipefail
@@ -41,6 +43,9 @@ jobs:
       - name: No hard-coded current versions
         run: python3 -I ci/check-versions.py
       - run: mdbook build
+      # Per-page description, canonical link, Open Graph tags, noindex on print/404, sitemap.xml.
+      - name: Search-engine metadata
+        run: python3 -I ci/seo.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: book
