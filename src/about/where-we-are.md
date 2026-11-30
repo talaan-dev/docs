@@ -57,6 +57,7 @@ before you put a company's logins on it.
 | Moving from another directory meant scripting LDIF by hand, and users lost their passwords | **Fixed in 0.4.0**: [talaan-migrate](../guides/migration.md) maps OpenLDAP, 389-DS, FreeIPA and AD, reports first, and keeps passwords (old hashes log in and are upgraded to Argon2id). AD never hands out hashes, so AD users need a new password | Set new passwords after an AD migration (web UI, SCIM or Password Modify) |
 | Behind a TCP load balancer every client looked like the balancer, so per-address lockout hit everyone | **Fixed in 0.4.0**: PROXY protocol v1/v2 from `[proxy] trusted` balancers; on Kubernetes with MetalLB, the chart's `lanService` uses `externalTrafficPolicy: Local` instead | Raise or turn off per-address limits |
 | Up to 0.4: a cluster cannot serve HTTPS: members talk Raft on the HTTP port | **Fixed in 0.5.0**: Raft over TLS on its own port (`[cluster] raft_listen`, chart `cluster.raftPort`); a running cluster moves with `talaan cluster move` ([how](../guides/replication.md#moving-a-running-04-cluster)) | Until 0.5: terminate HTTPS at an ingress, or run a single server with HTTPS |
+| **0.5.0:** a cluster still using the 0.4 layout (Raft on the HTTP port) sends Raft, which carries password hashes and the cluster secret, in plain text | **Deprecated in 0.5.0, refused from 0.6.0** unless `insecure_raft = true`: move to `raft_listen` over TLS ([how](../guides/replication.md#moving-a-running-04-cluster)) | Keep the HTTP port inside the cluster's network (`networkPolicy`) until you move |
 | No LDAP subschema entry; tools that read the schema found nothing | **Fixed in 0.4.0**: `cn=Subschema` (attribute types, object classes, syntaxes, matching rules) and computed attributes such as `hasSubordinates` | — |
 | **Up to 0.4.0:** `memberOf` listed groups the reader may not be allowed to see, and filters on it could reveal them | **Fixed in 0.4.1** (talaan-core 0.4.1, by Carl): `memberOf` lists only groups the reader may read, and filters on it see only those | With `keep_default_rules = false`, give service accounts that read `memberOf` (Keycloak, SSSD) read access to `ou=groups` |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
@@ -67,7 +68,8 @@ before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.5.0** | Raft on its own internal port (so a cluster can serve HTTPS), write forwarding from followers to the leader, password-quality policy, compaction for clusters |
-| **Later** | write forwarding in a cluster, seeding and compaction for clusters, password policy, a Kubernetes operator |
+| **0.5.0** | Raft on its own TLS port (HTTPS in a cluster), writes on any member (forwarding), the web UI's change numbers |
+| **0.6.0** | password-quality policy; compaction for clusters (the leader proposes "compact before T" in the log, every member applies it at the same point); new pods join the cluster when `replicaCount` grows (opt-in); per-attribute matching rules from the schema; mutual TLS between members; the 0.4 Raft layout refused |
+| **Later** | a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).

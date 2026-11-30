@@ -96,6 +96,7 @@ role = "primary"                             # primary | replica | auto
 # raft_ca_file = "/etc/talaan/raft-ca.crt"   # 0.5.0: the CA members verify each other against
 # raft_on_http_port = false                  # 0.5.0: only while moving a cluster to raft_listen
 # insecure_raft = false                      # 0.5.0: raft_listen without TLS, local tests only
+# forward_writes = true                      # 0.5.0: a follower sends writes to the leader (false: referral/503)
 # ordinal_ids_file = "/etc/talaan/cluster-ids/cluster-ids.toml"   # 0.4.2: replacements
 # [cluster.ordinal_ids]                      # 0.4.0: pod ordinal -> new id for a replacement
 # "0" = 7
@@ -158,6 +159,7 @@ warns at start, but it is deprecated: it is refused from 0.6.0 unless `insecure_
 | `raft_ca_file` | CA (PEM, may hold several) that members' certificates must chain to. Unset: the public web roots |
 | `raft_on_http_port` | serve Raft on the HTTP port too, only while [moving a running cluster](replication.md) |
 | `insecure_raft` | `raft_listen` without TLS, for local tests: Raft carries directory data, password hashes and the cluster secret, so it warns at start |
+| `forward_writes` | default `true`: a write that reaches a follower is sent to the leader over the Raft port and answered from there; the follower waits up to 2 s until it has the write, so a read back from it shows it (if not, the write still succeeded and `talaan_forwarded_writes_total{outcome="stale"}` counts it). `false`: a referral (LDAP) or `503` (HTTP), as in 0.4 |
 
 Rules checked at start:
 
