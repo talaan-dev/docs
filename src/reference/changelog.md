@@ -10,6 +10,7 @@ before 1.0, a minor version may change behaviour.
   sent to any cluster member works (`Directory::with_forwarder`, `apply_forwarded`). A follower waits up to 2 s
   until it has the leader's write, so a read back from the same member sees it. The metric outcome `stale`
   counts the rare case where it doesn't catch up in time (the write still succeeded). By Franco; design by Carl.
+- **talaan-metrics 0.4.1:** `talaan_forwarded_writes_total{outcome}` (ok, stale, refused, unavailable).
 
 ### Changed
 - Web UI: each history line shows the directory's change number (`#42`), the same one time travel uses
