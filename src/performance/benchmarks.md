@@ -30,18 +30,23 @@ Each user count starts from an empty data directory.
 |---|---|---|
 | search by `uid` | **17,893 /s**, p50 0.74 ms, p99 2.92 ms | **17,281 /s**, p50 0.74 ms, p99 3.13 ms |
 | time-travel search | **9,835 /s**, p50 1.35 ms, p99 4.85 ms | **9,808 /s**, p50 1.36 ms, p99 4.95 ms |
-| bind (log in) | 69 /s, p50 215 ms | 69 /s, p50 214 ms |
+| bind (log in) ² | 69 /s, p50 215 ms | 69 /s, p50 214 ms |
 | add (durable write) | 539 /s, p50 0.53 ms, p99 27 ms | 1,213 /s, p50 0.66 ms, p99 1.9 ms |
 | memory: idle / peak | 29 MiB / 114 MiB | 34 MiB / 170 MiB |
 | data on disk | 4.8 MB | 48 MB |
+
+² One password check takes **25 ms** here (p50; p95 30 ms) when a single connection logs in.
+With 16 connections the median rises to ~215 ms because they queue for the hash slots (one per
+CPU thread); see [what the numbers mean](#what-the-numbers-mean).
 
 **Directory size still does not matter** for searches, present or past: 10× the users, the
 same speed.
 
 These numbers are **not comparable** with the v0.2 numbers below: a different CPU, a native
 NVMe disk instead of WSL2's virtual disk, a 512 MiB memory cap, and a busy host. Logins show
-the shared host most: the Argon2id check is pure CPU work, so its median rose from ~125 ms
-(v0.2, an idle i3-9100F) to ~215 ms here.
+the shared host most: the Argon2id check is pure CPU work, and this CPU has 2 cores (4 threads)
+that it shares with other workloads, so 69 logins/s here against ~120/s on v0.2's idle 4-core
+i3-9100F.
 
 *Port forwarding matters too.* The same run with rootless podman's `-p` port forwarding (a
 userland proxy between client and server) gave 11,765–12,403 searches/s (p50 1.12 ms). Use host
@@ -85,10 +90,19 @@ The peak stayed well under the 512 MiB cap (no OOM kill in either run).
 
 ## What the numbers mean
 
-* **Logins are slow on purpose.** Argon2id makes each password check cost ~125 ms of CPU on an
-  idle 3.6 GHz core (~215 ms on the busy v0.5.0 host), so someone who steals the hashes, or
-  floods the login, gets few guesses per second. Talaan runs at most one check per core,
-  which also caps memory: 4 cores give ~70–120 logins/s.
+* **Logins are slow on purpose.** Each login checks the password with **Argon2id, 19 MiB of
+  memory, 2 iterations, 1 lane** (`m=19456,t=2,p=1`, the `argon2` crate's defaults), the minimum
+  the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id)
+  recommends. One check took 25 ms on the v0.5.0 host. The cost is per login by design:
+  someone who steals the hashes, or floods the login, gets few guesses per second.
+  Talaan runs at most one check per CPU thread, which also caps memory (19 MiB each), so
+  logins per second grow with cores: 69/s on the busy 2-core/4-thread host, ~120/s on v0.2's
+  idle 4-core one. A login's latency under load is mostly waiting for a free slot
+  (p50 ~215 ms with 16 connections against 25 ms alone).
+* **The hash cost is not configurable in 0.5.0.** Each stored hash records its own
+  parameters, so a future setting would apply to passwords set after the change. Lower cost
+  means more logins per second and also more guesses per second for anyone holding the hashes;
+  to absorb login bursts, add cores rather than lowering the cost.
   Add [login lockout and rate limits](../guides/security.md) on top.
 * **Indexes cost disk.** The attribute, subtree and historical indexes roughly triple the data
   size compared with v0.1 (4.8 MB vs 2.1 MB per 1,000 users). Choose indexed attributes with
