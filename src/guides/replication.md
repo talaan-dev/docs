@@ -239,8 +239,30 @@ pod's ordinal:
    what you want.
 2. On a healthy member, remove it: `kubectl exec talaan-1 -- talaan --config
    /etc/talaan/talaan.toml cluster remove 1`.
-3. Run on the remaining members until 0.4.0 lets a pod take a new id (planned), then add the
-   replacement under that new id.
+3. Give pod 0 a new id that no member has ever used, e.g. 7 (0.4.0):
+
+   ```sh
+   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
+     --set-json 'cluster.ordinalIds={"0":7}'
+   ```
+
+   If `talaan-0` is still crash-looping on the old revision, `kubectl -n talaan delete pod talaan-0`
+   so it comes back on the new one. It then waits to be added instead of refusing.
+4. On a healthy member, add it under the new id. It copies the directory, then votes:
+
+   ```sh
+   kubectl -n talaan exec talaan-1 -- talaan --config /etc/talaan/talaan.toml cluster add 7 \
+     --raft-url http://talaan-0.talaan-headless.talaan.svc:8080 \
+     --ldap-url ldap://talaan-0.talaan-headless.talaan.svc:3389 \
+     --api-url  http://talaan-0.talaan-headless.talaan.svc:8080
+   ```
+
+> **ℹ️ Note**
+>
+> Changing `cluster.ordinalIds` changes the configuration, so the upgrade also restarts the other
+> members one at a time. With member 1 removed there are only two voters, so while each restarts
+> there is no majority: **writes pause** until that pod is ready again; reads continue. Do it in a
+> quiet moment. (Planned: only the replaced pod restarts.)
 
 > **⚠️ Warning**
 >
