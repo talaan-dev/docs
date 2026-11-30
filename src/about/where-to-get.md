@@ -26,6 +26,7 @@
 
 The images are signed with Sigstore (keyless, from GitHub Actions):
 
+<!-- e2e: id=where-cosign needs=skip:needs-cosign-and-ghcr -->
 ```sh
 cosign verify ghcr.io/talaan-dev/talaan:{{talaan_version}} \
   --certificate-identity-regexp 'https://github.com/talaan-dev/talaan/.github/workflows/ci.yml@.*' \
@@ -34,6 +35,7 @@ cosign verify ghcr.io/talaan-dev/talaan:{{talaan_version}} \
 
 Release binaries come with `SHA256SUMS`:
 
+<!-- e2e: id=where-sha256 needs=skip:needs-release-files -->
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
 ```

@@ -1,5 +1,7 @@
 # On a host (binary + systemd)
 
+<!-- e2e-page: needs=skip:real-host-with-sudo-and-systemd -->
+
 For a VM or bare-metal Linux server (x86-64, glibc).
 
 ## 1. Get the binary
