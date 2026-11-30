@@ -86,6 +86,10 @@ the server makes itself (here a lockout after failed logins) are recorded as `cn
 under it, as it was right after that change. The page turns amber so you can't mistake the
 past for now; *Back to now* leaves it. Nothing can be changed while you look at the past.
 
+The history numbers the entry's own changes (1, 2, 3 for bong); time travel uses the directory's
+change number, which counts every change to any entry. That's why the amber bar says change #5
+while bong's list ends at 3.
+
 ![The entry uid=bong as it was after change 5, on an amber page](images/web-ui/06-time-travel.png)
 
 ### 7. Edit attributes
