@@ -382,11 +382,17 @@ cluster rotate`, two secrets for a while) is planned for 0.7.0.
 ### Snapshots and memory
 
 A member that joins late, or falls far behind, gets the whole event log as one snapshot. It must
-fit Raft's message limit (128 MiB), and the member holds about three times the snapshot in memory
-while installing it. With the chart's default memory limit (256Mi), keep the log under about
-70 MB (roughly 15,000 users with their history, at 4.8 MB per 1,000), or raise
-`resources.limits.memory` and the message limit together. Streamed snapshots are planned for
-0.7.0.
+fit the largest Raft message a member accepts, `[cluster] max_message_mib` (chart:
+`cluster.maxMessageMib`; 64 MiB, from 0.5.1), and the member holds about three times the snapshot
+in memory while installing it: about 230 MiB at 64 MiB, plus 19 MiB per password check running at
+the time. The chart's default memory limit (256Mi) fits a log of up to about 50 MiB (roughly
+10,000 users with their history, at 4.8 MB per 1,000); give members 512Mi once it nears 64 MiB.
+
+A larger snapshot is refused: the leader logs an error naming the member, the size and
+`cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
+the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
+snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
+never catch up. Streamed snapshots are planned for 0.7.0.
 
 ### Start a cluster from an existing server
 

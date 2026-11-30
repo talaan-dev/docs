@@ -78,6 +78,12 @@ requests_per_second_per_ip = 0               # 0 = unlimited
 burst = 0
 max_connections = 4096
 max_connections_per_ip = 0
+max_search_entries = 5000                    # 0.5.1: per search, for anyone but the admin and `exempt`
+max_paged_entries = 50000                    # 0.5.1: a paged search in all
+search_time_limit_ms = 10000                 # 0.5.1
+exempt = []                                  # 0.5.1: DNs or groups, e.g. ["cn=sync-accounts,ou=groups,dc=example,dc=org"]
+max_concurrent_hashes = 0                    # 0.5.1: password checks at once; 0 = the CPUs, at most 4
+hash_wait_ms = 2000                          # 0.5.1: then "busy" (LDAP 51, HTTP 429)
 
 [replication]
 role = "primary"                             # primary | replica | auto
@@ -96,6 +102,7 @@ role = "primary"                             # primary | replica | auto
 # raft_ca_file = "/etc/talaan/raft-ca.crt"   # 0.5.0: the CA members verify each other against
 # raft_on_http_port = false                  # 0.5.0: only while moving a cluster to raft_listen
 # insecure_raft = false                      # 0.5.0: raft_listen without TLS, local tests only
+# max_message_mib = 64                       # 0.5.1: the largest Raft message (a snapshot); ~3x in memory
 # legacy_raft_on_http_port = false           # 0.5.1: keep Raft on the plain HTTP port (0.4 layout); 0.6.0 requires it for that layout
 # forward_writes = true                      # 0.5.0: a follower sends writes to the leader (false: referral/503)
 # ordinal_ids_file = "/etc/talaan/cluster-ids/cluster-ids.toml"   # 0.4.2: replacements
@@ -163,6 +170,7 @@ warns at start, but it is deprecated: it is refused from 0.6.0 unless
 | `raft_ca_file` | CA (PEM, may hold several) that members' certificates must chain to. Unset: the public web roots |
 | `raft_on_http_port` | serve Raft on the HTTP port too, only while [moving a running cluster](replication.md) |
 | `insecure_raft` | `raft_listen` without TLS, for local tests: Raft carries directory data, password hashes and the cluster secret, so it warns at start |
+| `max_message_mib` | 0.5.1: the largest Raft message a member accepts, in MiB (default 64). A snapshot is the whole event log in one message, held about three times in memory while installed; a larger one is refused and the leader logs an error naming this setting ([snapshots and memory](replication.md#snapshots-and-memory)) |
 | `legacy_raft_on_http_port` | 0.5.1: acknowledges a cluster still on the 0.4 layout (no `raft_listen`, plain HTTP) and silences its start-up warning. 0.6.0 refuses that layout without it. Not combinable with `raft_listen` (use `raft_on_http_port` while moving) |
 | `forward_writes` | default `true`: a write that reaches a follower is sent to the leader over the Raft port and answered from there; the follower waits up to 2 s until it has the write, so a read back from it shows it (if not, the write still succeeded and `talaan_forwarded_writes_total{outcome="stale"}` counts it). `false`: a referral (LDAP) or `503` (HTTP), as in 0.4 |
 
@@ -175,6 +183,17 @@ Rules checked at start:
   handshake, so Talaan refuses to start and names the missing host. On Kubernetes that means the
   headless name of every pod: with cert-manager, `dnsNames: ["*.<release>-headless.<namespace>.svc"]`.
 - `talaan cluster ...` talks to the member's own `raft_url` and trusts `raft_ca_file`.
+
+## Limits (0.5.1)
+
+| Setting | Meaning |
+|---|---|
+| `max_search_entries` | entries one search returns to anyone but the admin and `exempt` (default 5000; 0 = unlimited). Past it, LDAP answers with the first ones and `sizeLimitExceeded`; the HTTP API and SCIM refuse with a message |
+| `max_paged_entries` | the same for a paged search, in all (default 50000) |
+| `search_time_limit_ms` | how long one search may run (default 10000); past it, LDAP answers with what was found and `timeLimitExceeded` |
+| `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start |
+| `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
+| `hash_wait_ms` | how long a check waits for a free slot (default 2000); up to 64 wait, the rest and those that time out get "busy" (LDAP 51, HTTP 429) |
 
 ## Secrets
 

@@ -36,6 +36,13 @@ before 1.0, a minor version may change behaviour.
 - **Search limits** for everyone but the admin and `[limits] exempt` (talaan-core 0.4.4, talaan-ldap 0.4.1; found
   by Patrick): 5,000 entries per search, 50,000 for a paged search, 10 s. LDAP answers with the entries up to the
   limit and `sizeLimitExceeded` / `timeLimitExceeded`.
+- **API gateways** (talaan-gateway 0.5.1; found by Patrick): a bare group name in a policy matched any group with
+  that name, so a user who may create groups somewhere could pass with a look-alike. Policies now compare DNs; a
+  bare name must name exactly one group. Gateways should authorize on the new `X-Talaan-Group-Dns` header
+  ([guide](../guides/api-gateways.md)).
+- **Late cluster members catch up** (talaan-raft 0.5.1; found by Patrick): a snapshot was refused by a 2 MB body
+  limit, so a member that joined late never caught up. Now up to `[cluster] max_message_mib` (64 MiB), and the
+  cluster secret is checked before any body is read.
 - `[cluster] secret` is worth the admin password; the docs now say so, with how to
   [rotate it](../guides/replication.md#rotating-the-cluster-secret).
 
@@ -46,6 +53,8 @@ before 1.0, a minor version may change behaviour.
 
 ### Added
 - `cluster.legacy_raft_on_http_port`: acknowledges a cluster on the 0.4 layout (see the upgrade notes).
+- `[limits]` `max_search_entries`, `max_paged_entries`, `search_time_limit_ms`, `exempt`, `max_concurrent_hashes`,
+  `hash_wait_ms`, and `[cluster] max_message_mib` ([configuration](../guides/configuration.md#limits-051)).
 
 ## Helm chart 0.6.1 — DATE
 
@@ -65,9 +74,10 @@ Talaan 0.5.1 by default. Upgrade notes:
   fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
   `https.tlsSecret` alone leaves it off.
 - **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check. In a cluster,
-  a member installing a snapshot holds about three times the event log; above about 70 MB of log, raise
-  `resources.limits.memory` ([snapshots and memory](../guides/replication.md#snapshots-and-memory)).
-- **`limits.*`**: the search limits and the exempt list, passed to `[limits]`.
+  a member installing a snapshot holds about three times it: 256Mi fits an event log of up to about 50 MiB; give
+  members 512Mi once it nears 64 MiB (`cluster.maxMessageMib`, [snapshots and memory](../guides/replication.md#snapshots-and-memory)).
+- **`limits.*`** (`maxSearchEntries`, `maxPagedEntries`, `searchTimeLimitMs`, `exempt`, `maxConcurrentHashes`,
+  `hashWaitMs`) and **`cluster.maxMessageMib`**: passed to the server for image >= 0.5.1.
 
 ## v0.5.0 — 2026-11-30
 
