@@ -107,9 +107,21 @@ from an older version, follow 0.5.2's steps too: change passwords (hashes import
 directories, administrator and service accounts that are directory entries first), and remove any optioned `userPassword` as the
 admin. The [changelog](../reference/changelog.md) has the commands.
 
-0.5.2 also made unlocking and disabling accounts the configured admin's alone (or the API
-token's): a delegated helpdesk can no longer do it, and a SCIM `active` change by a non-admin gets
-`403`. If you skipped 0.5.2, move those jobs to the admin before upgrading.
+### Only the admin unlocks or disables accounts · *planned*
+
+Up to 0.5.x, a user whose access rules let them write every attribute (a "directory manager", or
+a helpdesk with broad write rules) could unlock or disable an account by changing its lock
+attributes directly. From 0.6.0 only the configured admin, and the server itself after failed
+logins, may set or clear `talaanLockedUntil` and `pwdAccountLockedTime`, whatever the rules say:
+
+- a plain LDAP modify, add or rename of those attributes by anyone else is refused;
+- a SCIM change of `active` by anyone but the admin gets `403`. Provisioning tools that disable
+  leavers through SCIM must use the API token (`Authorization: Bearer …`), which acts as the
+  admin; such changes are recorded with the actor `cn=api`. A directory login over Basic gets
+  `403`.
+
+**Before upgrading,** check whether a helpdesk or a provisioning tool unlocks or disables accounts
+today. Give that job to the admin, or wait for the planned delegated unlock right (0.7.0).
 
 ### Password resets follow the access rules · *planned*
 
