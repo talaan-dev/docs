@@ -275,11 +275,65 @@ pod's ordinal:
 
 Keep volumes on `Retain` (the chart's default) so this stays rare.
 
+### Raft on its own port
+
+> **New in 0.5.0.**
+
+Up to 0.4, members talk Raft on the HTTP port (8080), next to the API and the web UI. That is
+why a cluster cannot serve HTTPS itself: the members would then have to speak TLS to each
+other. From 0.5, Raft can have a port of its own:
+
+```toml
+[cluster]
+raft_listen = "0.0.0.0:7946"     # plain HTTP, members only (cluster secret as Bearer token)
+
+[cluster.members]
+1 = { raft_url = "http://t1:7946", ldap_url = "ldap://t1:3389", api_url = "https://t1:8080" }
+# ...
+```
+
+The HTTP port then no longer answers `/raft/*`, so it may serve HTTPS (`[http] tls_cert`). The
+Raft port never speaks TLS or the PROXY protocol and has no rate limits: keep it inside your
+network (next section). `talaan cluster ...` talks to `raft_listen`.
+
+With Helm (image 0.5.0 or later), a **new** cluster just sets the port:
+
+```sh
+helm install talaan talaan/talaan --set cluster.enabled=true --set replicaCount=3 \
+  --set cluster.raftPort=7946 --set https.tlsSecret=talaan-https ...
+```
+
+`cluster.enabled` with `https.tlsSecret` is refused without `cluster.raftPort`.
+
+#### Moving a running cluster to its own port
+
+Each member remembers the others' Raft addresses inside the cluster itself, so changing the
+configuration alone does not move them. Three steps, without downtime:
+
+1. **Serve both ports.** `helm upgrade ... --reuse-values --set cluster.raftPort=7946 --set
+   cluster.moveRaftPort=true` (outside Kubernetes: `raft_listen` plus `raft_on_http_port = true`
+   on every member, restarting them one at a time).
+2. **Move every member.** The upgrade's notes print one command per member, for example:
+
+   ```sh
+   kubectl exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
+     --raft-url http://talaan-0.talaan-headless.<namespace>.svc:7946
+   ```
+
+   Check with `cluster status` that every member shows the new port.
+3. **Close the old one.** `helm upgrade ... --reuse-values --set cluster.moveRaftPort=false`
+   (or `raft_on_http_port = false`). The leader keeps its open connections to the old port until
+   they fail, so this costs **one leader election**: writes pause for about a second, once.
+
+Then you can turn on HTTPS (`https.tlsSecret`). Only move a member to *its own* new address:
+never point a member's id at a different server.
+
 ### Protect the Raft port
 
-Members talk over plain HTTP on port 8080, with the cluster secret as a Bearer token. Inside a
-trusted network that is fine. Otherwise add a NetworkPolicy that lets only the release's pods
-(and your ingress or gateway) reach 8080, or put TLS in front of it.
+Members talk over plain HTTP, with the cluster secret as a Bearer token: on the Raft port from
+0.5 (`raft_listen`), else on port 8080. Inside a trusted network that is fine. Otherwise let only
+the release's pods reach it: the chart's `networkPolicy.enabled=true` does that (the HTTP port
+then only from the pods and `networkPolicy.httpFrom`).
 
 ### Not available in a cluster (yet)
 
