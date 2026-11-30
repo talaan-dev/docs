@@ -4,11 +4,11 @@
 
 - **It keeps every change.** Search the directory as it was at any past time, from ordinary
   `ldapsearch`; read one entry's full history (who, when, what); restore to a point in time.
-  We found no other server below that documents a search as of a past time.
+  Active Directory can mount a snapshot taken earlier and read it over LDAP (`dsamain`); we
+  found no other server that answers a search against the live directory as of any past time.
 - **LDAP, SCIM 2.0, a REST API and a web UI over one store**, in one binary, all on by default.
-- **High availability is two Helm values**: `cluster.enabled=true` and `replicaCount=3` give a Raft
-  cluster with automatic failover, where any member accepts writes. There is no replication
-  agreement to configure.
+- **High availability is a few Helm values and a TLS Secret**: a Raft cluster with automatic
+  failover, where any member accepts writes. There is no replication agreement to configure.
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
 - **Choose something else** if you need Kerberos, Group Policy or Windows domain join (Active
   Directory, Samba AD, FreeIPA), several writable masters, password-quality policies today, or a
@@ -37,23 +37,24 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 |---|---|---|---|---|---|---|---|---|
 | Language | Rust | C | C | closed source | Rust | Rust | Go | Java |
 | Configuration | one TOML file (+ env) | `cn=config` in LDIF (`slapd.conf` deprecated) | `cn=config`, `dsconf` CLI / `ipa` CLI | Windows Server roles, GUI and PowerShell | TOML (+ env) | `server.toml` (+ env) | TOML-style file | LDIF in `ou=config` |
-| LDAP writes | all operations | yes (`ldapadd`, `ldapmodify`) | not checked | not checked | create users, change passwords | **read-only** LDAP | — | not checked |
+| LDAP writes | all operations | yes (`ldapadd`, `ldapmodify`) | yes | not checked | not found (users and passwords through the web UI / GraphQL) | **read-only** LDAP | — | yes (`ldapmodify -a`) |
 | Web UI | in the server (`/ui`): browse, search, history, time travel, edit, unlock | — | Cockpit plugin (389 DS); web UI (FreeIPA) | Windows admin tools (ADAC, ADUC) | user management | self-service (admin by CLI) | stats and health only | Directory Studio (desktop app) |
 | SCIM 2.0 server | yes | — | — | — | — | inbound sync only | — | — |
-| HTTP API | REST + SCIM | — | design doc, "work in progress" (389 DS); JSON-RPC (FreeIPA) | PowerShell | GraphQL | not checked | stats API | — |
-| History of changes | every change, per entry, queryable | accesslog / auditlog overlays | retro changelog, audit log | not checked | — | recycle bin (deleted entries, 1 week) | — | not checked |
-| Search **as of a past time** | yes (LDAP control, HTTP `asOf`) | — | — | — | — | — | — | — |
-| Point-in-time restore | yes (`talaan restore --until`) | — | — | not checked | — | — | — | not checked |
-| High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | multi-node, all nodes accept writes | several instances on a shared backend | multi-master (RFC 4533) |
+| HTTP API | REST + SCIM | — | design doc, "work in progress" (389 DS); JSON-RPC (FreeIPA) | PowerShell | GraphQL | JSON over HTTP, Bearer API tokens | stats API | — |
+| History of changes | every change, per entry, queryable | accesslog / auditlog overlays | not checked | Recycle Bin (deleted objects, 180 days by default); change auditing with old and new values (event 5136) | — | recycle bin (deleted entries, 1 week) | — | changelog, in memory only |
+| Search **as of a past time** | yes (LDAP control, HTTP `asOf`) | — | — | snapshots taken in advance, read-only (`dsamain`) | — | — | — | — |
+| Point-in-time restore | yes (`talaan backup`, then `talaan restore --backup-file … --until <time>`) | — | — | not checked | — | — | — | not checked |
+| High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | two-node replication, both accept writes | several instances on a shared backend | multi-master (RFC 4533) |
 | Kubernetes | official Helm chart (OCI) | — | official images + StatefulSet guide (389 DS) | — | official image; third-party manifests | official image | Helm chart mentioned in its HA docs | — |
-| Metrics / tracing | OpenMetrics `/metrics`, OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces ("in its infancy") | stats web UI | not checked |
-| Password-quality policy | **not yet** (0.6.0) | `ppolicy` overlay | yes | not checked | — | not checked | — | not checked |
+| Metrics / tracing | OpenMetrics `/metrics`, OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
+| Password-quality policy | **not yet** (0.6.0) | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
-| License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | proprietary | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
+| License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
 Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents, an MCP server for AI
-assistants (read-only unless allowed), a forward-auth endpoint for API gateways, and
-`talaan-migrate` for moving from OpenLDAP, 389 DS, FreeIPA and Active Directory.
+assistants (read-only unless allowed) and a forward-auth endpoint for API gateways. A separate
+migration tool, `talaan-migrate`, moves directories from OpenLDAP, 389 DS, FreeIPA and Active
+Directory.
 
 ### Footprint (Talaan, measured)
 
@@ -80,8 +81,8 @@ Each gap is documented by the project itself; each Talaan answer is a released 0
 **OpenLDAP**
 - The [accesslog overlay](https://www.openldap.org/doc/admin26/overlays.html) records changes into
   another database, but the admin guide has no way to search the directory as of a past time or
-  to restore it to one. Talaan: [time travel](../guides/time-travel.md) and
-  `talaan restore --until <time>`.
+  to restore it to one. Talaan: [time travel](../guides/time-travel.md), and
+  `talaan backup -o backup.jsonl` then `talaan restore --backup-file backup.jsonl --until <time>`.
 - Configuration is [LDIF changes to `cn=config`](https://www.openldap.org/doc/admin26/slapdconf2.html);
   `slapd.conf` is deprecated. Talaan: one TOML file ([reference](../guides/configuration.md)).
 - [Replication](https://www.openldap.org/doc/admin26/replication.html) means choosing between
@@ -111,9 +112,9 @@ Each gap is documented by the project itself; each Talaan answer is a released 0
   domain join. For Windows domains, use AD.
 
 **lldap**
-- "The goal is *not* to provide a full LDAP server" ([README](https://github.com/lldap/lldap)):
-  most LDAP modifications are not supported, and schema queries are out of scope. Talaan: every
-  LDAP operation, and `cn=Subschema`.
+- "The goal is *not* to provide a full LDAP server", and "LLDAP is not a fully-featured LDAP
+  server, intentionally so" ([README](https://github.com/lldap/lldap)); users and passwords are
+  managed through its web UI. Talaan: every LDAP operation, including writes, and `cn=Subschema`.
 - No replication or HA documented ([FAQ](https://github.com/lldap/lldap/blob/main/docs/faq.md)).
   Talaan: a Raft cluster.
 - Already has: a friendly web UI and a GraphQL API.
@@ -132,7 +133,7 @@ Each gap is documented by the project itself; each Talaan answer is a released 0
   statistics, not users. Talaan: `cn=Subschema`, and a web UI for the entries.
 
 **Apache Directory Server**
-- The latest release on [its site](https://directory.apache.org/apacheds/) is the milestone
+- The latest release on [its site](https://directory.apache.org/apacheds/news.html) is the milestone
   2.0.0.AM27 (October 2023). Talaan is in active development (0.5.0, November 2026).
 - The GUI is [Apache Directory Studio](https://directory.apache.org/studio/), a separate desktop
   application. Talaan: a web UI in the server.
@@ -152,23 +153,27 @@ curl -s -u admin:'a-long-admin-passphrase' -H 'content-type: application/scim+js
   localhost:8080/scim/v2/Users
 ```
 
-**See the past.** No other server here documents this. On Talaan, any LDAP client that can send
-a control can do it:
+**See the past.** Active Directory can mount a snapshot taken earlier with `ntdsutil` and read it
+over LDAP with [`dsamain`](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc753609(v=ws.10)).
+On Talaan there is nothing to prepare: any LDAP client that can send a control searches the
+live directory as of any past time (OpenLDAP's `ldapsearch` base64-decodes control values,
+hence the `base64`):
 
 ```sh
 ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -b dc=example,dc=org \
-  -e '2.25.203361157072571637504597907948600948491=:2026-11-29T10:00:00Z' '(uid=juan)' mail
+  -e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z | base64)" '(uid=juan)' mail
 curl -s -u admin:"$PW" 'localhost:8080/api/v1/history?dn=uid=juan,ou=people,dc=example,dc=org'
 ```
 
 **High availability.** OpenLDAP's [N-way multi-provider](https://www.openldap.org/doc/admin26/replication.html)
 setup gives every server a `serverID`, a syncrepl stanza per peer and `olcMultiProvider`. On
-Kubernetes, a Talaan cluster is two values (plus, for Raft over TLS, a certificate Secret,
-[see how](../guides/replication.md)):
+Kubernetes, a Talaan cluster is a few Helm values and a TLS Secret for Raft (a `kubernetes.io/tls`
+Secret with `ca.crt`, naming `*.talaan-headless.talaan.svc`; [see how](../guides/replication.md)):
 
 ```sh
 helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
-  --set suffix='dc=example\,dc=org' --set cluster.enabled=true --set replicaCount=3
+  --set suffix='dc=example\,dc=org' --set cluster.enabled=true --set replicaCount=3 \
+  --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
 ```
 
 Any member accepts writes and forwards them to the leader. If the leader dies, the others elect
@@ -201,7 +206,8 @@ Only what we build or test. "Built, not tested" means we ship it but no test run
 
 | | Status |
 |---|---|
-| Linux x86_64 binary (`talaan-linux-x86_64`, `talaan-minimal-linux-x86_64`) | tested: unit tests in CI, integration tests below |
+| Linux x86_64 binary (`talaan-linux-x86_64`) | tested: unit tests in CI, integration tests below |
+| Linux x86_64 minimal binary (`talaan-minimal-linux-x86_64`, LDAP + LDAPS) | built; compiles in CI, not tested |
 | Windows x86_64 (`talaan-windows-x86_64.exe`) | built; unit tests in CI |
 | macOS arm64 (`talaan-macos-arm64`) | built; unit tests in CI |
 | macOS x86_64 (`talaan-macos-x86_64`) | built, not tested |
@@ -274,7 +280,11 @@ Read on 30 November 2026.
   [install](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/install-active-directory-domain-services--level-100-),
   [Group Policy](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-overview),
   [New-ADUser](https://learn.microsoft.com/en-us/powershell/module/activedirectory/new-aduser),
-  [Entra SCIM](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups).
+  [Entra SCIM](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups),
+  [dsamain (snapshots over LDAP)](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc753609(v=ws.10)),
+  [Recycle Bin and fine-grained password policy](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/advanced-ad-ds-management-using-active-directory-administrative-center--level-200-),
+  [directory change auditing](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-directory-service-changes),
+  [Windows Server pricing](https://www.microsoft.com/en-us/windows-server/pricing).
 - **lldap:** [README](https://github.com/lldap/lldap), [install](https://github.com/lldap/lldap/blob/main/docs/install.md),
   [scripting (GraphQL)](https://github.com/lldap/lldap/blob/main/docs/scripting.md),
   [FAQ](https://github.com/lldap/lldap/blob/main/docs/faq.md).
@@ -283,10 +293,14 @@ Read on 30 November 2026.
   [recycle bin](https://kanidm.github.io/kanidm/stable/recycle_bin.html),
   [server configuration](https://kanidm.github.io/kanidm/stable/server_configuration.html),
   [monitoring](https://kanidm.github.io/kanidm/stable/monitoring_the_platform.html),
+  [replication](https://kanidm.github.io/kanidm/stable/repl/index.html),
+  [the whole book (account policy, support, service accounts)](https://kanidm.github.io/kanidm/stable/print.html),
   [repository](https://github.com/kanidm/kanidm).
 - **glauth:** [repository](https://github.com/glauth/glauth), [backends](https://glauth.github.io/docs/backends.html),
   [limitations](https://glauth.github.io/docs/limitations.html), [web UI](https://glauth.github.io/docs/web-ui.html),
   [high availability](https://glauth.github.io/docs/high-availability.html).
-- **ApacheDS:** [home](https://directory.apache.org/apacheds/),
+- **ApacheDS:** [home](https://directory.apache.org/apacheds/), [news](https://directory.apache.org/apacheds/news.html),
+  [adding entries](https://directory.apache.org/apacheds/basic-ug/2.1.1-adding-entries.html),
+  [password policy](https://directory.apache.org/apacheds/advanced-ug/4.3-password-policy.html),
   [configuration](https://directory.apache.org/apacheds/configuration/ads-2.0-configuration.html),
   [Directory Studio](https://directory.apache.org/studio/), [license](https://www.apache.org/licenses/).
