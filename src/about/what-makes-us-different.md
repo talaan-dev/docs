@@ -7,7 +7,7 @@
   Active Directory can mount a snapshot taken earlier and read it over LDAP (`dsamain`); we
   found no other server that answers a search against the live directory as of any past time.
 - **LDAP, SCIM 2.0, a REST API and a web UI over one store**, in one binary, all on by default.
-- **High availability is a few Helm values and a TLS Secret**: a Raft cluster with automatic
+- **High availability is a few Helm values and two Secrets**: a Raft cluster with automatic
   failover, where any member accepts writes. There is no replication agreement to configure.
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
 - **Choose something else** if you need Kerberos, Group Policy or Windows domain join (Active
@@ -167,10 +167,15 @@ curl -s -u admin:"$PW" 'localhost:8080/api/v1/history?dn=uid=juan,ou=people,dc=e
 
 **High availability.** OpenLDAP's [N-way multi-provider](https://www.openldap.org/doc/admin26/replication.html)
 setup gives every server a `serverID`, a syncrepl stanza per peer and `olcMultiProvider`. On
-Kubernetes, a Talaan cluster is a few Helm values and a TLS Secret for Raft (a `kubernetes.io/tls`
-Secret with `ca.crt`, naming `*.talaan-headless.talaan.svc`; [see how](../guides/replication.md)):
+Kubernetes, a Talaan cluster is a few Helm values and two Secrets: the `talaan` Secret (admin
+password, API token, cluster secret) and a TLS Secret for Raft (a `kubernetes.io/tls` Secret with
+`ca.crt`, naming `*.talaan-headless.talaan.svc`; [see how](../guides/replication.md)):
 
 ```sh
+kubectl -n talaan create secret generic talaan \
+  --from-literal=admin-password='a-long-admin-passphrase' \
+  --from-literal=api-token="$(openssl rand -hex 32)" \
+  --from-literal=cluster-secret="$(openssl rand -hex 32)"
 helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
   --set suffix='dc=example\,dc=org' --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
@@ -191,8 +196,8 @@ with).
 - **Several writable masters:** not planned. Talaan has one leader at a time, and any member
   accepts writes and forwards them ([where we are](where-we-are.md)).
 - **Password-quality policy** (length, history, `ppolicy`) and a configurable hash cost: planned for 0.6.0.
-- **Case-exact matching** for the few attributes that need it: planned for 0.6.0.
-- **Compacting a cluster's history:** planned for 0.6.0; restore-and-seed works today.
+- **Case-exact matching** for the few attributes that need it: planned for 0.7.0.
+- **Compacting a cluster's history:** planned for 0.7.0; restore-and-seed works today.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or
   Authentik ([integrations](../guides/integrations.md)), or look at Kanidm.
 - **Maturity:** Talaan is young (first release on 29 November 2026) and has a small team and a small
