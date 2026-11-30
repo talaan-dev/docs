@@ -35,6 +35,7 @@ Set `replicaCount`. Pod 0 becomes the primary and the other pods become replicas
 wires them together. The secret needs an `api-token`, which replicas use to read the
 primary's log.
 
+<!-- e2e: id=replicas-scale needs=skip:outdated-raft-layout -->
 ```sh
 helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values --set replicaCount=3
 ```
@@ -119,6 +120,7 @@ that was acknowledged is lost, and nobody promotes anything by hand.
 
 ### On Kubernetes
 
+<!-- e2e: id=cluster-k8s-install needs=skip:outdated-raft-layout -->
 ```sh
 kubectl -n talaan create secret generic talaan \
   --from-literal=admin-password='...' \
@@ -132,6 +134,7 @@ The pods find each other through the headless Service, form the cluster and elec
 their own: only `talaan-0` (member 1) forms it, and brings in the others. Members prefer
 different nodes, and a PodDisruptionBudget lets Kubernetes drain only one at a time. Check it:
 
+<!-- e2e: id=cluster-k8s-status needs=skip:needs-cluster-install-above -->
 ```sh
 kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster status
 ```
@@ -141,6 +144,7 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 - **Up**: raise `replicaCount` (all pods restart one by one with the new list), then add each
   new pod. Pod `talaan-3` is member 4:
 
+  <!-- e2e: id=cluster-k8s-scale-up needs=skip:outdated-raft-layout -->
   ```sh
   kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add 4 \
     --raft-url http://talaan-3.talaan-headless.talaan.svc:8080 \
@@ -175,6 +179,7 @@ secret_file = "/etc/talaan/cluster-secret"         # the same on every member, 3
 
 Start all members with **empty data directories**. Then check:
 
+<!-- e2e: id=cluster-status needs=cluster expect=stdout~voters -->
 ```sh
 talaan cluster status
 # member 1 is Follower; leader 3; term 1; applied 4
@@ -207,6 +212,7 @@ secret. Put that port on a private network or behind TLS.
 
 ### Change the members
 
+<!-- e2e: id=cluster-add-hosts needs=skip:example-hosts -->
 ```sh
 talaan cluster add 4 --raft-url http://ldap4:8080 --ldap-url ldap://ldap4:3389 --api-url http://ldap4:8080
 talaan cluster add 5 ... --learner      # a read-only member that never votes
@@ -251,6 +257,7 @@ pod's ordinal:
    /etc/talaan/talaan.toml cluster remove 1`.
 3. Give pod 0 a new id that no member has ever used, e.g. 7 (0.4.0):
 
+   <!-- e2e: id=cluster-ordinal-ids needs=skip:outdated-raft-layout -->
    ```sh
    helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
      --set-json 'cluster.ordinalIds={"0":7}'
@@ -260,6 +267,7 @@ pod's ordinal:
    so it comes back on the new one. It then waits to be added instead of refusing.
 4. On a healthy member, add it under the new id. It copies the directory, then votes:
 
+   <!-- e2e: id=cluster-replace-member needs=skip:outdated-raft-layout -->
    ```sh
    kubectl -n talaan exec talaan-1 -- talaan --config /etc/talaan/talaan.toml cluster add 7 \
      --raft-url http://talaan-0.talaan-headless.talaan.svc:8080 \
@@ -315,6 +323,7 @@ raft_ca_file = "/etc/talaan/tls/ca.crt"     # the CA the members' certificates a
 With Helm (image 0.5.0 or later), a **new** cluster sets the port and a TLS Secret
 (`kubernetes.io/tls` with `ca.crt`, naming `*.<release>-headless.<namespace>.svc`):
 
+<!-- e2e: id=cluster-raft-port-install needs=skip:placeholder-values -->
 ```sh
 helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
   --set cluster.enabled=true --set replicaCount=3 \
@@ -338,6 +347,7 @@ to upgrade the chart now and move later, set `cluster.legacyRaftOnHttpPort=true`
    certificate doesn't cover its own address refuses to start, in the middle of the upgrade.
 2. **Move every member.** The upgrade's notes print one command per member, for example:
 
+   <!-- e2e: id=cluster-move needs=skip:running-04-cluster -->
    ```sh
    kubectl -n <namespace> exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
      --raft-url https://talaan-0.talaan-headless.<namespace>.svc:7946
@@ -411,6 +421,7 @@ be a full log: a compacted store can't seed a cluster.
 On a host, copy the old server's `talaan.redb` aside (stopped, or restored from an offline
 backup), then start member 1 of the new cluster with it and add the others:
 
+<!-- e2e: id=cluster-seed needs=skip:example-hosts -->
 ```sh
 talaan serve --seed-from /var/lib/talaan-old/talaan.redb
 talaan cluster add 2 --raft-url https://t2.example.org:7946 --ldap-url ldap://t2.example.org:3389 --api-url https://t2.example.org:8080
