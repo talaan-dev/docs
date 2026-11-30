@@ -104,7 +104,7 @@ refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `
 ([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2)),
 and the storing of `userPassword` under an option (`userPassword;x`). If you upgrade straight
 from an older version, follow 0.5.2's steps too: change passwords (hashes imported from other
-directories, admins and service accounts first), and remove any optioned `userPassword` as the
+directories, administrator and service accounts that are directory entries first), and remove any optioned `userPassword` as the
 admin. The [changelog](../reference/changelog.md) has the commands.
 
 ### Only the admin unlocks or disables accounts · *planned*
