@@ -6,7 +6,8 @@ Every ```sh block in src/ is a command a reader may copy, so each one must be cl
   <!-- e2e-page: needs=single -->            once per page: the default for its blocks
   <!-- e2e: id=first-whoami expect=exit0 --> right before a block, to name it or override
 
-Keys: id (default <page>-<n>), pw (the password `-W` prompts for; default the admin's), needs = none | single | cluster | k8s | skip:<reason>,
+Keys: id (default <page>-<n>), now (a time literal in the block that the harness replaces
+with the current time, so a past-time example has data on a fresh server), pw (the password `-W` prompts for; default the admin's), needs = none | single | cluster | k8s | skip:<reason>,
 expect = exit0 | fail | stdout~<regex> (no spaces: one token each), fresh (start a new server first), after=<id>.
 A page's blocks run in order against one fresh server unless they say otherwise.
 
@@ -38,7 +39,7 @@ def parse(attrs, where):
         k, _, v = tok.partition("=")
         if k in ("fresh",) and not v:
             out[k] = True
-        elif k in ("id", "needs", "expect", "after", "pw") and v:
+        elif k in ("id", "needs", "expect", "after", "pw", "now") and v:
             out[k] = v
         else:
             raise ValueError(f"{where}: unknown e2e key {tok!r}")
@@ -107,13 +108,15 @@ def manifest(src="src"):
             if "needs" not in e:
                 errors.append(f"{path}:{start}: no needs= (block or page marker)")
                 continue
+            if re.search(r"(^|\s)curl\s", body) and e["expect"] == "exit0" and not e["needs"].startswith("skip"):
+                errors.append(f"{path}:{start}: a curl block needs expect=stdout~... (curl -s exits 0 on HTTP errors)")
             if e["id"] in ids:
                 errors.append(f"{path}:{start}: duplicate id {e['id']}")
             ids.add(e["id"])
             entries.append({"id": e["id"], "page": page, "lines": [start, end],
                             "needs": e["needs"], "expect": e["expect"],
                             "fresh": bool(e.get("fresh")), "after": e.get("after"),
-                            "password": e.get("pw", ADMIN_PW),
+                            "password": e.get("pw", ADMIN_PW), "now": e.get("now"),
                             "script": versions.substitute(body, vals)})
     for e in entries:
         if e["after"] and e["after"] not in ids:
