@@ -83,7 +83,11 @@ Talaan never fires on an older one: its metric is missing there.
 | `talaan_webhook_deliveries_total` | counter | `outcome` (delivered, failed, dropped) | webhook results |
 | `talaan_forwarded_writes_total` | counter | `outcome` (ok, stale, refused, unavailable) | writes a cluster follower sent to the leader (0.5). `stale`: done, but this member had not caught up within 2 s, so a read here right after may not show it yet |
 | `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
+| `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each) running now (0.5.1) |
+| `talaan_password_checks_max` | gauge | | password checks that may run at once, `[limits] max_concurrent_hashes` (0.5.1) |
+| `talaan_password_check_waits_total` | counter | | password checks that waited for a free slot (0.5.1) |
 | `talaan_password_check_timeouts_total` | counter | | password checks that waited longer than `[limits] hash_wait_ms` for a slot (0.5.1) |
+| `talaan_password_check_rejected_total` | counter | | password checks refused as busy at once, because the queue was full (0.5.1) |
 | `talaan_replication_applied_sequence` | gauge | | last primary log position this replica applied |
 | `talaan_replication_lag_events` | gauge | | changes this replica is behind the primary |
 | `talaan_replication_last_success_timestamp_seconds` | gauge | | Unix time of this replica's last successful poll of the primary |
