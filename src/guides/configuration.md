@@ -140,6 +140,7 @@ keep_default_rules = true
 | `TALAAN_RATE_LIMIT` | `limits.requests_per_second_per_ip` |
 | `TALAAN_MAX_CONNECTIONS_PER_IP` | `limits.max_connections_per_ip` |
 | `TALAAN_REPLICATION_ROLE`, `_PRIMARY_URL`, `_PRIMARY_LDAP_URL`, `_TOKEN`, `_TOKEN_FILE` | `[replication]` |
+| `TALAAN_SEED_FROM` | like `talaan serve --seed-from` (0.5.0), but only the founder of a cluster with no Raft state yet acts on it; ignored (logged) everywhere else, so it is safe to leave set |
 | `MIMALLOC_PURGE_DELAY=0` | return freed memory immediately: lower memory, some search speed lost |
 
 See [Security](security.md), [Access control](access-control.md),
