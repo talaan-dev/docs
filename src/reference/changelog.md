@@ -3,6 +3,91 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.5.1 — DATE
+
+### Upgrade notes
+- **Web session key under 16 characters:** 0.5.1 refuses to start with a `[web] session_secret_file` (chart:
+  `web.sessionSecretKey`) under 16 characters, and warns under 32; 0.6.0 refuses under 32. Replace it before
+  upgrading, e.g. with `openssl rand -base64 48`. The key is now trimmed: if the file ends with a newline (as `echo`
+  writes it), existing web logins end once after the upgrade.
+- **Changing your own password through LDAP Modify or SCIM is refused**: use Password Modify with the current
+  password (`ldappasswd -A -S`; SSSD's `passwd` does) or the web UI. Password Modify on your own DN without the
+  current password is refused too. Admin resets are unchanged.
+- **New, off by default: search limits.** Any logged-in user can read the tree, so we recommend turning them on:
+  `[limits] max_search_entries = 5000`, `max_paged_entries = 50000`, `search_time_limit_ms = 10000`, with sync
+  accounts (Keycloak, Authentik, SSSD enumerating users) in `[limits] exempt` (chart: `limits.*`). Past a limit, LDAP
+  answers with the first entries and `sizeLimitExceeded` / `timeLimitExceeded`; the HTTP API returns what was found
+  with `X-Talaan-Search-Limit`; a SCIM list is refused with `400 tooMany` (provisioning tools page by
+  `totalResults` and would sync a partial directory). Exempt accounts bypass the limits, not the access rules; keep an exempt group
+  admin-managed. **0.6.0 turns them on by default.**
+- **"Busy" password checks:** at most `min(CPUs, 4)` run at once; when the short queue is full, a login gets LDAP 51
+  or HTTP 429 instead of waiting without end.
+- **Raft in plain HTTP (the 0.4 layout)** still starts, with a warning that also names forwarded passwords.
+  `cluster.legacy_raft_on_http_port = true` turns it into an info line (the traffic stays unencrypted) and is what
+  0.6.0 will require for that layout. A cluster outside the chart: [move to `raft_listen` with
+  TLS](../guides/replication.md#moving-a-running-04-cluster) now.
+
+### Security
+- An empty or short `[web] session_secret_file` let anyone forge a web login, an administrator's included: now
+  refused under 16 characters (found by Patrick).
+- Web UI: changing **your own** password needs the current one. A wrong one counts as a failed login (lockout and
+  throttling), and your other web sessions end after the change. Before, anyone holding a logged-in session could
+  change the password and lock the owner out. An administrator's reset of someone else's password is unchanged,
+  and is now recorded with who made it (by Carl; found by Franco and Louie).
+- **Your own password needs the current one, on every path** (talaan-core 0.4.4, talaan-web 0.4.2; found by Franco
+  and Louie). See the upgrade notes for LDAP Modify and SCIM.
+- **Bind timing** no longer shows whether an account exists (talaan-core 0.4.4; found by Patrick).
+- **Bounded password checks:** at most `min(CPUs, 4)` run at once (19 MiB each); 64 more wait up to 2 s; the rest
+  get "busy" (LDAP 51, HTTP 429) (talaan-core 0.4.4; found by Patrick).
+- **Search limits, opt-in** for everyone but the admin and `[limits] exempt` (talaan-core 0.4.4, talaan-ldap 0.4.1,
+  talaan-api 0.4.1, talaan-scim 0.4.1; found by Patrick): off by default in 0.5.1, see the upgrade notes.
+- **API gateways** (talaan-gateway 0.5.1; found by Patrick): a bare group name in a policy matched any group with
+  that name, so a user who may create groups somewhere could pass with a look-alike. Policies now compare DNs; a
+  bare name must name exactly one group. Gateways should authorize on the new `X-Talaan-Group-Dns` header
+  ([guide](../guides/api-gateways.md)).
+- **Late cluster members catch up** (talaan-raft 0.5.1; found by Patrick): a snapshot was refused by a 2 MB body
+  limit, so a member that joined late never caught up. Now up to `[cluster] max_message_mib` (64 MiB), and the
+  cluster secret is checked before any body is read.
+- `[cluster] secret` is worth the admin password; the docs now say so, with how to
+  [rotate it](../guides/replication.md#rotating-the-cluster-secret).
+
+### Fixed
+- The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
+- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0.
+- README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
+
+### Added
+- `cluster.legacy_raft_on_http_port`: acknowledges a cluster on the 0.4 layout (see the upgrade notes).
+- `[limits]` `max_search_entries`, `max_paged_entries`, `search_time_limit_ms`, `exempt`, `max_concurrent_hashes`,
+  `hash_wait_ms`, and `[cluster] max_message_mib` ([configuration](../guides/configuration.md#limits-051)).
+
+## Helm chart 0.6.1 — DATE
+
+Talaan 0.5.1 by default. Upgrade notes:
+
+- **A cluster needs `cluster.raftPort`**: without it the render fails (Raft, with password hashes, forwarded
+  passwords and the cluster secret, would go in plain HTTP on 8080). Set `cluster.raftPort` and
+  `cluster.raftTlsSecret`, or `cluster.insecureRaft=true` for local tests. A release still on that layout:
+  `cluster.legacyRaftOnHttpPort=true` for the upgrade, then [move](../guides/replication.md#moving-a-running-04-cluster).
+- **`modules.web` with `replicaCount` > 1 needs `web.sessionSecretKey`**, or the render fails (each pod would sign
+  logins with its own key).
+- **NetworkPolicy is on for clusters**: a cluster release that relied on the old default gets one after the
+  upgrade. It closes the Raft port to anything outside the release; HTTP and LDAP stay open until
+  `networkPolicy.httpFrom` / `ldapFrom` are set. Keep it off with `networkPolicy.enabled=false` (a release that
+  already sets it keeps it off). Single servers are unchanged.
+- **`security.requireTlsForBind` is on with `ldaps.enabled`**: on such a release, clients that bind in plain LDAP
+  fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
+  `https.tlsSecret` alone leaves it off.
+- **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check. In a cluster,
+  a member installing a snapshot holds about three times it: with 4 checks at once, 256Mi fits an event log of up to
+  about 40 MiB; give members 512Mi once it nears 64 MiB (`cluster.maxMessageMib`, [snapshots and
+  memory](../guides/replication.md#snapshots-and-memory)).
+- **`limits.*`** (`maxSearchEntries`, `maxPagedEntries`, `searchTimeLimitMs`: 0 = off, like the server;
+  `exempt`, `maxConcurrentHashes`, `hashWaitMs`) and **`cluster.maxMessageMib`**: passed to the server for image
+  >= 0.5.1.
+- **`serviceMonitor.scheme`** (https when `https.tlsSecret` is set) and **`serviceMonitor.tlsConfig`**: a server that
+  serves HTTPS can be scraped.
+
 ## v0.5.0 — 2026-11-30
 
 ### Added
@@ -29,7 +114,7 @@ before 1.0, a minor version may change behaviour.
 
 ### Deprecated
 - Raft on the HTTP port (the 0.4 layout) still works, with a warning, but sends Raft in plain text. Move to
-  `raft_listen`. From 0.6.0 it is refused unless `insecure_raft = true`.
+  `raft_listen`. From 0.6.0 it is refused unless `legacy_raft_on_http_port = true` (0.5.1).
 
 ### Libraries
 - talaan-core 0.4.3 (additive): the write-forwarding port (`Directory::with_forwarder`, `apply_forwarded`,

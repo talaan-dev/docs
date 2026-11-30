@@ -195,6 +195,8 @@ secret. Put that port on a private network or behind TLS.
   - If the leader received the write but its answer was lost (it died mid-request), the error says
     the write **may or may not** have been applied: check before you retry. Talaan never retries
     such a write itself, so a write never lands twice.
+  - The `TalaanForwardedWritesFailing` alert fires when a member can't reach the leader for
+    forwarded writes: check `talaan cluster status` and the Raft port between members.
   - `[cluster] forward_writes = false` (chart: `cluster.forwardWrites=false`) turns this off.
     Then, as up to 0.4, a follower answers writes with a **referral** to the leader (LDAP result
     10) or `503` (HTTP/SCIM).
@@ -325,7 +327,9 @@ helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
 #### Moving a running 0.4 cluster
 
 Each member remembers the others' Raft addresses inside the cluster, so a configuration change
-alone doesn't move them. Move them straight to their final, TLS address:
+alone doesn't move them. Move them straight to their final, TLS address. (From chart 0.6.1 a
+cluster without `cluster.raftPort` doesn't render. Step 1 sets it, so moving needs nothing else;
+to upgrade the chart now and move later, set `cluster.legacyRaftOnHttpPort=true` until you do.)
 
 1. **Serve both ports.** Upgrade to chart 0.6 with `cluster.raftPort=7946`,
    `cluster.raftTlsSecret=<secret>` and `cluster.moveRaftPort=true`. Raft then answers on 8080
@@ -350,8 +354,53 @@ Only move a member to *its own* new address; never point a member's id at anothe
 ### Protect the Raft port
 
 Even over TLS, keep the Raft port inside your network: the cluster secret is what lets a member
-write, and forwarded writes are trusted because they carry it. The chart's
-`networkPolicy.enabled=true` lets only the release's pods reach the Raft port.
+write, and forwarded writes are trusted because they carry it. **Whoever holds the cluster secret
+can commit any change, like the admin.** From chart 0.6.1 a cluster gets a NetworkPolicy by
+default that lets only the release's pods reach the Raft port (`networkPolicy.enabled=false` turns
+it off; `true` also limits the HTTP port to `networkPolicy.httpFrom`).
+
+### Rotating the cluster secret
+
+Rotate it if it may have leaked, or after moving off plain-HTTP Raft. Members share one secret and
+accept no other, so there is a short write pause while a majority switches over:
+
+1. Put a new random value (`openssl rand -hex 32`) in the `cluster-secret` key of the Secret
+   (outside Kubernetes: in every member's `secret_file`).
+2. Restart the members: on Kubernetes `kubectl -n <namespace> rollout restart
+   statefulset/<release>` (one pod at a time, so reads stay up); elsewhere restart each member
+   in turn.
+3. Expect writes to fail for about 15 to 20 seconds while a majority switches over (`503` "no
+   leader reachable", or a forwarded write's "may or may not have been applied"): retry them.
+   Reads keep working on the members that aren't restarting.
+4. Check: `talaan cluster status` on any member shows every voter and a leader.
+
+No data is at risk: members with different secrets refuse each other's Raft calls (`401`) before
+acting on them (from 0.5.1 before even reading them), so nothing is written. A member rejoins as
+soon as a majority of members share its secret; one member alone with the new secret waits.
+Failed-login reports from members to the leader use the API token, not the cluster secret, but the
+leader records a lockout as a Raft write, so while no majority shares a secret (the 15 to 20 s
+window) a lockout can't be committed, like any write. Each member's per-address throttling still
+applies. (Measured once on a 3-member
+test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap of 15 s and no
+acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
+cluster rotate`, two secrets for a while) is planned for 0.7.0.
+
+### Snapshots and memory
+
+A member that joins late, or falls far behind, gets the whole event log as one snapshot. It must
+fit the largest Raft message a member accepts, `[cluster] max_message_mib` (chart:
+`cluster.maxMessageMib`; 64 MiB, from 0.5.1), and the member holds about three times the snapshot
+in memory while installing it: about 230 MiB at 64 MiB (with about 35 MiB at rest), plus 19 MiB
+per password check running at the time. With the chart's default memory limit (256Mi) and four
+password checks at once, that fits a log of up to about 40 MiB; give members 512Mi once it nears
+64 MiB. (A snapshot's size is that of the event log; it is not the same as the data on disk, which
+includes indexes, and we haven't measured it per user yet.)
+
+A larger snapshot is refused: the leader logs an error naming the member, the size and
+`cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
+the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
+snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
+never catch up. Streamed snapshots are planned for 0.7.0.
 
 ### Start a cluster from an existing server
 
@@ -410,7 +459,7 @@ yet, and is ignored afterwards, so it can stay set.
 ### Not available in a cluster (yet)
 
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. Cluster compaction is planned for 0.6.0 ([known issues](../about/where-we-are.md)).
+logs. Cluster compaction is planned for 0.7.0 ([known issues](../about/where-we-are.md)).
 
 To **restore** a cluster to an earlier point today, restore into a single server and start a new
 cluster from it (tested on Talaan 0.4.4):
@@ -422,7 +471,7 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, wait for cluster compaction in 0.6.0: a compacted store can't
+To **shrink** a cluster's history, wait for cluster compaction in 0.7.0: a compacted store can't
 seed a cluster, because seeding replays the log and needs it without gaps.
 
 
