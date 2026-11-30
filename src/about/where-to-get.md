@@ -7,7 +7,7 @@
 | **GitHub source** | [github.com/talaan-dev](https://github.com/talaan-dev) | ✅ available |
 | **GitHub Releases** | binaries for Linux (full and LDAP-only), Windows, macOS (Apple silicon and Intel), systemd unit, example config, `SHA256SUMS` | ✅ |
 | **GitHub Releases (migration tool)** | [talaan-migrate](https://github.com/talaan-dev/talaan-migrate/releases) for Linux, Windows and macOS, with `SHA256SUMS` | ✅ |
-| **Cargo (git)** | `talaan-core = { git = "https://github.com/talaan-dev/talaan-core", tag = "v0.4.0" }` | ✅ available |
+| **Cargo (git)** | `talaan-core = { git = "https://github.com/talaan-dev/talaan-core", tag = "v0.4.1" }` | ✅ available |
 | **crates.io** | `cargo add talaan-core`, `cargo install talaan`, `cargo install talaan-migrate` (every `talaan-*` crate) | ✅ available |
 | **Docker Hub** | `docker.io/aice0927/talaan` (same images as GHCR) | ✅ available |
 | **Artifact Hub** | [talaan](https://artifacthub.io/packages/helm/talaan/talaan) Helm chart listing | ✅ listed |

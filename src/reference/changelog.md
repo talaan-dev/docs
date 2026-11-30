@@ -28,6 +28,7 @@ following a follower's write referral (both planned for 0.6.0 with Raft on its o
 
 ### Added
 - `[cluster] ordinal_ids_file`; a pod mapped in `ordinal_ids` always joins as a replacement, never forms.
+- A member's Raft state remembers its member id; starting it under another id is refused (talaan-raft 0.4.1, by Carl).
 
 ## v0.4.1 — 2026-11-30
 
