@@ -120,6 +120,9 @@ logins, may set or clear `talaanLockedUntil` and `pwdAccountLockedTime`, whateve
   admin; such changes are recorded with the actor `cn=api`. A directory login over Basic gets
   `403`.
 
+0.5.2 already has the switch, `[access] admin_only_account_state` (off by default there, with a
+start-up warning); 0.6.0 turns it on. Turn it on in 0.5.2 to find out early what breaks.
+
 **Before upgrading,** check whether a helpdesk or a provisioning tool unlocks or disables accounts
 today. Give that job to the admin, or wait for the planned delegated unlock right (0.7.0).
 
