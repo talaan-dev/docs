@@ -80,7 +80,10 @@ that person's entry), the person's profile has a **Reset password** button. With
 you don't see it.
 
 1. Open the person's profile and press **Reset password**. The dialog names the person, so you
-   can check you have the right one.
+   can check you have the right one, and says they'll be signed out everywhere. Press **Continue**.
+
+   ![Reset Carla Ramos's password? The confirm step](images/web-ui-modern/people-reset.png)
+
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
    new password.
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
