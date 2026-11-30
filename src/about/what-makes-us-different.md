@@ -6,7 +6,7 @@
   `ldapsearch`; read one entry's full history (who, when, what); restore to a point in time.
   Active Directory can mount a snapshot taken earlier and read it over LDAP (`dsamain`); we
   found no other server that answers a search against the live directory as of any past time.
-- **LDAP, SCIM 2.0, a REST API and a web UI over one store**, in one binary, all on by default.
+- **LDAP, SCIM 2.0 and a REST API over one store**, in one binary, all on by default, plus an optional web UI.
 - **High availability is a few Helm values and two Secrets**: a Raft cluster with automatic
   failover, where any member accepts writes. There is no replication agreement to configure.
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
@@ -51,8 +51,9 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
-Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents, an MCP server for AI
-assistants (read-only unless allowed) and a forward-auth endpoint for API gateways. A separate
+Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents (on by default), and, switched
+on in `[modules]`, an MCP server for AI assistants (read-only unless allowed) and a forward-auth
+endpoint for API gateways. A separate
 migration tool, `talaan-migrate`, moves directories from OpenLDAP, 389 DS, FreeIPA and Active
 Directory.
 
