@@ -30,6 +30,9 @@
 - [Several domains, and child domains](guides/multi-domain.md)
 - [Integrations: Keycloak and other tools](guides/integrations.md)
 - [API gateways: Talaan as the login check](guides/api-gateways.md)
+- [Web UI](guides/web-ui.md)
+- [MCP: Talaan for AI assistants](guides/mcp.md)
+- [Moving to Talaan (and away from it)](guides/migration.md)
 - [Modules](guides/modules.md)
 
 # Reference
