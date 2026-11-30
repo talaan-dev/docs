@@ -61,7 +61,7 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 | Page through results | add `-E pr=100/noprompt` |
 | Delete | `ldapdelete -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" uid=juan,ou=people,dc=example,dc=org` |
 | Compare | `ldapcompare -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" uid=juan,ou=people,dc=example,dc=org sn:'Dela Cruz'` |
-| **Search the past** | add `-e '2.25.203361157072571637504597907948600948491=:2026-11-29T10:00:00Z'` |
+| **Search the past** | add `-e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z \| base64)"` |
 | Show server-managed attributes | add `'+'` to the attribute list (`entryUUID`, `createTimestamp`, `modifiersName`, ...) |
 
 ## HTTP

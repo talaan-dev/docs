@@ -12,10 +12,11 @@ RFC 3339 time (`2026-11-29T10:00:00Z`).
 
 ```sh
 ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -b dc=example,dc=org \
-  -e '2.25.203361157072571637504597907948600948491=:2026-11-29T10:00:00Z' \
+  -e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z | base64)" \
   '(uid=juan)' mail
 ```
-`-e 'OID=:value'` is OpenLDAP's syntax for sending any control; mind the `=:`.
+`-e OID=value` is OpenLDAP's syntax for sending any control. Its `ldapsearch` base64-decodes
+the value, so encode the time (or log position) with `base64` as above.
 
 
 **HTTP**
