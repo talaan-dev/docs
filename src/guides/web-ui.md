@@ -32,8 +32,8 @@ Then open `https://talaan.example.org/ui` and log in with any DN or uid and its 
 With Helm:
 
 ```sh
-kubectl patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
-helm upgrade talaan talaan/talaan --reuse-values \
+kubectl -n talaan patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.web=true --set web.sessionSecretKey=web-session-key
 ```
 

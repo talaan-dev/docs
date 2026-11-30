@@ -15,7 +15,7 @@ kubectl -n talaan create secret generic talaan \
 ## 2. Install
 
 ```sh
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
   --set suffix='dc=example\,dc=org'
 kubectl -n talaan rollout status statefulset/talaan
 ```
@@ -42,11 +42,14 @@ One install gives you scraping, the [Grafana dashboard](../guides/monitoring.md)
 Set `release` to the name of your kube-prometheus-stack release:
 
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set serviceMonitor.enabled=true  --set serviceMonitor.labels.release=kps \
   --set prometheusRule.enabled=true  --set prometheusRule.labels.release=kps \
   --set grafanaDashboard.enabled=true
 ```
+
+`--reuse-values` keeps the values of the chart the release runs now, so use it on a release already at
+{{chart_version}}; to move to a newer chart, follow its upgrade notes or pass your values with `-f values.yaml`.
 
 ## Common values
 

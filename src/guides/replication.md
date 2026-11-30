@@ -149,17 +149,22 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 
 **Scaling** changes the member list but not the cluster by itself:
 
-- **Up**: raise `replicaCount` (all pods restart one by one with the new list), then add each
-  new pod. Pod `talaan-3` is member 4:
+- **Up**: from 3 to 5 (the chart refuses an even count: with 4, losing 2 stops the cluster, the
+  same as with 3). Raise `replicaCount` (all pods restart one by one with the new list), then add
+  each new pod. Pods `talaan-3` and `talaan-4` are members 4 and 5:
 
   ```sh
-  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add 4 \
-    --raft-url https://talaan-3.talaan-headless.talaan.svc:7946 \
-    --ldap-url ldap://talaan-3.talaan-headless.talaan.svc:3389 \
-    --api-url  http://talaan-3.talaan-headless.talaan.svc:8080
+  helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+    --reuse-values --set replicaCount=5
+  for n in 4 5; do
+    p=talaan-$((n - 1)).talaan-headless.talaan.svc
+    kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add $n \
+      --raft-url https://$p:7946 --ldap-url ldap://$p:3389 --api-url http://$p:8080
+  done
   ```
 
-- **Down**: `cluster remove <id>` for each member that goes, **then** lower `replicaCount`.
+- **Down**: from 5 to 3. Lowering `replicaCount` deletes the highest pods (`talaan-4`, then `talaan-3`), so
+  first `cluster remove 5` and `cluster remove 4` (their members), **then** lower `replicaCount`.
 
 Keep an odd number of voters (3 or 5).
 
