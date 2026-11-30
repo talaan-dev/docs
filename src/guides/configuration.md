@@ -85,6 +85,24 @@ role = "primary"                             # primary | replica | auto
 # token_file = "/etc/talaan/primary-api-token"
 # long_poll_seconds = 25                     # 0.3.0: streaming; 0 = poll every poll_interval_ms
 
+# [cluster]                                  # 0.3.0: a Raft cluster with automatic failover
+# id = 1                                     # never reused; default: the pod ordinal + 1
+# secret_file = "/etc/talaan/cluster-secret" # the same on every member, 32+ characters
+# snapshot_every = 10000
+# join = false                               # true: a member added later (`talaan cluster add`)
+# raft_listen = "0.0.0.0:7946"               # 0.5.0: Raft on its own port, over TLS
+# raft_tls_cert = "/etc/talaan/raft.crt"     # 0.5.0: default http.tls_cert; must name this member's raft_url host
+# raft_tls_key = "/etc/talaan/raft.key"
+# raft_ca_file = "/etc/talaan/raft-ca.crt"   # 0.5.0: the CA members verify each other against
+# raft_on_http_port = false                  # 0.5.0: only while moving a cluster to raft_listen
+# insecure_raft = false                      # 0.5.0: raft_listen without TLS, local tests only
+# forward_writes = true                      # 0.5.0: a follower sends writes to the leader (false: referral/503)
+# ordinal_ids_file = "/etc/talaan/cluster-ids/cluster-ids.toml"   # 0.4.2: replacements
+# [cluster.ordinal_ids]                      # 0.4.0: pod ordinal -> new id for a replacement
+# "0" = 7
+# [cluster.members]                          # the founding members, the same list on every member
+# 1 = { raft_url = "https://t-0.t-headless.ns.svc:7946", ldap_url = "ldap://t-0.t-headless.ns.svc:3389", api_url = "https://t-0.t-headless.ns.svc:8080" }
+
 [access]
 keep_default_rules = true
 
@@ -122,11 +140,37 @@ keep_default_rules = true
 | `TALAAN_RATE_LIMIT` | `limits.requests_per_second_per_ip` |
 | `TALAAN_MAX_CONNECTIONS_PER_IP` | `limits.max_connections_per_ip` |
 | `TALAAN_REPLICATION_ROLE`, `_PRIMARY_URL`, `_PRIMARY_LDAP_URL`, `_TOKEN`, `_TOKEN_FILE` | `[replication]` |
+| `TALAAN_SEED_FROM` | like `talaan serve --seed-from` (0.5.0), but only the founder of a cluster with no Raft state yet acts on it; ignored (logged) everywhere else, so it is safe to leave set |
 | `MIMALLOC_PURGE_DELAY=0` | return freed memory immediately: lower memory, some search speed lost |
 
 See [Security](security.md), [Access control](access-control.md),
 [Replication](replication.md), [API gateways](api-gateways.md) and
 [LDAP support](../reference/ldap-support.md#schema-030) for what the sections do.
+
+## Cluster: Raft on its own port (0.5.0)
+
+With `raft_listen`, members talk Raft on their own port, over TLS, so the HTTP port can serve
+HTTPS. Without it, Raft runs in plain HTTP on the HTTP port as in 0.4. That layout still works and
+warns at start, but it is deprecated: it is refused from 0.6.0 unless `insecure_raft = true`.
+
+| Setting | Meaning |
+|---|---|
+| `raft_listen` | address of the Raft port, e.g. `0.0.0.0:7946`. Members only: no PROXY protocol, no rate limits; the cluster secret is the Bearer token |
+| `raft_tls_cert`, `raft_tls_key` | PEM certificate and key it serves. Default: `[http] tls_cert`/`tls_key`. Separate so a running cluster can move to TLS before its HTTP port turns HTTPS |
+| `raft_ca_file` | CA (PEM, may hold several) that members' certificates must chain to. Unset: the public web roots |
+| `raft_on_http_port` | serve Raft on the HTTP port too, only while [moving a running cluster](replication.md) |
+| `insecure_raft` | `raft_listen` without TLS, for local tests: Raft carries directory data, password hashes and the cluster secret, so it warns at start |
+| `forward_writes` | default `true`: a write that reaches a follower is sent to the leader over the Raft port and answered from there; the follower waits up to 2 s until it has the write, so a read back from it shows it (if not, the write still succeeded and `talaan_forwarded_writes_total{outcome="stale"}` counts it). `false`: a referral (LDAP) or `503` (HTTP), as in 0.4 |
+
+Rules checked at start:
+
+- Every founding member's `raft_url` matches its port: `https://` on `raft_listen` (`http://`
+  only with `insecure_raft`), never `http://` on an HTTPS HTTP port, and not the HTTP port once a
+  move is done.
+- The certificate must name this member's own `raft_url` host. Otherwise every peer would fail the
+  handshake, so Talaan refuses to start and names the missing host. On Kubernetes that means the
+  headless name of every pod: with cert-manager, `dnsNames: ["*.<release>-headless.<namespace>.svc"]`.
+- `talaan cluster ...` talks to the member's own `raft_url` and trusts `raft_ca_file`.
 
 ## Secrets
 

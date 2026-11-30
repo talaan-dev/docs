@@ -57,7 +57,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: ghcr.io/talaan-dev/talaan:0.4.4
+              image: ghcr.io/talaan-dev/talaan:0.5.0
               args: ["backup", "-o", "/backup/", "--url", "http://talaan:8080"]
               env:
                 - name: TALAAN_API_TOKEN

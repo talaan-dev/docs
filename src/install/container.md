@@ -12,7 +12,7 @@ docker run -d --name talaan \
   -v talaan:/var/lib/talaan \
   -e TALAAN_SUFFIX=dc=example,dc=org \
   -e TALAAN_ADMIN_PASSWORD='a-long-admin-passphrase' \
-  ghcr.io/talaan-dev/talaan:0.4.4
+  ghcr.io/talaan-dev/talaan:0.5.0
 docker logs -f talaan
 ```
 
@@ -22,7 +22,7 @@ docker logs -f talaan
 ```yaml
 services:
   talaan:
-    image: ghcr.io/talaan-dev/talaan:0.4.4
+    image: ghcr.io/talaan-dev/talaan:0.5.0
     ports: ["3389:3389", "8080:8080"]
     environment:
       TALAAN_SUFFIX: dc=example,dc=org
@@ -36,6 +36,10 @@ secrets:
 volumes:
   talaan: {}
 ```
+
+The image sets `TALAAN_DATA_DIR=/var/lib/talaan`, and environment variables override the config
+file, so a `data_dir` in a mounted `talaan.toml` is ignored: always mount the data volume at
+`/var/lib/talaan`.
 
 
 ## Settings

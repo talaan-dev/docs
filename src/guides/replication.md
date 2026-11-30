@@ -353,11 +353,55 @@ Even over TLS, keep the Raft port inside your network: the cluster secret is wha
 write, and forwarded writes are trusted because they carry it. The chart's
 `networkPolicy.enabled=true` lets only the release's pods reach the Raft port.
 
+### Start a cluster from an existing server
+
+A new cluster can start from a single server's data, every change and its history included.
+Member 1 replays it, then the other members are added and copy it from member 1. The source must
+be a full log: a compacted store can't seed a cluster.
+
+On a host, copy the old server's `talaan.redb` aside (stopped, or restored from an offline
+backup), then start member 1 of the new cluster with it and add the others:
+
+```sh
+talaan serve --seed-from /var/lib/talaan-old/talaan.redb
+talaan cluster add 2 --raft-url https://t2.example.org:7946 --ldap-url ldap://t2.example.org:3389 --api-url https://t2.example.org:8080
+talaan cluster add 3 --raft-url https://t3.example.org:7946 --ldap-url ldap://t3.example.org:3389 --api-url https://t3.example.org:8080
+```
+
+On Kubernetes (image 0.5.0 or later), the file has to be on member 1's volume before its first
+start:
+
+1. Create that volume yourself, with the name the StatefulSet will use: `data-<fullname>-0`
+   (`data-talaan-0` for a release named `talaan`).
+2. Put the file on it with a short-lived pod that mounts it, for example `busybox` with the
+   claim mounted at `/var/lib/talaan`. Copy the file in with
+   `kubectl -n <namespace> cp ./talaan.redb <pod>:/var/lib/talaan/seed/talaan.redb`, then delete
+   the pod.
+3. Install the chart with `cluster.enabled=true`, `replicaCount=3` and
+   `cluster.seedFrom=/var/lib/talaan/seed/talaan.redb`, then add members 2 and 3 as the install
+   notes say.
+
+`cluster.seedFrom` (`TALAAN_SEED_FROM`) only acts on member 1 while the cluster has no Raft state
+yet, and is ignored afterwards, so it can stay set.
+
 ### Not available in a cluster (yet)
 
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. To compact or restore, use a single server for now. Both are on the
-[known issues list](../about/where-we-are.md).
+logs. Cluster compaction is planned for 0.6.0 ([known issues](../about/where-we-are.md)).
+
+To **restore** a cluster to an earlier point today, restore into a single server and start a new
+cluster from it (tested on Talaan 0.4.4):
+
+1. Take an offline backup of member 1 (`talaan backup --offline`, with the cluster stopped).
+2. On a host with the same Talaan version and a **single-server** config (no `[cluster]`
+   section: restore refuses a member's config), run `talaan restore` from that backup, optionally
+   `--until <time>` for a point in time.
+3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
+   cluster, then remove the old one.
+
+To **shrink** a cluster's history, wait for cluster compaction in 0.6.0: a compacted store can't
+seed a cluster, because seeding replays the log and needs it without gaps.
+
 
 ## Limits, and what comes next
 
