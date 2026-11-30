@@ -50,6 +50,7 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # [proxy]                                    # 0.4.0: PROXY protocol from TCP load balancers
 # trusted = ["10.0.0.0/8"]                   # every connection from these MUST send the header
 # listeners = ["ldap"]                       # add "http" only on a port no probe or member uses
+# header_timeout = "5s"                      # how long a balancer may take to send the header (security guide)
 
 # [gateway]
 # cache_ttl = "30s"
@@ -88,6 +89,7 @@ hash_wait_ms = 2000                          # 0.5.1: then "busy" (LDAP 51, HTTP
 [replication]
 role = "primary"                             # primary | replica | auto
 # primary_url = "http://primary:8080"
+# primary_ldap_url = "ldap://primary:3389"   # the referral a replica gives for writes (replication guide)
 # token_file = "/etc/talaan/primary-api-token"
 # long_poll_seconds = 25                     # 0.3.0: streaming; 0 = poll every poll_interval_ms
 

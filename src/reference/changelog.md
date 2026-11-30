@@ -22,8 +22,9 @@ before 1.0, a minor version may change behaviour.
 - **"Busy" password checks:** at most `min(CPUs, 4)` run at once; when the short queue is full, a login gets LDAP 51
   or HTTP 429 instead of waiting without end.
 - **Raft in plain HTTP (the 0.4 layout)** still starts, with a warning that also names forwarded passwords.
-  `cluster.legacy_raft_on_http_port = true` silences it and is what 0.6.0 will require for that layout. A cluster
-  outside the chart: [move to `raft_listen` with TLS](../guides/replication.md#moving-a-running-04-cluster) now.
+  `cluster.legacy_raft_on_http_port = true` turns it into an info line (the traffic stays unencrypted) and is what
+  0.6.0 will require for that layout. A cluster outside the chart: [move to `raft_listen` with
+  TLS](../guides/replication.md#moving-a-running-04-cluster) now.
 
 ### Security
 - An empty or short `[web] session_secret_file` let anyone forge a web login, an administrator's included: now

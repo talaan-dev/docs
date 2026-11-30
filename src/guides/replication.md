@@ -195,6 +195,8 @@ secret. Put that port on a private network or behind TLS.
   - If the leader received the write but its answer was lost (it died mid-request), the error says
     the write **may or may not** have been applied: check before you retry. Talaan never retries
     such a write itself, so a write never lands twice.
+  - The `TalaanForwardedWritesFailing` alert fires when a member can't reach the leader for
+    forwarded writes: check `talaan cluster status` and the Raft port between members.
   - `[cluster] forward_writes = false` (chart: `cluster.forwardWrites=false`) turns this off.
     Then, as up to 0.4, a follower answers writes with a **referral** to the leader (LDAP result
     10) or `503` (HTTP/SCIM).
@@ -372,9 +374,13 @@ accept no other, so there is a short write pause while a majority switches over:
    Reads keep working on the members that aren't restarting.
 4. Check: `talaan cluster status` on any member shows every voter and a leader.
 
-No data is at risk: members with different secrets refuse each other's Raft calls before reading
-them, and a member left on the old secret rejoins as soon as it has the new one. Failed-login
-reports between members use the API token, not the cluster secret. (Measured once on a 3-member
+No data is at risk: members with different secrets refuse each other's Raft calls (`401`) before
+acting on them (from 0.5.1 before even reading them), so nothing is written. A member rejoins as
+soon as a majority of members share its secret; one member alone with the new secret waits.
+Failed-login reports from members to the leader use the API token, not the cluster secret, but the
+leader records a lockout as a Raft write, so while no majority shares a secret (the 15 to 20 s
+window) a lockout can't be committed, like any write. Each member's per-address throttling still
+applies. (Measured once on a 3-member
 test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap of 15 s and no
 acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
 cluster rotate`, two secrets for a while) is planned for 0.7.0.
@@ -386,7 +392,7 @@ fit the largest Raft message a member accepts, `[cluster] max_message_mib` (char
 `cluster.maxMessageMib`; 64 MiB, from 0.5.1), and the member holds about three times the snapshot
 in memory while installing it: about 230 MiB at 64 MiB (with about 35 MiB at rest), plus 19 MiB
 per password check running at the time. With the chart's default memory limit (256Mi) and four
-password checks at once, that fits a log of up to about 45 MiB; give members 512Mi once it nears
+password checks at once, that fits a log of up to about 40 MiB; give members 512Mi once it nears
 64 MiB. (A snapshot's size is that of the event log; it is not the same as the data on disk, which
 includes indexes, and we haven't measured it per user yet.)
 
