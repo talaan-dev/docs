@@ -73,8 +73,26 @@ Open **Me**, then **Change password**.
 
 ![Changing your password](images/web-ui-modern/password.png)
 
-To reset **someone else's** password, use the [classic web UI](web-ui.md#9-set-a-password-unlock-an-account)
-for now: the modern UI doesn't have it yet.
+## Reset someone else's password
+
+If the access rules allow you to (administrators, or a helpdesk that may write `userPassword` on
+that person's entry), the person's profile has a **Reset password** button. Without that right,
+you don't see it.
+
+1. Open the person's profile and press **Reset password**. The dialog names the person, so you
+   can check you have the right one.
+2. Let it generate a temporary password, or type one. It is checked against the same rules as any
+   new password.
+3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
+   anywhere you can see it again, so pass it to the person now.
+4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
+   is recorded with who made it.
+
+An option to make the person choose a new password at their next sign-in will appear here once the
+server supports it (planned).
+
+Unlocking a locked account stays an administrator task, done in the
+[classic web UI](web-ui.md#9-set-a-password-unlock-an-account).
 
 ## Groups
 
