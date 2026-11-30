@@ -21,6 +21,14 @@ IMAGE = "https://talaan-dev.github.io/social.png"
 SITE = "Talaan"
 DESC = re.compile(r'<meta name="description" content="[^"]*">')
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import versions  # noqa: E402  the same {{talaan_version}} values the pages get
+
+
+def version_values(path="book.toml"):
+    sect = re.search(r"\[preprocessor\.versions\](.*?)(?:\n\[|\Z)", open(path, encoding="utf-8").read(), re.S)
+    return versions.values(dict(re.findall(r'^(\w+)\s*=\s*"([^"]*)"', sect.group(1), re.M))) if sect else {}
+
 
 def pages(summary="src/SUMMARY.md"):
     out = []
@@ -65,7 +73,7 @@ def description(md, limit=155):
             continue
         if para or not re.match(r"(#|>|\||!\[|<|[-*+] |\d+\. )", s):
             para.append(s)
-    text = plain(" ".join(para))
+    text = plain(versions.substitute(" ".join(para), VALUES)) if VALUES else plain(" ".join(para))
     if len(text) > limit:
         text = text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     return text
@@ -99,7 +107,12 @@ def lastmod(md):
                           capture_output=True, text=True).stdout.strip() or None
 
 
+VALUES = {}
+
+
 def main():
+    global VALUES
+    VALUES = version_values()
     assert html_path("README.md") == "index.html" and url_of("README.md") == BASE
     assert html_path("guides/web-ui.md") == "guides/web-ui.html"
     assert plain("**Talaan** is [an LDAP](x.md) `server`.") == "Talaan is an LDAP server."
