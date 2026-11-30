@@ -37,6 +37,10 @@ volumes:
   talaan: {}
 ```
 
+The image sets `TALAAN_DATA_DIR=/var/lib/talaan`, and environment variables override the config
+file, so a `data_dir` in a mounted `talaan.toml` is ignored: always mount the data volume at
+`/var/lib/talaan`.
+
 
 ## Settings
 
