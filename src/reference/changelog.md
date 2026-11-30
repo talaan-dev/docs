@@ -16,8 +16,9 @@ before 1.0, a minor version may change behaviour.
 - **New, off by default: search limits.** Any logged-in user can read the tree, so we recommend turning them on:
   `[limits] max_search_entries = 5000`, `max_paged_entries = 50000`, `search_time_limit_ms = 10000`, with sync
   accounts (Keycloak, Authentik, SSSD enumerating users) in `[limits] exempt` (chart: `limits.*`). Past a limit, LDAP
-  answers with the first entries and `sizeLimitExceeded` / `timeLimitExceeded`; the HTTP API and SCIM return what was
-  found with `X-Talaan-Search-Limit`. Exempt accounts bypass the limits, not the access rules; keep an exempt group
+  answers with the first entries and `sizeLimitExceeded` / `timeLimitExceeded`; the HTTP API returns what was found
+  with `X-Talaan-Search-Limit`; a SCIM list is refused with `400 tooMany` (provisioning tools page by
+  `totalResults` and would sync a partial directory). Exempt accounts bypass the limits, not the access rules; keep an exempt group
   admin-managed. **0.6.0 turns them on by default.**
 - **"Busy" password checks:** at most `min(CPUs, 4)` run at once; when the short queue is full, a login gets LDAP 51
   or HTTP 429 instead of waiting without end.
