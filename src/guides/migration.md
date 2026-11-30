@@ -16,9 +16,9 @@ OpenLDAP / 389-DS / FreeIPA / AD ──► talaan-migrate ──► Talaan
 
 ## 1. Install it
 
-```sh
-cargo install talaan-migrate
-```
+Download `talaan-migrate` for Linux, Windows or macOS from the
+[releases](https://github.com/talaan-dev/talaan-migrate/releases) (check `SHA256SUMS`), or
+`cargo install talaan-migrate`.
 
 ## 2. Dry run first
 
