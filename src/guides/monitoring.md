@@ -86,7 +86,7 @@ histogram_quantile(0.99, sum by (le) (rate(talaan_ldap_operation_duration_second
 # failed logins per second
 sum(rate(talaan_ldap_operations_total{op="bind",result="InvalidCredentials"}[5m]))
 # share of forwarded writes a follower could not show right away (cluster)
-sum(rate(talaan_forwarded_writes_total{outcome="stale"}[5m])) / sum(rate(talaan_forwarded_writes_total[5m]))
+sum(rate(talaan_forwarded_writes_total{outcome="stale"}[5m])) / sum(rate(talaan_forwarded_writes_total{outcome=~"ok|stale"}[5m]))
 ```
 
 ## Traces and logs
