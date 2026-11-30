@@ -7,7 +7,7 @@
 | **GitHub source** | [github.com/talaan-dev](https://github.com/talaan-dev) | ✅ available |
 | **GitHub Releases** | binaries for Linux (full and LDAP-only), Windows, macOS (Apple silicon and Intel), systemd unit, example config, `SHA256SUMS` | ✅ |
 | **GitHub Releases (migration tool)** | [talaan-migrate](https://github.com/talaan-dev/talaan-migrate/releases) for Linux, Windows and macOS, with `SHA256SUMS` | ✅ |
-| **Cargo (git)** | `talaan-core = { git = "https://github.com/talaan-dev/talaan-core", tag = "v0.4.1" }` | ✅ available |
+| **Cargo (git)** | `talaan-core = { git = "https://github.com/talaan-dev/talaan-core", tag = "v0.4.2" }` | ✅ available |
 | **crates.io** | `cargo add talaan-core`, `cargo install talaan`, `cargo install talaan-migrate` (every `talaan-*` crate) | ✅ available |
 | **Docker Hub** | `docker.io/aice0927/talaan` (same images as GHCR) | ✅ available |
 | **Artifact Hub** | [talaan](https://artifacthub.io/packages/helm/talaan/talaan) Helm chart listing | ✅ listed |
@@ -18,7 +18,7 @@
 
 | Tag | Meaning |
 |---|---|
-| `0.4.3`, `0.4` | the latest release (`0.2.0` and older stay available) |
+| `0.4.4`, `0.4` | the latest release (`0.2.0` and older stay available) |
 | `edge` | the latest build of `main` |
 | `sha-<commit>` | one exact build |
 
@@ -27,7 +27,7 @@
 The images are signed with Sigstore (keyless, from GitHub Actions):
 
 ```sh
-cosign verify ghcr.io/talaan-dev/talaan:0.4.3 \
+cosign verify ghcr.io/talaan-dev/talaan:0.4.4 \
   --certificate-identity-regexp 'https://github.com/talaan-dev/talaan/.github/workflows/ci.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

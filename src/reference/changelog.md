@@ -3,6 +3,17 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.4.4 — 2026-11-30
+
+### Fixed
+- `cn=Subschema` covers RFC 4519, 4524 (COSINE) and 2307 (NIS), plus `nsAccountLock` and `authorizedService`.
+  Schema-checking clients such as Authentik (Python's ldap3) no longer refuse `distinguishedName` (talaan-core 0.4.2,
+  by Carl; root cause by Franco).
+
+## Helm chart 0.5.2 — 2026-11-30
+
+Talaan 0.4.4 by default; no value changes.
+
 ## v0.4.3 — 2026-11-30
 
 ### Fixed

@@ -200,10 +200,9 @@ connection. The test ran with `start_tls = false`.
 
 > **⚠️ Warning**
 >
-> **Talaan 0.4.0 to 0.4.3 do not work with Authentik.** Authentik's client checks every attribute
-> it asks for against Talaan's schema, and those versions don't list `distinguishedName`, so the
-> sync fails with *invalid attribute type distinguishedName*. Authentik has no setting to turn the
-> check off: use Talaan 0.3.x or wait for 0.4.4. Keep *sync users' passwords* off: it asks for
+> **Use Talaan 0.4.4 or later with Authentik** (or 0.3.x). Authentik's client checks every
+> attribute it asks for against Talaan's schema, and 0.4.0 to 0.4.3 don't list
+> `distinguishedName`, so the sync fails with *invalid attribute type distinguishedName*. Keep *sync users' passwords* off: it asks for
 > Active Directory attributes (`pwdProperties`, `sAMAccountName`) that no non-AD schema defines.
 
 ## Nextcloud
