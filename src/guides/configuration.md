@@ -191,7 +191,7 @@ Rules checked at start:
 | Setting | Meaning |
 |---|---|
 | `max_search_entries` | entries one search returns to anyone but the admin and `exempt`; 0 = unlimited, the default in 0.5.x (0.6.0 turns it on). Recommended: 5000. Past it, LDAP answers with the first ones and `sizeLimitExceeded`; the HTTP API returns the entries found with the header `X-Talaan-Search-Limit: size`; a SCIM list is refused with `400` `tooMany` (RFC 7644), so a provisioning tool never syncs a partial directory |
-| `max_paged_entries` | the same for a paged search (and SCIM lists), in all. A SCIM list over it gets `400` (`scimType: tooMany`); narrow the filter. Recommended: 50000 |
+| `max_paged_entries` | the same for a paged search (and SCIM lists), in all. A SCIM list over it gets `400` (`scimType: tooMany`); narrow the filter, or put the client's account in `exempt`. Recommended: 50000 |
 | `search_time_limit_ms` | how long one search may run. Recommended: 10000. Past it, LDAP answers with what was found and `timeLimitExceeded` (HTTP: `X-Talaan-Search-Limit: time`) |
 | `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start |
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
