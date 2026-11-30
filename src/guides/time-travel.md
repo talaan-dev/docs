@@ -58,7 +58,10 @@ curl -s -u admin:"$PW" 'localhost:8080/api/v1/history?dn=uid=juan,ou=people,dc=e
 ```
 
 Each event carries the full entry *after* the change, without the password hash. Users may
-read their own history; the admin may read anyone's.
+read their own history; the admin may read anyone's. From 0.6.0, a user's own history leaves
+out the attributes the access rules hide from them, as search does. It still lists every
+change to their entry, with when and by whom, even a change that touched only hidden attributes
+([where we are](../about/where-we-are.md)).
 
 ## 3. The change feed
 
