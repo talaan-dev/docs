@@ -96,6 +96,21 @@ Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SC
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
 [Configuration: limits](../guides/configuration.md).
 
+### Only the admin unlocks or disables accounts · *planned*
+
+Up to 0.5.x, a user whose access rules let them write every attribute (a "directory manager", or
+a helpdesk with broad write rules) could unlock or disable an account by changing its lock
+attributes directly. From 0.6.0 only the configured admin, and the server itself after failed
+logins, may set or clear `talaanLockedUntil` and `pwdAccountLockedTime`, whatever the rules say:
+
+- a plain LDAP modify, add or rename of those attributes by anyone else is refused;
+- a SCIM change of `active` by anyone but the admin gets `403`. Provisioning tools that disable
+  leavers through SCIM must authenticate as the admin. *(Whether the API token counts as the
+  admin here: to be confirmed.)*
+
+**Before upgrading,** check whether a helpdesk or a provisioning tool unlocks or disables accounts
+today. Give that job to the admin, or wait for the planned delegated unlock right (0.7.0).
+
 ### Password resets follow the access rules · *planned*
 
 Whoever an access rule lets **write `userPassword`** on someone else's entry may reset that
