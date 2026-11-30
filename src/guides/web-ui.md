@@ -31,6 +31,7 @@ Then open `https://talaan.example.org/ui` and log in with any DN or uid and its 
 
 With Helm:
 
+<!-- e2e: id=web-ui-helm needs=skip:wrong-chart-reference -->
 ```sh
 kubectl patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
 helm upgrade talaan talaan/talaan --reuse-values \
@@ -162,6 +163,7 @@ made on a follower says which member is the leader, so you can repeat it there.
 
 ## Try it without a server
 
+<!-- e2e: id=web-ui-demo needs=skip:build-box -->
 ```sh
 git clone https://github.com/talaan-dev/talaan-web && cd talaan-web
 cargo run --example demo

@@ -30,6 +30,7 @@ trusted_proxies = ["10.42.0.0/16"] # your gateway's addresses (see below)
 
 Or `talaan config enable gateway`. With Helm:
 
+<!-- e2e: id=gateway-helm needs=skip:no-namespace-or-chart-version -->
 ```sh
 helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
   --set modules.gateway=true --set 'gateway.trustedProxies={10.42.0.0/16}'

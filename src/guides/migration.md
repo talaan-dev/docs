@@ -24,6 +24,7 @@ Download `talaan-migrate` for Linux, Windows or macOS from the
 
 A dry run reads, maps and checks, writes nothing, and exits non-zero when something would fail:
 
+<!-- e2e: id=migrate-dry-run needs=skip:example-hosts -->
 ```sh
 talaan-migrate --from ldaps://ldap.corp.com --base dc=corp,dc=com \
   --bind-dn cn=admin,dc=corp,dc=com --password-file old-admin.pw \
@@ -48,6 +49,7 @@ Fix the source (or the mapping) until it says `Result: ready.`
 
 ## 3. Write into Talaan
 
+<!-- e2e: id=migrate-run needs=skip:example-hosts -->
 ```sh
 talaan-migrate --from ldaps://ldap.corp.com --base dc=corp,dc=com \
   --bind-dn cn=admin,dc=corp,dc=com --password-file old-admin.pw \
@@ -73,6 +75,7 @@ Or write LDIF to look at first: `--to talaan.ldif`. The file is created readable
 
 Active Directory and FreeIPA almost always use an internal CA. Give its certificate:
 
+<!-- e2e: id=migrate-tls needs=skip:example-hosts -->
 ```sh
 talaan-migrate --from ldaps://dc1.corp.com --ca-file corp-ca.pem ...
 talaan-migrate ... --to ldaps://talaan:636 --to-ca-file talaan-ca.pem
@@ -131,6 +134,7 @@ marker (`{UNSUPPORTED}MD5`), never as the old value.
 
 ## Leaving Talaan
 
+<!-- e2e: id=migrate-export needs=skip:example-hosts -->
 ```sh
 talaan-migrate --from ldap://talaan:389 --base dc=example,dc=org \
   --bind-dn cn=admin,dc=example,dc=org --password-file talaan-admin.pw --to export.ldif

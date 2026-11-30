@@ -3,6 +3,7 @@
 Talaan reads a TOML file, then lets `TALAAN_*` environment variables override it.
 The file is found at `--config`, `TALAAN_CONFIG`, or `./talaan.toml`.
 
+<!-- e2e: id=config-init needs=none fresh -->
 ```sh
 talaan config init        # write an example talaan.toml
 talaan config show        # print the effective settings, without secrets

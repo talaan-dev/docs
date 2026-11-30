@@ -24,6 +24,7 @@ checked with `promtool` against a real Prometheus.
 
 **Kubernetes (kube-prometheus-stack)**
 
+<!-- e2e: id=monitoring-helm needs=skip:needs-prometheus-operator -->
 ```sh
 helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
   --set serviceMonitor.enabled=true --set serviceMonitor.labels.release=kps \
