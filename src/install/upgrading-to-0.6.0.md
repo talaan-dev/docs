@@ -35,15 +35,28 @@ chart 0.6.1 already refuses this layout unless `cluster.legacyRaftOnHttpPort=tru
 
 ### `data_dir` in your config file now wins over the image default · *planned*
 
-The container image sets `TALAAN_DATA_DIR=/var/lib/talaan`, and up to 0.5.x environment variables
+Up to 0.5.x the container image sets `TALAAN_DATA_DIR=/var/lib/talaan`, and environment variables
 override the config file, so a `data_dir` in a mounted `talaan.toml` was ignored
-([container guide](container.md)). From 0.6.0, a `data_dir` you set in the file wins over the
-image's default; a `TALAAN_DATA_DIR` that **you** set still wins over the file.
+([container guide](container.md)). From 0.6.0 the image no longer sets `TALAAN_DATA_DIR`; its
+`/var/lib/talaan` becomes a fallback. The order, first match wins:
 
-**Check before upgrading:** if your mounted `talaan.toml` has a `data_dir` that is **not**
-`/var/lib/talaan`, 0.6.0 will use that directory, which is probably empty. Either remove the line or
-set it to `/var/lib/talaan`. A server that starts on an empty directory looks like a new, empty
-directory. Your data is not lost, but clients will see no entries until you fix the path.
+1. `TALAAN_DATA_DIR`, if **you** set it (unchanged);
+2. `data_dir` in the config file;
+3. the image's default, `/var/lib/talaan`;
+4. `./data` (outside the image).
+
+`talaan config show` prints the `data_dir` in use and where it came from.
+
+**Who must act:** you run the image with a `talaan.toml` you mounted yourself (Docker, Podman, or
+your own ConfigMap), its `data_dir` is **not** `/var/lib/talaan`, and your volume is mounted at
+`/var/lib/talaan`. Today the image forces `/var/lib/talaan`, so your data is found. After 0.6.0 the
+file wins, so Talaan starts on an empty directory and your entries seem gone. They aren't deleted,
+just not read. **Before upgrading,** make `data_dir` match where the volume is mounted, or remove the
+line from the file.
+
+The Helm chart is not affected: it writes `data_dir = "/var/lib/talaan"` and mounts the volume
+there. The systemd unit we ship sets `TALAAN_DATA_DIR=/var/lib/talaan` itself, so it still wins
+over the file there, as before. *(Whether 0.6.0's unit keeps that line: to be confirmed.)*
 
 ## Changes in behaviour
 
@@ -67,16 +80,27 @@ refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `
 
 ### Password resets follow the access rules · *planned*
 
-Resetting someone else's password is allowed by the access rules (a reset right in core), not only
-for administrators, so a helpdesk group can be given exactly that right. Resets are audited, and
-they end the person's web sessions. Check your `[[acl]]` rules after upgrading: who may reset
-whose password. *(Exact rule names: to be confirmed when the core change merges.)*
+Whoever an access rule lets **write `userPassword`** on someone else's entry may reset that
+person's password, in the web UIs too (the admin always may). There is no separate "reset" right.
+A helpdesk is one rule:
+
+```toml
+[[acl]]
+who = "group:cn=helpdesk,ou=groups,dc=example,dc=org"
+allow = ["write"]
+attributes = ["userPassword"]
+```
+
+Resets are audited, and they end the person's web sessions. **After upgrading,** check which of your
+`[[acl]]` rules allow `write` on `userPassword` (or `write` with no `attributes`, which includes it),
+because each such rule is now also a reset right in the modern web UI.
 
 ### "Choose a new password at the next sign-in" · *planned*
 
-Whoever resets a password can require the person to choose a new one at their next sign-in.
-*(Which clients enforce it, and how LDAP binds behave until then: to be confirmed when the change
-merges.)*
+Whoever resets a password will be able to require the person to choose a new one at their next
+sign-in. *Planned; details to follow.* The design isn't settled yet, including how LDAP
+clients behave until the password is changed. This section will say exactly which operations still
+work, and what your applications need to handle.
 
 ### Password-quality policy · *planned*
 
