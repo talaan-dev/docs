@@ -53,21 +53,22 @@ ldapwhoami -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W
 
 ## Let users change their own password
 
-With `ldappasswd` (the Password Modify extended operation):
+With `ldappasswd` (the Password Modify extended operation). `-A` asks for the current password,
+which Talaan checks like a login; `-S` asks for the new one:
 
 ```sh
-ldappasswd -H ldap://localhost:3389 -ZZ -D uid=juan,ou=people,dc=example,dc=org -W -A -S
+ldappasswd -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W -A -S
 ```
 
-Or by replacing `userPassword` directly:
+On a server with a certificate ([security](security.md#encryption)), add `-ZZ` (StartTLS) or use
+`ldaps://localhost:3636`, so the passwords don't cross the network in clear.
+
+From 0.5.1 a user can't change their own password with a plain modify (`ldapmodify` with
+`replace: userPassword`, or SCIM): Talaan refuses it, because it can't check the current password
+that way. An administrator resets someone else's password without theirs:
 
 ```sh
-ldapmodify -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W <<'EOF'
-dn: uid=juan,ou=people,dc=example,dc=org
-changetype: modify
-replace: userPassword
-userPassword: a-new-long-password
-EOF
+ldappasswd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -S uid=juan,ou=people,dc=example,dc=org
 ```
 
 ## The same, over SCIM
