@@ -371,13 +371,36 @@ talaan cluster add 3 --raft-url https://t3.example.org:7946 --ldap-url ldap://t3
 On Kubernetes (image 0.5.0 or later), the file has to be on member 1's volume before its first
 start:
 
-1. Create that volume yourself, with the name the StatefulSet will use: `data-<fullname>-0`
-   (`data-talaan-0` for a release named `talaan`).
-2. Put the file on it with a short-lived pod that mounts it, for example `busybox` with the
-   claim mounted at `/var/lib/talaan`. Copy the file in with
-   `kubectl -n <namespace> cp ./talaan.redb <pod>:/var/lib/talaan/seed/talaan.redb`, then delete
-   the pod.
-3. Install the chart with `cluster.enabled=true`, `replicaCount=3` and
+1. Stop the old server first (`kubectl scale statefulset/<old> --replicas=0`), so the copy is
+   consistent.
+2. Create the new volume yourself, with the name the StatefulSet will use: `data-<fullname>-0`
+   (`data-talaan2-0` for a release named `talaan2`).
+3. Copy the file onto it with a short-lived pod. Run it as **user and group 65532**, the user Talaan
+   runs as. Talaan opens the file read-write, so a copy owned by root fails with "permission
+   denied". With the old server's volume in the same namespace, mount it read-only:
+
+   ```yaml
+   apiVersion: v1
+   kind: Pod
+   metadata: { name: seed-copy }
+   spec:
+     restartPolicy: Never
+     securityContext: { runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532 }
+     containers:
+       - name: c
+         image: alpine:3.20
+         command: ["sh", "-c", "mkdir -p /new/seed && cp /old/talaan.redb /new/seed/talaan.redb && ls -l /new/seed"]
+         volumeMounts: [{ name: old, mountPath: /old, readOnly: true }, { name: new, mountPath: /new }]
+     volumes:
+       - { name: old, persistentVolumeClaim: { claimName: data-talaan-0 } }
+       - { name: new, persistentVolumeClaim: { claimName: data-talaan2-0 } }
+   ```
+
+   When the file is on your workstation instead, run the same pod with only the `new` volume and
+   `command: ["sh", "-c", "mkdir -p /new/seed && sleep 3600"]`. Then copy the file in with
+   `kubectl -n <namespace> cp ./talaan.redb seed-copy:/new/seed/talaan.redb`, which writes it as
+   the pod's user. Delete the pod once `ls -l` shows the file owned by 65532.
+4. Install the chart with `cluster.enabled=true`, `replicaCount=3` and
    `cluster.seedFrom=/var/lib/talaan/seed/talaan.redb`, then add members 2 and 3 as the install
    notes say.
 
