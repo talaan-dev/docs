@@ -105,8 +105,9 @@ logins, may set or clear `talaanLockedUntil` and `pwdAccountLockedTime`, whateve
 
 - a plain LDAP modify, add or rename of those attributes by anyone else is refused;
 - a SCIM change of `active` by anyone but the admin gets `403`. Provisioning tools that disable
-  leavers through SCIM must authenticate as the admin. *(Whether the API token counts as the
-  admin here: to be confirmed.)*
+  leavers through SCIM must use the API token (`Authorization: Bearer …`), which acts as the
+  admin; such changes are recorded with the actor `cn=api`. A directory login over Basic gets
+  `403`.
 
 **Before upgrading,** check whether a helpdesk or a provisioning tool unlocks or disables accounts
 today. Give that job to the admin, or wait for the planned delegated unlock right (0.7.0).
