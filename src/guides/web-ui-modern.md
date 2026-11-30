@@ -10,7 +10,9 @@ What you see depends on what the access rules let you do.
 
 ## Sign in
 
-Open `/ui` on your Talaan server and sign in with your user name (or your full DN) and password.
+Open `/ui` on your Talaan server and sign in with your username (or your full DN) and password.
+What you see depends on your access: ordinary users have **Org** and **Me** in the menu, and
+administrators also have People, Groups, History and Cluster.
 
 ![The sign-in page](images/web-ui-modern/login.png)
 
@@ -32,8 +34,11 @@ says how long. If it keeps happening, ask an administrator.
 are at the top.
 
 - Drag to move around, scroll to zoom, or use the buttons to zoom and fit.
-- Select a manager and press Enter (or click the count badge) to show or hide their reports.
-- The keyboard works everywhere: arrow keys move between people, Enter opens a profile.
+- Select a manager and press Space (or click the count badge) to show or hide their reports. ↓ on
+  a collapsed manager also opens them.
+- The keyboard works everywhere: ↑ goes to the manager, ↓ to the first report, ← and → to the
+  previous or next colleague, and Home to the top. + and − zoom, 0 fits the org. Enter opens a
+  profile.
 
 ![The org view](images/web-ui-modern/org.png)
 
@@ -42,14 +47,16 @@ are at the top.
 The **time scrubber** at the bottom of the org view shows the organisation as it was on any
 date.
 
-- Drag the handle, or use ← and →, Page Up and Page Down. **Home** goes back to now.
-- The ticks on the track are real changes. The *previous* and *next change* buttons step through
-  them one at a time.
-- People who joined later disappear, and people who have since left come back, greyed out.
+- Drag the handle, or focus it and use ← and → to step one change at a time. **Home** jumps to
+  the earliest change, **End** back to now.
+- The ticks on the track are real changes. The arrow buttons on either side also step through
+  them one at a time, and the line under the track says which change you are on.
+- People who joined later disappear. People who have since left come back with a dashed outline
+  and *Has since left* instead of their title.
 
-While you look at the past, the edge of the page turns blue and says *Viewing the past. Changes
-are off.* You can't change anything until you press **Back to now**. The address in your browser
-keeps the point in time (`?asOf=`), so you can send a colleague a link to the org as it was.
+While you look at the past, the frame around the org turns blue and a banner says *You're viewing
+the past. Changes are off until you go back to now.* Press **Back to now** to return. The address
+in your browser keeps the point in time, so you can send a colleague a link to the org as it was.
 
 ![The org view as it was in the past](images/web-ui-modern/org-past.png)
 
@@ -61,12 +68,13 @@ Open **Me**, then **Change password**.
    the account lockout.
 2. Type the new password twice. The checklist shows the rules as you type, but the server has the
    last word: if it refuses the password, the message under the field says why.
-3. Save. Your other sessions, in other browsers, end. You stay signed in here.
+3. Press **Change password**. *Password changed* appears. You stay signed in here; other
+   browsers and devices are signed out.
 
 ![Changing your password](images/web-ui-modern/password.png)
 
-Administrators reset someone else's password from that person's profile, without knowing the old
-one. The change is recorded with who made it.
+To reset **someone else's** password, use the [classic web UI](web-ui.md#9-set-a-password-unlock-an-account)
+for now: the modern UI doesn't have it yet.
 
 ## Groups
 
@@ -78,18 +86,27 @@ one to see its members. All three kinds of LDAP group are shown: `groupOfNames`,
 
 ## For administrators
 
-- **History** lists the latest changes in the directory: who made them, when, and to which entry.
-- **Cluster** (only in a cluster) shows the leader, the term, the changes this server has applied,
-  and each member's role and addresses. It refreshes every 10 seconds. A single server says it
-  isn't in a cluster.
+- **History** lists every change, newest first. Each one shows its number, a plain sentence
+  (*Carla Ramos now reports to Paolo Garcia*), when it happened and who made it, and a *Show org as
+  of this* link that opens the org view at that point.
+- **Cluster** (only in a cluster) shows the leader, the term, the changes applied on the server that
+  answered, and each member's role (leader, voter or learner) and addresses. It refreshes every 10
+  seconds. It is one member's view: it doesn't report each member's health yet. A single server
+  says it isn't in a cluster.
 
 ![The History page](images/web-ui-modern/history.png)
 
 ![The Cluster page](images/web-ui-modern/cluster.png)
 
+## Sign out
+
+Use the sign-out button in the top bar, or *Sign out* in the command palette (Ctrl K). It ends
+your session in this browser only. To sign out everywhere else, change your password.
+
 ## Comfort
 
-- **Light and dark** follow your system's setting.
+- **Light and dark** follow your system's setting. The theme button in the top bar switches
+  between system, light and dark.
 - With **reduced motion** turned on in your system, sheets, dialogs and the org's lines change
   without animation.
 - Every page says when it is loading. If a load fails, it explains why and offers *Try again*.
