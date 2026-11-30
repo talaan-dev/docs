@@ -6,8 +6,8 @@
 > (decided, not built yet) or **done** (merged; the item links the change). Names and defaults may
 > still change until 0.6.0 is tagged. This page will be the upgrade checklist at release time.
 
-Upgrade from **0.5.1**. If you are on an older version, upgrade to 0.5.1 first and fix its
-warnings: 0.6.0 turns most of them into refusals.
+Upgrade from **0.5.2**. If you are on an older version, upgrade to 0.5.2 first, fix its
+warnings (0.6.0 turns most of them into refusals) and follow its security steps.
 
 ## Check these first: they can stop a server from starting
 
@@ -98,37 +98,14 @@ Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SC
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
 [Configuration: limits](../guides/configuration.md).
 
-### After upgrading: remove any optioned `userPassword` · *planned*
+### Coming from before 0.5.2: password hashes · *done in 0.5.2*
 
-Up to 0.5.x, a user with a write-everything access rule could store a password under an attribute
-option, such as `userPassword;x`. Such a value was neither hashed nor hidden: every reader saw it,
-and so did the change feed and webhooks. 0.6.0 refuses options on `userPassword` (and on the lock
-and server-kept attributes), and stops serving any such value already stored. It stays only in the
-admin's backups and in each entry's stored history.
-
-**If non-admins had write-everything rules, or a tool ever wrote `userPassword` with an option,**
-clean up after upgrading:
-
-1. Take a backup and look for them:
-
-   ```sh
-   talaan backup -o backup.jsonl
-   grep -i 'userpassword;' backup.jsonl
-   ```
-
-2. As the configured admin, delete each value found (only the admin may), for example:
-
-   ```sh
-   ldapmodify -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W <<'EOF'
-   dn: uid=juan,ou=people,dc=example,dc=org
-   changetype: modify
-   delete: userPassword;x
-   EOF
-   ```
-
-3. Change those users' passwords: the values were readable.
-4. The old values stay stored in history and in older backups until you compact
-   (`talaan compact`, [backup and restore](../guides/backup-restore.md)) and replace old backups.
+0.5.2 fixed a search filter that let any logged-in user read password hashes
+([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2)),
+and the storing of `userPassword` under an option (`userPassword;x`). If you upgrade straight
+from an older version, follow 0.5.2's steps too: change passwords (hashes imported from other
+directories, admins and service accounts first), and remove any optioned `userPassword` as the
+admin. The [changelog](../reference/changelog.md) has the commands.
 
 ### Only the admin unlocks or disables accounts · *planned*
 
