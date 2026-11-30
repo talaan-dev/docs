@@ -11,7 +11,7 @@ src = "src"
 command = "python3 -I ci/versions.py"
 talaan = "0.5.1"
 chart = "0.6.1"
-core = "0.4.4"
+core = "0.4.5"
 
 [output.html]
 git-repository-url = "https://github.com/talaan-dev/talaan"
