@@ -39,11 +39,11 @@ cargo build --release --no-default-features --features ldaps,metrics
 docker build --build-arg FEATURES="ldaps,metrics" .
 ```
 
-| Build | Binary size |
+| Build | Binary size (0.5.0, linux x86_64) |
 |---|---|
-| everything | 10.0 MB |
-| LDAP + LDAPS | 7.1 MB |
-| LDAP only (no TLS) | 3.6 MB |
+| everything (`talaan-linux-x86_64`) | 14.1 MiB |
+| LDAP + LDAPS (`talaan-minimal-linux-x86_64`) | 7.7 MiB |
+| LDAP only (no TLS) | not built for releases (3.6 MB on v0.2) |
 
 If a module is switched on in the config but was not built in, Talaan warns at startup and
 `config show` says *not compiled into this build*.

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## 2026-11-30
 
+### Changed
+- "What makes Talaan different" is now **"Why Talaan: compared with other LDAP servers"**: a 30-second summary,
+  a side-by-side table with OpenLDAP, 389 DS / FreeIPA, Active Directory, lldap, Kanidm, glauth and ApacheDS
+  (each claim linked to that project's own docs), the gaps Talaan fills, where it is easier, where it is not the
+  right choice yet, and the environments we build and test. Talaan's numbers are measured on 0.5.0.
+- Sizes, memory and speed on the intro, modules and time-travel pages are now the 0.5.0 measurements
+  (they were v0.2's). Removed two outdated "until v0.2" / "until Raft" limits.
+- Earlier documentation changes for Talaan 0.3 to 0.5 are listed per release on the site's
+  [changelog page](src/reference/changelog.md).
+
 ### Fixed
 - The `ldapsearch` time-travel example (time-travel guide, Kodigo) did not work: OpenLDAP's `ldapsearch -e OID=value`
   base64-decodes the value, so `=:2026-…` failed with "Unable to parse value of general control". It now encodes

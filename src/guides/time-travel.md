@@ -73,6 +73,6 @@ the feed never misses anything.
 
 ## How fast is it?
 
-A time-travel search rebuilds the directory up to the requested point by replaying the log.
-For small directories this is as fast as a normal search; it slows down as the log grows.
-Snapshots in v0.2 will keep it fast. See [Speed tests](../performance/benchmarks.md).
+A time-travel search uses the historical index (since v0.2), so it does not slow down as the
+directory grows: on 0.5.0, about 9,800 searches/s with 1,000 or 10,000 users. See
+[Speed tests](../performance/benchmarks.md).
