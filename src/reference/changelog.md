@@ -78,8 +78,9 @@ Talaan 0.5.1 by default. Upgrade notes:
   fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
   `https.tlsSecret` alone leaves it off.
 - **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check. In a cluster,
-  a member installing a snapshot holds about three times it: 256Mi fits an event log of up to about 50 MiB; give
-  members 512Mi once it nears 64 MiB (`cluster.maxMessageMib`, [snapshots and memory](../guides/replication.md#snapshots-and-memory)).
+  a member installing a snapshot holds about three times it: with 4 checks at once, 256Mi fits an event log of up to
+  about 40 MiB; give members 512Mi once it nears 64 MiB (`cluster.maxMessageMib`, [snapshots and
+  memory](../guides/replication.md#snapshots-and-memory)).
 - **`limits.*`** (`maxSearchEntries`, `maxPagedEntries`, `searchTimeLimitMs`: 0 = off, like the server;
   `exempt`, `maxConcurrentHashes`, `hashWaitMs`) and **`cluster.maxMessageMib`**: passed to the server for image
   >= 0.5.1.
