@@ -26,7 +26,7 @@ checked with `promtool` against a real Prometheus.
 
 <!-- e2e: id=monitoring-helm needs=skip:needs-prometheus-operator -->
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set serviceMonitor.enabled=true --set serviceMonitor.labels.release=kps \
   --set prometheusRule.enabled=true --set prometheusRule.labels.release=kps \
   --set grafanaDashboard.enabled=true

@@ -32,7 +32,7 @@ Or `talaan config enable gateway`. With Helm:
 
 <!-- e2e: id=gateway-helm needs=skip:no-namespace-or-chart-version -->
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.gateway=true --set 'gateway.trustedProxies={10.42.0.0/16}'
 ```
 
