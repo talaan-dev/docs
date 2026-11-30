@@ -74,6 +74,7 @@ The thresholds are starting points; tune them to your traffic.
 | `talaan_log_head_sequence` | gauge | | sequence number of the newest change |
 | `talaan_directory_events_total` | counter | `op` (added, modified, deleted) | committed changes, from every protocol |
 | `talaan_webhook_deliveries_total` | counter | `outcome` (delivered, failed, dropped) | webhook results |
+| `talaan_forwarded_writes_total` | counter | `outcome` (ok, stale, refused, unavailable) | writes a cluster follower sent to the leader (0.5). `stale`: done, but this member had not caught up within 2 s, so a read here right after may not show it yet |
 
 Useful queries:
 
@@ -84,6 +85,8 @@ sum by (op) (rate(talaan_ldap_operations_total[5m]))
 histogram_quantile(0.99, sum by (le) (rate(talaan_ldap_operation_duration_seconds_bucket{op="search"}[5m])))
 # failed logins per second
 sum(rate(talaan_ldap_operations_total{op="bind",result="InvalidCredentials"}[5m]))
+# share of forwarded writes a follower could not show right away (cluster)
+sum(rate(talaan_forwarded_writes_total{outcome="stale"}[5m])) / sum(rate(talaan_forwarded_writes_total[5m]))
 ```
 
 ## Traces and logs
