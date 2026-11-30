@@ -41,7 +41,7 @@ web = false                                  # 0.4.0: web UI at /ui
 mcp = false                                  # 0.4.0: MCP server at /mcp
 
 # [web]
-# session_secret_file = "/etc/talaan/web-session.key"   # the same on every server
+# session_secret_file = "/etc/talaan/web-session.key"   # the same on every server; 32+ characters (0.5.1: under 16 refused)
 # secure_cookie = true                       # default: on when this server serves HTTPS
 
 # [mcp]
@@ -87,7 +87,7 @@ role = "primary"                             # primary | replica | auto
 
 # [cluster]                                  # 0.3.0: a Raft cluster with automatic failover
 # id = 1                                     # never reused; default: the pod ordinal + 1
-# secret_file = "/etc/talaan/cluster-secret" # the same on every member, 32+ characters
+# secret_file = "/etc/talaan/cluster-secret" # the same on every member, 32+ characters; worth the admin password
 # snapshot_every = 10000
 # join = false                               # true: a member added later (`talaan cluster add`)
 # raft_listen = "0.0.0.0:7946"               # 0.5.0: Raft on its own port, over TLS
@@ -96,6 +96,7 @@ role = "primary"                             # primary | replica | auto
 # raft_ca_file = "/etc/talaan/raft-ca.crt"   # 0.5.0: the CA members verify each other against
 # raft_on_http_port = false                  # 0.5.0: only while moving a cluster to raft_listen
 # insecure_raft = false                      # 0.5.0: raft_listen without TLS, local tests only
+# legacy_raft_on_http_port = false           # 0.5.1: keep Raft on the plain HTTP port (0.4 layout); 0.6.0 requires it for that layout
 # forward_writes = true                      # 0.5.0: a follower sends writes to the leader (false: referral/503)
 # ordinal_ids_file = "/etc/talaan/cluster-ids/cluster-ids.toml"   # 0.4.2: replacements
 # [cluster.ordinal_ids]                      # 0.4.0: pod ordinal -> new id for a replacement
@@ -151,7 +152,9 @@ See [Security](security.md), [Access control](access-control.md),
 
 With `raft_listen`, members talk Raft on their own port, over TLS, so the HTTP port can serve
 HTTPS. Without it, Raft runs in plain HTTP on the HTTP port as in 0.4. That layout still works and
-warns at start, but it is deprecated: it is refused from 0.6.0 unless `insecure_raft = true`.
+warns at start, but it is deprecated: it is refused from 0.6.0 unless
+`legacy_raft_on_http_port = true`. Clusters outside the chart get no other protection: move to
+`raft_listen` with TLS now ([how](replication.md#moving-a-running-04-cluster)).
 
 | Setting | Meaning |
 |---|---|
@@ -160,6 +163,7 @@ warns at start, but it is deprecated: it is refused from 0.6.0 unless `insecure_
 | `raft_ca_file` | CA (PEM, may hold several) that members' certificates must chain to. Unset: the public web roots |
 | `raft_on_http_port` | serve Raft on the HTTP port too, only while [moving a running cluster](replication.md) |
 | `insecure_raft` | `raft_listen` without TLS, for local tests: Raft carries directory data, password hashes and the cluster secret, so it warns at start |
+| `legacy_raft_on_http_port` | 0.5.1: acknowledges a cluster still on the 0.4 layout (no `raft_listen`, plain HTTP) and silences its start-up warning. 0.6.0 refuses that layout without it. Not combinable with `raft_listen` (use `raft_on_http_port` while moving) |
 | `forward_writes` | default `true`: a write that reaches a follower is sent to the leader over the Raft port and answered from there; the follower waits up to 2 s until it has the write, so a read back from it shows it (if not, the write still succeeded and `talaan_forwarded_writes_total{outcome="stale"}` counts it). `false`: a referral (LDAP) or `503` (HTTP), as in 0.4 |
 
 Rules checked at start:
@@ -179,6 +183,15 @@ Prefer files over variables: `admin_password_file` / `TALAAN_ADMIN_PASSWORD_FILE
 `LoadCredential` all hand secrets over as files. Talaan refuses to start with an admin
 password under 12 characters or an API token under 32.
 
+- **`[web] session_secret_file`** signs web logins. It is read as bytes and trimmed. From 0.5.1,
+  a key under 16 characters (empty included) refuses to start, and 16 to 31 characters log a
+  warning; 0.6.0 refuses keys under 32. Use `openssl rand -base64 48`. Unset: a random key per
+  start (single server only: logins end at restart).
+- **`[cluster] secret_file`** is worth the admin password: whoever holds it can commit any change
+  through Raft. Keep it in a secret store, give it only to members, and
+  [rotate it](replication.md#rotating-the-cluster-secret) if it may have leaked. Per-member
+  certificates replacing it are planned for 0.7.0.
+
 ## Webhooks
 
 Each change is POSTed as a [CloudEvents 1.0](https://cloudevents.io) JSON event:
@@ -195,3 +208,7 @@ Each change is POSTed as a [CloudEvents 1.0](https://cloudevents.io) JSON event:
 With a `secret`, each request carries `X-Talaan-Signature: sha256=<hex>`, the HMAC-SHA256 of
 the body. Check it before trusting the event. Each delivery gets up to 4 attempts, with backoff;
 to never miss a change, also read the [change feed](time-travel.md).
+
+The signature covers the body only, with no timestamp, so a captured delivery can be sent again.
+Receivers should ignore an event `id` they have already processed (it is stable for a change).
+A signed timestamp is planned for 0.7.0.

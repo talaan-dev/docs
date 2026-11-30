@@ -5,24 +5,51 @@ before 1.0, a minor version may change behaviour.
 
 ## v0.5.1 — DATE
 
+### Upgrade notes
+- **Web session key under 16 characters:** 0.5.1 refuses to start with a `[web] session_secret_file` (chart:
+  `web.sessionSecretKey`) under 16 characters, and warns under 32; 0.6.0 refuses under 32. Replace it before
+  upgrading, e.g. with `openssl rand -base64 48`. The key is now trimmed: if the file ends with a newline (as `echo`
+  writes it), existing web logins end once after the upgrade.
+- **Raft in plain HTTP (the 0.4 layout)** still starts, with a warning that also names forwarded passwords.
+  `cluster.legacy_raft_on_http_port = true` silences it and is what 0.6.0 will require for that layout. A cluster
+  outside the chart: [move to `raft_listen` with TLS](../guides/replication.md#moving-a-running-04-cluster) now.
+
 ### Security
-- Web UI: changing **your own** password needs the current one. A wrong one counts as a failed login
-  (lockout and throttling), and your other web sessions end after the change. Before, anyone holding a
-  logged-in session could change the password and lock the owner out. An administrator's reset of someone
-  else's password is unchanged, and is now recorded with who made it (by Carl; found by Franco).
+- An empty or short `[web] session_secret_file` let anyone forge a web login, an administrator's included: now
+  refused under 16 characters (found by Patrick).
+- Web UI: changing **your own** password needs the current one. A wrong one counts as a failed login (lockout and
+  throttling), and your other web sessions end after the change. Before, anyone holding a logged-in session could
+  change the password and lock the owner out. An administrator's reset of someone else's password is unchanged,
+  and is now recorded with who made it (by Carl; found by Franco and Louie).
+- `[cluster] secret` is worth the admin password; the docs now say so, with how to
+  [rotate it](../guides/replication.md#rotating-the-cluster-secret).
 
 ### Fixed
 - The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
 - `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0.
 - README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
 
+### Added
+- `cluster.legacy_raft_on_http_port`: acknowledges a cluster on the 0.4 layout (see the upgrade notes).
+
 ## Helm chart 0.6.1 — DATE
 
-Talaan 0.5.1 by default. **A cluster needs `cluster.raftPort`**: `cluster.enabled=true` without it rendered
-Raft, which carries password hashes and the cluster secret, in plain HTTP on 8080. The render now fails and
-says what to set (`cluster.raftPort` and `cluster.raftTlsSecret`, or `cluster.insecureRaft=true` for local
-tests). To upgrade a release that still runs that layout without moving yet:
-`cluster.legacyRaftOnHttpPort=true` ([moving](../guides/replication.md#moving-a-running-04-cluster)).
+Talaan 0.5.1 by default. Upgrade notes:
+
+- **A cluster needs `cluster.raftPort`**: without it the render fails (Raft, with password hashes, forwarded
+  passwords and the cluster secret, would go in plain HTTP on 8080). Set `cluster.raftPort` and
+  `cluster.raftTlsSecret`, or `cluster.insecureRaft=true` for local tests. A release still on that layout:
+  `cluster.legacyRaftOnHttpPort=true` for the upgrade, then [move](../guides/replication.md#moving-a-running-04-cluster).
+- **`modules.web` with `replicaCount` > 1 needs `web.sessionSecretKey`**, or the render fails (each pod would sign
+  logins with its own key).
+- **NetworkPolicy is on for clusters**: a cluster release that relied on the old default gets one after the
+  upgrade. It closes the Raft port to anything outside the release; HTTP and LDAP stay open until
+  `networkPolicy.httpFrom` / `ldapFrom` are set. Keep it off with `networkPolicy.enabled=false` (a release that
+  already sets it keeps it off). Single servers are unchanged.
+- **`security.requireTlsForBind` is on with `ldaps.enabled`**: on such a release, clients that bind in plain LDAP
+  fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
+  `https.tlsSecret` alone leaves it off.
+- **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check.
 
 ## v0.5.0 — 2026-11-30
 
@@ -50,7 +77,7 @@ tests). To upgrade a release that still runs that layout without moving yet:
 
 ### Deprecated
 - Raft on the HTTP port (the 0.4 layout) still works, with a warning, but sends Raft in plain text. Move to
-  `raft_listen`. From 0.6.0 it is refused unless `insecure_raft = true`.
+  `raft_listen`. From 0.6.0 it is refused unless `legacy_raft_on_http_port = true` (0.5.1).
 
 ### Libraries
 - talaan-core 0.4.3 (additive): the write-forwarding port (`Directory::with_forwarder`, `apply_forwarded`,

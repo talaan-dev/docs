@@ -71,6 +71,14 @@ curl -s -u admin:"$PW" 'localhost:8080/api/v1/events?after=0&limit=100'
 Store the last `seq` you processed and ask for `after=<that seq>` next time. Unlike webhooks,
 the feed never misses anything.
 
+## Keeping history, and erasing it
+
+History keeps every value an entry ever had, deleted entries included, and anyone who may read an
+entry today may read its past values too. To erase personal data for good, remove the history
+before a point with `talaan compact` on a single server ([backup and
+restore](backup-restore.md#compaction-dropping-old-history)). In a cluster, compaction comes in
+0.7.0 (until then: restore into a single server and start a new cluster from it).
+
 ## How fast is it?
 
 A time-travel search uses the historical index (since v0.2), so it does not slow down as the
