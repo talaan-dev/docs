@@ -14,6 +14,10 @@ Talaan is built from small crates. The core is always there; everything else is 
 | `otlp` | [talaan-otel](https://github.com/talaan-dev/talaan-otel) | OpenTelemetry traces | off |
 | `replica` | [talaan-replica](https://github.com/talaan-dev/talaan-replica) | run as a [read replica](replication.md) (`replication.role`, not `[modules]`) | built in |
 | `gateway` | [talaan-gateway](https://github.com/talaan-dev/talaan-gateway) | `/gateway/auth`: [forward auth for API gateways](api-gateways.md) (0.3.0) | built in, **off** |
+| `web` | [talaan-web](https://github.com/talaan-dev/talaan-web) | `/ui`: the [web UI](web-ui.md) (0.4.0) | built in, **off** |
+| `mcp` | [talaan-mcp](https://github.com/talaan-dev/talaan-mcp) | `/mcp`: the [MCP server](mcp.md) for AI assistants (0.4.0) | built in, **off** |
+| `raft` | [talaan-raft](https://github.com/talaan-dev/talaan-raft) | a [Raft cluster](replication.md#a-cluster-with-automatic-failover-raft) (`[cluster]`, not `[modules]`) | built in |
+| `legacy-hashes` | talaan-core | migrated password hashes ([migration](migration.md#passwords)) | built in |
 
 Any HTTP module also brings `/livez` and `/readyz`.
 

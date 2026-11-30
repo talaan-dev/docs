@@ -66,6 +66,20 @@ well-known attributes are checked for their syntax (integers, DNs, GeneralizedTi
 Classes and attributes Talaan does not know are stored as they are, so applications can keep
 their own. Turn the checks off with `[schema] enforce = false`.
 
+## Subschema and computed attributes (0.4.0)
+
+`cn=Subschema` (named by the root DSE's `subschemaSubentry`) lists the attribute types, object
+classes, syntaxes and matching rules Talaan knows, with their standard OIDs:
+
+```sh
+ldapsearch -H ldap://localhost:3389 -x -b cn=Subschema -s base '(objectClass=*)' +
+```
+
+The schema stays open: attributes Talaan does not list are still stored. Ask by name or with `+`
+for the computed attributes `entryDN`, `hasSubordinates`, `numSubordinates` (children you may read
+only), `structuralObjectClass` and `subschemaSubentry`. With `[schema] nested_groups = true`,
+`memberOf` and access rules that name a group also follow groups inside groups.
+
 ## Not supported
 
 `ppolicy` controls: lockout and disabled accounts are covered by [Security](../guides/security.md)

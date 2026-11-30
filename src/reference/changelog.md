@@ -3,6 +3,19 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.4.0 — 2026-11-30
+
+### Added
+- **Web UI** at `/ui` and **MCP server** at `/mcp` (modules, off by default), by Carl: [web UI](../guides/web-ui.md), [MCP](../guides/mcp.md).
+- **[talaan-migrate](../guides/migration.md)**, by Carl: move from OpenLDAP, 389-DS, FreeIPA, Active Directory or LDIF, and back out.
+- **Migrated password hashes**: `{SSHA*}`, `{SHA*}`, `{CRYPT}` (sha512/sha256/bcrypt), `{PBKDF2-*}`, 389-DS `{PBKDF2_SHA256}` log in and are upgraded to Argon2id. Only the admin may store a hash; work factors are capped; weak schemes become an `{UNSUPPORTED}` marker.
+- **HTTPS** on the HTTP port (`[http] tls_cert`), **PROXY protocol** (`[proxy]`), `talaan serve --seed-from`, `[cluster] ordinal_ids`.
+- **Subschema** (`cn=Subschema`), computed operational attributes, optional **nested groups**, by Carl.
+- Chart 0.5.0: `modules.web`/`mcp`, `https.tlsSecret`, `lanService`, `cluster.ordinalIds`.
+
+### Changed
+- Every talaan-* crate is 0.4.0 and on crates.io.
+
 ## v0.3.3 — 2026-11-30
 
 - Fixed: a founder that lost its data, started with a wrong cluster secret, could form a second cluster

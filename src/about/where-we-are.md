@@ -1,6 +1,6 @@
 # Where we are now
 
-**Current release: 0.3.3** (30 November 2026; 0.3.1 to 0.3.3 fix the cluster CLI, harden clusters against lost data and wrong secrets, and fix the LDAP-only build). It fixes most of the issues v0.2 listed;
+**Current release: 0.4.0** (30 November 2026): a web UI, an MCP server, migration from OpenLDAP, 389-DS, FreeIPA and Active Directory, HTTPS, PROXY protocol, and seeding a cluster from an existing server. It fixes most of the issues v0.2 listed;
 see the [changelog](../reference/changelog.md). Talaan is still young: read the known issues
 before you put a company's logins on it.
 
@@ -29,8 +29,8 @@ before you put a company's logins on it.
 |---|---|---|
 | **Failover was manual**: if the primary died, you promoted a replica by hand | **Fixed in 0.3.0**: a [Raft cluster](../guides/replication.md#a-cluster-with-automatic-failover-raft) of 3 or 5 members elects a new leader in about a second and loses no acknowledged write. Checked with three real servers: formation, referral, lockout on every member, the leader killed, a restarted member catching up | [Manual promotion](../guides/replication.md#when-the-primary-fails) with primary + replicas |
 | In a cluster, clients that do not follow referrals (for example Keycloak in writable mode) must reach the leader for writes, and there is no "leader" Service | **Planned**: followers forward writes to the leader, so any member accepts them | Enable referral following in the client, or use primary + replicas and point writes at `talaan-primary` |
-| `talaan restore` and `talaan compact` do not work on a cluster member; a cluster starts from empty data | **Built, ships in 0.4.0**: `talaan serve --seed-from <old talaan.redb>` on the first member starts a cluster from existing data, history included, and the others copy it. **Planned**: compaction of all members at the same point through the leader | Restore or compact a single server |
-| On Kubernetes, a cluster member's id is its pod ordinal, so a founder (`talaan-0`) that lost its volume cannot come back under a new id | **Must-have for 0.4.0**: a per-pod id (or an id offset), so a replacement gets a new id | Remove member 1 and run on the others; volumes are kept on delete (`Retain`). Do not restore an old snapshot of one member. [Details](../guides/replication.md#a-member-lost-its-data) |
+| A cluster had to start from empty data; `talaan restore` and `talaan compact` do not work on a cluster member | **Partly fixed in 0.4.0**: `talaan serve --seed-from <old talaan.redb>` on the first member starts a cluster from an existing server, history included ([how](../guides/replication.md#a-cluster-with-automatic-failover-raft)). **Planned**: compaction of all members at the same point through the leader | Restore or compact a single server, then seed a cluster from it |
+| On Kubernetes, a cluster member's id was its pod ordinal, so a founder that lost its volume could not come back under a new id | **Fixed in 0.4.0**: `[cluster] ordinal_ids` (chart `cluster.ordinalIds`) gives the replacement pod a new id; ids are checked so two pods never share one | [A member lost its data](../guides/replication.md#a-member-lost-its-data) |
 | Raising `replicaCount` does not add the new pods to the cluster | **Planned**: the leader adds listed members that are not in the cluster yet, opt-in (adding is safe; removing stays manual) | `talaan cluster add` after scaling up; `cluster remove` before scaling down ([how](../guides/replication.md#on-kubernetes-1)) |
 | A restarted member forced a new election even when the leader was healthy | **Fixed in 0.3.0** (pre-vote and one leader per term in talaan-raft); checked by restarting a follower: term and leader stay | None needed |
 | Replicas polled the primary (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming. A replica waits on the primary and gets each change within milliseconds | Lower `poll_interval_ms` |
@@ -47,7 +47,12 @@ before you put a company's logins on it.
 | API gateways could not use Talaan to log in | **Fixed in 0.3.0**: [forward auth](../guides/api-gateways.md) for Traefik, nginx, Caddy, Envoy, Emissary, Kong | Gateway LDAP plugins |
 | Replica pods from the Helm chart did not start with image 0.2.0 (it was built without the `replica` feature) | **Fixed in 0.3.0**: the image includes it, and CI now fails if the image misses any default feature | Build the image with `--build-arg FEATURES=...,replica` |
 | `--set suffix=dc=example,dc=org` was split by Helm at the comma | **Fixed in chart 0.3.1**: the chart refuses a split suffix and shows the escaped form | Escape commas: `dc=example\,dc=org` |
-| No web UI, no MCP server | **Built, ships in 0.4.0**: [talaan-web](https://github.com/talaan-dev/talaan-web) (browse, search, history, time travel, edit, unlock at `/ui`) and an MCP server at `/mcp`, both modules off by default, using the same logins, lockout and access rules as LDAP. Try the UI now: `cargo run --example demo` in talaan-web | LDAP tools, SCIM, the HTTP API |
+| No web UI, no MCP server | **Fixed in 0.4.0**: a [web UI](../guides/web-ui.md) at `/ui` and an [MCP server](../guides/mcp.md) at `/mcp`, both modules off by default, with the same logins, lockout and access rules as LDAP | LDAP tools, SCIM, the HTTP API |
+| Moving from another directory meant scripting LDIF by hand, and users lost their passwords | **Fixed in 0.4.0**: [talaan-migrate](../guides/migration.md) maps OpenLDAP, 389-DS, FreeIPA and AD, reports first, and keeps passwords (old hashes log in and are upgraded to Argon2id). AD never hands out hashes, so AD users need a new password | Set new passwords after an AD migration (web UI, SCIM or Password Modify) |
+| Behind a TCP load balancer every client looked like the balancer, so per-address lockout hit everyone | **Fixed in 0.4.0**: PROXY protocol v1/v2 from `[proxy] trusted` balancers; on Kubernetes with MetalLB, the chart's `lanService` uses `externalTrafficPolicy: Local` instead | Raise or turn off per-address limits |
+| A cluster cannot serve HTTPS: members talk Raft on the HTTP port | **Planned for 0.5.0**: Raft on its own internal port. The chart refuses `cluster.enabled` with `https.tlsSecret` | Terminate HTTPS at an ingress, or run a single server with HTTPS |
+| No LDAP subschema entry; tools that read the schema found nothing | **Fixed in 0.4.0**: `cn=Subschema` (attribute types, object classes, syntaxes, matching rules) and computed attributes such as `hasSubordinates` | — |
+| `memberOf` lists groups the reader may not be allowed to see | **Planned**: filter `memberOf` values through the reader's access rules | Keep group names free of secrets |
 | No password-quality policy (length, history) and no `ppolicy` controls | **Planned** after 0.3.0: rules checked when a password is set, through LDAP, SCIM and Password Modify | Enforce it in the tool that sets passwords (Keycloak has its own) |
 | Several writable masters at once | **Not planned**: two writers can accept conflicting changes, and one ordered log is what makes history exact. Raft gives automatic failover with one writer at a time | Writes go to the primary (replicas send a referral) |
 | Forests, trusts, Group Policy | **Do not fit** an LDAP server. [Why](../guides/multi-domain.md#why-not-kerberos-trusts-and-group-policy) | Active Directory or Samba AD for Windows |
@@ -56,7 +61,7 @@ before you put a company's logins on it.
 
 | Version | Planned |
 |---|---|
-| **0.4.0** | the web UI and the MCP server (modules, off by default), PROXY protocol behind TCP load balancers, `--seed-from` to start a cluster from an existing server, a subschema entry, computed operational attributes and optional nested groups, per-pod cluster ids on Kubernetes, and the integration tests re-run on 0.3 |
+| **0.5.0** | Raft on its own internal port (so a cluster can serve HTTPS), write forwarding from followers to the leader, password-quality policy, compaction for clusters |
 | **Later** | write forwarding in a cluster, seeding and compaction for clusters, password policy, a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).

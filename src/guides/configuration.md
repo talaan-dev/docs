@@ -27,6 +27,8 @@ listen = "0.0.0.0:3389"
 
 [http]
 listen = "0.0.0.0:8080"
+# tls_cert = "/etc/talaan/http.crt"          # 0.4.0: HTTPS on this port (web UI, API, SCIM)
+# tls_key = "/etc/talaan/http.key"
 
 [modules]
 api = true
@@ -35,6 +37,19 @@ metrics = true
 webhooks = true
 otlp = false
 gateway = false                              # 0.3.0: /gateway/auth for API gateways
+web = false                                  # 0.4.0: web UI at /ui
+mcp = false                                  # 0.4.0: MCP server at /mcp
+
+# [web]
+# session_secret_file = "/etc/talaan/web-session.key"   # the same on every server
+# secure_cookie = true                       # default: on when this server serves HTTPS
+
+# [mcp]
+# allow_writes = false
+
+# [proxy]                                    # 0.4.0: PROXY protocol from TCP load balancers
+# trusted = ["10.0.0.0/8"]                   # every connection from these MUST send the header
+# listeners = ["ldap"]                       # add "http" only on a port no probe or member uses
 
 # [gateway]
 # cache_ttl = "30s"
@@ -42,6 +57,7 @@ gateway = false                              # 0.3.0: /gateway/auth for API gate
 
 # [schema]
 # enforce = true                             # 0.3.0: required attributes and value syntax
+# nested_groups = false                      # 0.4.0: memberOf and access rules follow groups in groups
 
 # More naming contexts (see "Several domains")
 # additional_suffixes = ["dc=branch,dc=example,dc=org"]
