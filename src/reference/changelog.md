@@ -22,7 +22,7 @@ before 1.0, a minor version may change behaviour.
 
 ### Changed
 - Web UI: each history line shows the directory's change number (`#42`), the same one time travel uses
-  (talaan-web 0.5.0, by Carl).
+  (talaan-web 0.4.1, by Carl).
 
 ## v0.4.4 — 2026-11-30
 
