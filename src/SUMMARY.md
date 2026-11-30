@@ -6,7 +6,7 @@
 
 - [Vision: why we built Talaan](about/vision.md)
 - [What Talaan solves](about/what-we-solve.md)
-- [What makes Talaan different](about/what-makes-us-different.md)
+- [Why Talaan: compared with other LDAP servers](about/what-makes-us-different.md)
 - [Where we are now](about/where-we-are.md)
 - [Where to get Talaan](about/where-to-get.md)
 
