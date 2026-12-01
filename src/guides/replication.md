@@ -160,12 +160,20 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
   ```sh
   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
     --reuse-values --set replicaCount=5
+  kubectl -n talaan wait --for=jsonpath='{.status.phase}'=Running pod/talaan-3 pod/talaan-4 --timeout=300s
   for n in 4 5; do
     p=talaan-$((n - 1)).talaan-headless.talaan.svc
     kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add $n \
       --raft-url https://$p:7946 --ldap-url ldap://$p:3389 --api-url http://$p:8080
   done
   ```
+
+  Wait for the new pods to be *Running*, not *Ready*: a member that isn't in the cluster yet
+  may not report ready. Each `cluster add` returns once the new member has caught up and become
+  a voter, so member 5 is added after member 4 is in. With a large directory one add can take
+  minutes. The command gives up after 600 seconds, leaving the member a non-voting learner; run
+  the same `cluster add` again to continue. Run it from any member: a follower passes it on to
+  the leader.
 
 - **Down**: from 5 to 3. Lowering `replicaCount` deletes the highest pods (`talaan-4`, then `talaan-3`), so
   first `cluster remove 5` and `cluster remove 4` (their members), **then** lower `replicaCount`.
