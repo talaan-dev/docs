@@ -31,8 +31,9 @@ Then open `https://talaan.example.org/ui` and log in with any DN or uid and its 
 
 With Helm:
 
-<!-- e2e: id=web-ui-helm needs=skip:wrong-chart-reference -->
+<!-- e2e: id=web-ui-helm needs=k8s after=k8s-install -->
 ```sh
+head -c 48 /dev/urandom > web-session.key   # the key, the same for every pod
 kubectl -n talaan patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
 helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.web=true --set web.sessionSecretKey=web-session-key

@@ -156,7 +156,7 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
   same as with 3). Raise `replicaCount` (all pods restart one by one with the new list), then add
   each new pod. Pods `talaan-3` and `talaan-4` are members 4 and 5:
 
-  <!-- e2e: id=cluster-k8s-scale-up needs=skip:replicaCount-4-is-refused-by-the-chart -->
+  <!-- e2e: id=cluster-k8s-scale-up needs=k8s after=cluster-k8s-install -->
   ```sh
   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
     --reuse-values --set replicaCount=5
