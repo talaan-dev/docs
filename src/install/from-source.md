@@ -1,5 +1,7 @@
 # From source
 
+<!-- e2e-page: needs=skip:build-box -->
+
 Needs Rust 1.88 or newer and a C compiler (`build-essential` on Debian/Ubuntu).
 
 ```sh

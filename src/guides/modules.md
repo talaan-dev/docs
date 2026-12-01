@@ -23,6 +23,7 @@ Any HTTP module also brings `/livez` and `/readyz`.
 
 ## At run time
 
+<!-- e2e: id=modules-enable needs=none after=config-init -->
 ```sh
 talaan config enable monitoring metrics
 talaan config enable monitoring otlp
@@ -34,6 +35,7 @@ Edits keep the comments in your `talaan.toml`. Restart Talaan to apply.
 
 ## At build time
 
+<!-- e2e: id=modules-build needs=skip:build-box -->
 ```sh
 cargo build --release --no-default-features --features ldaps,metrics
 docker build --build-arg FEATURES="ldaps,metrics" .

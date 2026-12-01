@@ -29,7 +29,11 @@ attributes = ["telephoneNumber", "mail"]     # omit for all attributes
   logged-in users may read everything, and every user may change their own password.
 * **Secrets are never readable.** `userPassword` is never returned, whatever the rules say.
 * **Filters see only what you may read.** A search cannot probe hidden values: if you may
-  read only `cn`, a filter on `mail` matches nothing.
+  read only `cn`, a filter on `mail` matches nothing. A filter on `userPassword` matches nothing for anyone
+  (from 0.5.2).
+* **Lockout can be the admin's.** With `[access] admin_only_account_state = true` (from 0.5.2; the default from
+  0.6.0), no rule grants `talaanLockedUntil` or `pwdAccountLockedTime`: only the configured admin (or the API
+  token) locks, unlocks or disables an account. Off, a rule that writes them lets its users unlock and disable.
 * **Renaming** needs `delete` where the entry is and `add` where it goes.
 
 ## Recipes

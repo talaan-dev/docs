@@ -1,5 +1,7 @@
 # First steps
 
+<!-- e2e-page: needs=single -->
+
 The examples use the suffix `dc=example,dc=org` and the OpenLDAP client tools
 (`ldap-utils` on Debian/Ubuntu, `openldap-clients` on Fedora/RHEL).
 
@@ -18,6 +20,7 @@ not stored as an entry, like OpenLDAP's root DN.
 
 ## Add a user and a group (LDAP)
 
+<!-- e2e: id=first-steps-add -->
 ```sh
 cat > juan.ldif <<'EOF'
 dn: uid=juan,ou=people,dc=example,dc=org
@@ -39,6 +42,7 @@ Passwords are hashed with Argon2id as they are stored, and are never returned by
 
 ## Find them
 
+<!-- e2e: id=first-steps-search expect=stdout~uid=juan -->
 ```sh
 ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W \
   -b dc=example,dc=org '(&(objectClass=inetOrgPerson)(cn=juan*))' cn mail
@@ -46,6 +50,7 @@ ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W \
 
 ## Log in as the user
 
+<!-- e2e: id=first-steps-whoami pw=juan-initial-password expect=stdout~uid=juan -->
 ```sh
 ldapwhoami -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W
 # dn:uid=juan,ou=people,dc=example,dc=org
@@ -53,27 +58,31 @@ ldapwhoami -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W
 
 ## Let users change their own password
 
-With `ldappasswd` (the Password Modify extended operation):
+With `ldappasswd` (the Password Modify extended operation). `-A` asks for the current password,
+which Talaan checks like a login; `-S` asks for the new one:
 
+<!-- e2e: id=first-steps-passwd pw=juan-initial-password old=juan-initial-password new=juan-changed-password-1 -->
 ```sh
-ldappasswd -H ldap://localhost:3389 -ZZ -D uid=juan,ou=people,dc=example,dc=org -W -A -S
+ldappasswd -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W -A -S
 ```
 
-Or by replacing `userPassword` directly:
+On a server with a certificate ([security](security.md#encryption)), add `-ZZ` (StartTLS) or use
+`ldaps://localhost:3636`, so the passwords don't cross the network in clear.
 
+From 0.5.1 a user can't change their own password with a plain modify (`ldapmodify` with
+`replace: userPassword`, or SCIM): Talaan refuses it, because it can't check the current password
+that way. An administrator resets someone else's password without theirs:
+
+<!-- e2e: id=first-steps-admin-reset new=juan-reset-password-2 -->
 ```sh
-ldapmodify -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W <<'EOF'
-dn: uid=juan,ou=people,dc=example,dc=org
-changetype: modify
-replace: userPassword
-userPassword: a-new-long-password
-EOF
+ldappasswd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -S uid=juan,ou=people,dc=example,dc=org
 ```
 
 ## The same, over SCIM
 
 With an API token (`api_token` / `TALAAN_API_TOKEN`), or HTTP Basic as `admin`:
 
+<!-- e2e: id=first-steps-scim-user expect=stdout~maria -->
 ```sh
 curl -s -u admin:'a-long-admin-passphrase' -H 'content-type: application/scim+json' \
   -d '{"userName":"maria","name":{"givenName":"Maria","familyName":"Clara"},

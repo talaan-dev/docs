@@ -124,6 +124,7 @@ The peak stayed well under the 512 MiB cap (no OOM kill in either run).
 
 ## Run it yourself
 
+<!-- e2e: id=bench needs=skip:long-running-load-test -->
 ```sh
 git clone https://github.com/talaan-dev/talaan-e2e && cd talaan-e2e
 export TALAAN_ADMIN_PASSWORD='bench-admin-password'
