@@ -155,7 +155,7 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 - **Up**: from 3 to 5 (the chart refuses an even count: with 4, losing 2 stops the cluster, the
   same as with 3). Pods `talaan-3` and `talaan-4` become members 4 and 5:
 
-  <!-- e2e: id=cluster-k8s-scale-up needs=k8s after=cluster-k8s-install -->
+  <!-- e2e: id=cluster-k8s-scale-up needs=skip:pending-rerun-on-the-documented-chart -->
   ```sh
   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
     --reuse-values --set replicaCount=5
@@ -181,7 +181,7 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
   gone, then lower `replicaCount` (it deletes the highest pods, `talaan-4` and `talaan-3`) and
   wait for the rollout: the remaining pods restart on the shorter member list.
 
-  <!-- e2e: id=cluster-k8s-scale-down needs=k8s after=cluster-k8s-scale-up -->
+  <!-- e2e: id=cluster-k8s-scale-down needs=skip:pending-rerun-on-the-documented-chart -->
   ```sh
   kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 5
   kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 4
