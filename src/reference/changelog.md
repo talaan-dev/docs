@@ -3,7 +3,45 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## v0.5.1 — DATE
+## v0.5.2 — 2026-12-01
+
+A security release. Upgrade from any earlier version; nothing in your configuration changes.
+
+### Upgrade notes
+- **Change passwords.** Up to 0.5.1, any logged-in user could read every stored password hash through search
+  filters (below), so hashes may have been copied. Change passwords: first the accounts with hashes imported from
+  other directories (`{SSHA}`, `{MD5}`, `{CRYPT}`: they crack in minutes), then administrator accounts that are
+  directory entries and service and bind accounts, then everyone else. The configured admin isn't affected: its
+  password is never stored in the directory. Keep backups and exports, which hold hashes, away from non-admins.
+- **A filter on `userPassword` matches nothing**, for anyone, the admin included. Scripts that searched
+  `(userPassword=*)` (for example to find accounts with a password) now get no entries.
+- **New: `[access] admin_only_account_state`** (off by default in 0.5.x, so nothing changes on upgrade). On, only the
+  configured admin (or the API token) locks, unlocks or disables accounts (`talaanLockedUntil`,
+  `pwdAccountLockedTime`, SCIM `active`), whatever the access rules say; turn it on unless you delegate unlocks to a
+  helpdesk. 0.6.0 turns it on by default, and a delegated unlock right is planned for 0.7.0. If a rule lets
+  non-admins write those attributes, 0.5.2 logs a warning at start-up naming the key.
+- **If non-admins had write-everything rules,** a stored `userPassword;x` (an attribute option) may hold a plain-text
+  value. It's hidden from now on; to remove it, take a backup (`talaan backup -o backup.jsonl`), run
+  `grep -i 'userpassword;' backup.jsonl`, delete those values as the admin, and change those passwords.
+
+### Security
+- **Search filters could read password hashes** ([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2),
+  High; found by Patrick). A substring filter on `userPassword`, one character at a time, read out every user's
+  stored hash, over LDAP, the HTTP API, the web UI and MCP, also as of a past time. Filters now see only what the
+  reader can read back. Every release up to 0.5.1 is affected.
+- Attribute options on `userPassword`, the lockout and server-kept attributes are refused; values stored before are
+  hidden, and the admin may delete them (found by Patrick, confirmed by Franco; the cleanup by Carl).
+- With `[access] admin_only_account_state = true`, access rules never grant the lockout and disable attributes; only
+  the configured admin (or the API token) changes them, on modify, add and rename (found by Carl).
+- A user's history of their own entry hides the attributes the access rules hide from them, as search does (found by
+  Patrick).
+
+### Changed
+- `GET /api/v1/events` (the change feed) also answers directory managers: users the access rules let read and write
+  everything. Password hashes stay out of it.
+- Built with talaan-core 0.4.8.
+
+## v0.5.1 — 2026-12-01
 
 ### Upgrade notes
 - **Web session key under 16 characters:** 0.5.1 refuses to start with a `[web] session_secret_file` (chart:
