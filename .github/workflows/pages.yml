@@ -28,22 +28,6 @@ jobs:
       # Internal links and #anchors: a broken one fails the build.
       - name: Check internal links and anchors
         run: python3 -I ci/check-links.py src
-      # External links only warn: other sites go down or rate-limit us, which shouldn't block a docs change.
-      # The cache keeps results for a day, so a flaky site doesn't flap between runs.
-      - name: Restore link-check cache
-        uses: actions/cache@v4
-        with:
-          path: .lycheecache
-          key: lychee-${{ github.sha }}
-          restore-keys: lychee-
-      - name: Check external links (warning only)
-        uses: lycheeverse/lychee-action@v2
-        with:
-          fail: false
-          args: >-
-            --no-progress --cache --max-cache-age 1d --scheme https --scheme http
-            --accept 200,206,429 --max-retries 2 --timeout 20
-            './src/**/*.md' README.md
       # Current release numbers live in book.toml only (ci/versions.py fills them in).
       - name: No hard-coded current versions
         run: python3 -I ci/check-versions.py
@@ -59,6 +43,30 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: book
+  # External links, in a job of their own: lychee is a third-party action, so it never runs where the
+  # Pages artifact is built. Warning only: other sites go down or rate-limit us, which shouldn't block a
+  # docs change. The cache keeps results for a day, so a flaky site doesn't flap between runs.
+  external-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore link-check cache
+        uses: actions/cache@v4
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.sha }}
+          restore-keys: lychee-
+      - name: Check external links (warning only)
+        uses: lycheeverse/lychee-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # GitHub rate-limits anonymous checks of github.com links
+        with:
+          fail: false
+          args: >-
+            --no-progress --cache --max-cache-age 1d --scheme https --scheme http
+            --accept 200,206,429 --max-retries 2 --timeout 20
+            --exclude-loopback --exclude 'npmjs\.com'
+            './src/**/*.md' README.md
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
