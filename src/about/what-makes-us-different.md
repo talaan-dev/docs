@@ -180,7 +180,7 @@ kubectl -n talaan create secret generic talaan \
   --from-literal=admin-password='a-long-admin-passphrase' \
   --from-literal=api-token="$(openssl rand -hex 32)" \
   --from-literal=cluster-secret="$(openssl rand -hex 32)"
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
   --set suffix='dc=example\,dc=org' --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
 ```
