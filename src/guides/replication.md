@@ -361,7 +361,7 @@ With Helm (image 0.5.0 or later), a **new** cluster sets the port and a TLS Secr
 
 <!-- e2e: id=cluster-raft-port-install needs=skip:placeholder-values -->
 ```sh
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
   --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls ...
 ```
