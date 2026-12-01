@@ -1,0 +1,32 @@
+# Security advisories
+
+Every security advisory published for Talaan, newest first. Each one is a GitHub Security Advisory (GHSA)
+with the full details, the affected packages and the fix. To be told about new ones, see
+[Get notified](#get-notified). To report a problem, see [Report a vulnerability](#report-a-vulnerability).
+
+| Advisory | Severity | Affected | Fixed in | In short |
+|---|---|---|---|---|
+| [GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2) | High | talaan 0.1.0 to 0.5.1; talaan-core before 0.4.7 | talaan **0.5.2**, talaan-core 0.4.7 | Search filters could test the password attribute, so any logged-in user could read every stored password hash. |
+| [GHSA-63jv-rwjv-x7vc](https://github.com/talaan-dev/talaan/security/advisories/GHSA-63jv-rwjv-x7vc) | High | talaan 0.4.0 to 0.5.0 | talaan **0.5.1** | An empty or short `[web] session_secret_file` let anyone forge web UI sessions, an administrator's included. |
+| [GHSA-5xvv-rv33-85gx](https://github.com/talaan-dev/talaan/security/advisories/GHSA-5xvv-rv33-85gx) | Medium | clusters without `raft_listen`, talaan 0.3.0 and later; Helm chart 0.4.0 to 0.6.0 | Helm chart **0.6.1**; talaan 0.6.0 (planned) refuses the layout | Raft, forwarded passwords and the cluster secret travelled over plain HTTP. Move to `raft_listen` with TLS ([how](../guides/replication.md#moving-a-running-04-cluster)). |
+| [GHSA-qqxp-h5mp-r5qv](https://github.com/talaan-dev/talaan/security/advisories/GHSA-qqxp-h5mp-r5qv) | Medium | talaan before 0.5.1; talaan-core before 0.4.4; talaan-web before 0.4.2 | talaan **0.5.1** | Changing your own password didn't require the current one. |
+| [GHSA-vrpw-gqj8-w9x3](https://github.com/talaan-dev/talaan-gateway/security/advisories/GHSA-vrpw-gqj8-w9x3) | Medium | talaan and talaan-gateway 0.3.0 to 0.5.0 | talaan-gateway **0.5.1**, talaan 0.5.1 | API gateway policies matched groups by name anywhere in the directory. |
+
+**What to run:** the latest release, which carries every fix above. Release notes say what to do after
+upgrading (for GHSA-g898-9h32-wpw2: change passwords, see the
+[0.5.2 notes](changelog.md#v052--2026-12-01)).
+
+## Get notified
+
+- **GitHub:** on [talaan-dev/talaan](https://github.com/talaan-dev/talaan), choose **Watch → Custom →
+  Security alerts** (and **Releases**). Do the same on any other `talaan-*` repository you use directly,
+  for example talaan-gateway.
+- **Feeds:** each repository's releases have an Atom feed, such as
+  `https://github.com/talaan-dev/talaan/releases.atom`. Security releases say so in their first line.
+- **Dependabot:** if your own project depends on a `talaan-*` crate, GitHub's Dependabot alerts pick these
+  advisories up from the GitHub Advisory Database.
+
+## Report a vulnerability
+
+Please don't open a public issue. How to report privately, and what to expect from us, is in the
+[security policy](https://github.com/talaan-dev/.github/blob/main/SECURITY.md).
