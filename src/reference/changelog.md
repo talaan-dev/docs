@@ -3,6 +3,18 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.6.3 — 2026-12-01
+
+Talaan 0.5.3 by default. Upgrading rolls the pods once (a new image).
+
+- **The ServiceMonitor scrapes each pod once.** It used to match every Service with an `http` port (the main one,
+  `-headless`, and `-lan`/`-primary` when rendered), so each pod was scraped two or three times. After the upgrade,
+  summed rates and counters on dashboards drop to their true values (a half or a third of before), and alerts on
+  summed rates, such as `TalaanBindFailureSpike`, fire at the real rate. That's the fix, not an outage.
+- **Scaling a cluster no longer restarts its members.** Raising or lowering `replicaCount` used to restart every
+  running member one at a time; now only the new pods start (and, scaling down, the removed ones stop). Any other
+  config change still rolls the pods.
+
 ## v0.5.3 — 2026-12-01
 
 A small fix; upgrade at your convenience (0.5.2's security fix is in it too).
@@ -49,6 +61,14 @@ A security release. Upgrade from any earlier version; nothing in your configurat
 - `GET /api/v1/events` (the change feed) also answers directory managers: users the access rules let read and write
   everything. Password hashes stay out of it.
 - Built with talaan-core 0.4.8.
+
+## Helm chart 0.6.2 — 2026-12-01
+
+Talaan 0.5.2 by default, a security release: search filters could read password hashes
+([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2)). Upgrade, then
+change passwords as the [v0.5.2 notes](#v052--2026-12-01) say. New value: **`acl.adminOnlyAccountState`** (image
+0.5.2 or later; `false` by default): `true` makes locking, unlocking and disabling accounts the configured admin's
+alone; recommended unless a helpdesk unlocks accounts. Talaan 0.6.0 turns it on.
 
 ## v0.5.1 — 2026-12-01
 
@@ -108,7 +128,7 @@ A security release. Upgrade from any earlier version; nothing in your configurat
 - `[limits]` `max_search_entries`, `max_paged_entries`, `search_time_limit_ms`, `exempt`, `max_concurrent_hashes`,
   `hash_wait_ms`, and `[cluster] max_message_mib` ([configuration](../guides/configuration.md#limits-051)).
 
-## Helm chart 0.6.1 — DATE
+## Helm chart 0.6.1 — 2026-12-01
 
 Talaan 0.5.1 by default. Upgrade notes:
 
