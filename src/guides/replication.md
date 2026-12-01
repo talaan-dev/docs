@@ -150,17 +150,16 @@ different nodes, and a PodDisruptionBudget lets Kubernetes drain only one at a t
 kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster status
 ```
 
-**Scaling** changes the member list but not the cluster by itself:
+**Scaling** changes the pods; adding or removing them as cluster members is a separate step:
 
 - **Up**: from 3 to 5 (the chart refuses an even count: with 4, losing 2 stops the cluster, the
-  same as with 3). Raise `replicaCount` (all pods restart one by one with the new list), then add
-  each new pod. Pods `talaan-3` and `talaan-4` are members 4 and 5:
+  same as with 3). Pods `talaan-3` and `talaan-4` become members 4 and 5:
 
-  <!-- e2e: id=cluster-k8s-scale-up needs=skip:wait-step-pending-carls-late-joiner-run -->
+  <!-- e2e: id=cluster-k8s-scale-up needs=skip:pending-carls-confirming-rerun -->
   ```sh
   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
     --reuse-values --set replicaCount=5
-  kubectl -n talaan wait --for=jsonpath='{.status.phase}'=Running pod/talaan-3 pod/talaan-4 --timeout=300s
+  kubectl -n talaan rollout status statefulset/talaan --timeout=600s
   for n in 4 5; do
     p=talaan-$((n - 1)).talaan-headless.talaan.svc
     kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add $n \
@@ -168,15 +167,28 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
   done
   ```
 
-  Wait for the new pods to be *Running*, not *Ready*: a member that isn't in the cluster yet
-  may not report ready. Each `cluster add` returns once the new member has caught up and become
-  a voter, so member 5 is added after member 4 is in. With a large directory one add can take
-  minutes. The command gives up after 600 seconds, leaving the member a non-voting learner; run
-  the same `cluster add` again to continue. Run it from any member: a follower passes it on to
-  the leader.
+  Wait for the rollout before adding. Raising `replicaCount` puts the new members in every
+  pod's configuration, so `talaan-0` to `talaan-2` restart one at a time: each restart is a short
+  leader election, and writes pause briefly. A `cluster add` sent during a restart fails with
+  "error sending request … /raft/members"; run it again.
 
-- **Down**: from 5 to 3. Lowering `replicaCount` deletes the highest pods (`talaan-4`, then `talaan-3`), so
-  first `cluster remove 5` and `cluster remove 4` (their members), **then** lower `replicaCount`.
+  Each `cluster add` returns once the new member has caught up and become a voter, so member 5
+  is added after member 4 is in. With a large directory one add can take minutes. The command
+  gives up after 600 seconds, leaving the member a non-voting learner; run the same
+  `cluster add` again to continue. Run it from any member: a follower passes it on to the leader.
+
+- **Down**: from 5 to 3. Remove the members first, so the cluster never counts voters that are
+  gone, then lower `replicaCount` (it deletes the highest pods, `talaan-4` and `talaan-3`) and
+  wait for the rollout: the remaining pods restart on the shorter member list.
+
+  <!-- e2e: id=cluster-k8s-scale-down needs=skip:pending-carls-confirming-rerun -->
+  ```sh
+  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 5
+  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 4
+  helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+    --reuse-values --set replicaCount=3
+  kubectl -n talaan rollout status statefulset/talaan --timeout=600s
+  ```
 
 Keep an odd number of voters (3 or 5).
 
