@@ -5,6 +5,7 @@ arm64, signed, with an SBOM and build provenance attached.
 
 **Docker / Podman / nerdctl**
 
+<!-- e2e: id=container-run needs=skip:starts-the-image-itself -->
 ```sh
 docker volume create talaan
 docker run -d --name talaan \
@@ -52,6 +53,7 @@ secret over a plain variable.
 
 Mount a certificate and key, and add:
 
+<!-- e2e: id=container-ldaps-flags needs=skip:fragment-of-docker-run -->
 ```sh
 -p 3636:3636 -v ./tls:/etc/talaan/tls:ro \
 -e TALAAN_LDAPS_LISTEN=0.0.0.0:3636 \
@@ -62,6 +64,7 @@ Mount a certificate and key, and add:
 
 Build with only the modules you need:
 
+<!-- e2e: id=container-build needs=skip:build-box -->
 ```sh
 git clone https://github.com/talaan-dev/talaan && cd talaan
 docker build --build-arg FEATURES="ldaps,metrics" -t talaan:slim .

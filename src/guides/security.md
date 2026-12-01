@@ -33,6 +33,7 @@ tls_key = "/etc/talaan/tls.key"
 client_ca = "/etc/talaan/client-ca.crt"   # the CA that signs your users' or services' certificates
 ```
 
+<!-- e2e: id=security-sasl-external needs=skip:needs-client-certificate -->
 ```sh
 LDAPTLS_CERT=ana.crt LDAPTLS_KEY=ana.key ldapwhoami -H ldaps://talaan:3636 -Y EXTERNAL
 ```

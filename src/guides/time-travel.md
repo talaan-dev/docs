@@ -1,5 +1,7 @@
 # Time travel and history
 
+<!-- e2e-page: needs=single after=first-steps-add -->
+
 Talaan never overwrites. Every change is appended to the log with a **sequence number**
 (`seq`), the **time**, and the **actor** who made it. That gives you three tools.
 
@@ -10,6 +12,7 @@ RFC 3339 time (`2026-11-29T10:00:00Z`).
 
 **ldapsearch**
 
+<!-- e2e: id=time-travel-ldap now=2026-11-29T10:00:00Z expect=stdout~juan@example.org -->
 ```sh
 ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -b dc=example,dc=org \
   -e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z | base64)" \
@@ -21,6 +24,7 @@ the value, so encode the time (or log position) with `base64` as above.
 
 **HTTP**
 
+<!-- e2e: id=time-travel-http now=2026-11-29T10:00:00Z expect=stdout~juan@example.org -->
 ```sh
 curl -s -u admin:"$PW" \
   'localhost:8080/api/v1/search?filter=(uid=juan)&attrs=mail&asOf=2026-11-29T10:00:00Z'
@@ -46,6 +50,7 @@ The root DSE lists the control under `supportedControl`, so clients can detect i
 
 ## 2. An entry's story
 
+<!-- e2e: id=time-travel-history expect=stdout~uid=juan -->
 ```sh
 curl -s -u admin:"$PW" 'localhost:8080/api/v1/history?dn=uid=juan,ou=people,dc=example,dc=org' | jq
 ```
@@ -73,6 +78,7 @@ attributes ([where we are](../about/where-we-are.md)).
 
 Every change, in order, for other systems to follow:
 
+<!-- e2e: id=time-travel-events expect=stdout~"seq" -->
 ```sh
 curl -s -u admin:"$PW" 'localhost:8080/api/v1/events?after=0&limit=100'
 ```

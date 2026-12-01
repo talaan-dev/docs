@@ -12,6 +12,7 @@ log holds every change, a single backup can restore the directory to *any* momen
 
 **Online (server running)**
 
+<!-- e2e: id=backup-online needs=single -->
 ```sh
 talaan backup -o talaan-$(date +%F).jsonl --url http://talaan:8080 -u admin -p "$ADMIN_PW"
 # or with the API token:
@@ -22,6 +23,7 @@ Uses `GET /api/v1/backup` (admin only), page by page.
 From 0.3.0 you can save the server and credentials once, in `~/.config/talaan/credentials.toml`
 (mode `0600`), and leave out `--url`, `-u` and `-p`:
 
+<!-- e2e: id=backup-login needs=single -->
 ```sh
 talaan login http://talaan:8080 -u admin -p "$ADMIN_PW"   # checks the login, then saves it
 talaan login http://talaan:8080 --token "$TOKEN"         # or save the API token
@@ -34,6 +36,7 @@ With a saved login, `talaan backup --offline` still reads the local data directo
 
 **Offline (server stopped)**
 
+<!-- e2e: id=backup-offline needs=skip:real-host -->
 ```sh
 systemctl stop talaan
 talaan -c /etc/talaan/talaan.toml backup -o backup.jsonl
@@ -76,6 +79,7 @@ files off-cluster (S3, restic, Velero) and prune old ones.
 Restore always goes into an **empty** data directory, so a mistake can never overwrite live
 data:
 
+<!-- e2e: id=restore-new-dir needs=single after=backup-login -->
 ```sh
 TALAAN_DATA_DIR=/var/lib/talaan-restored talaan restore --backup-file backup.jsonl
 ```
@@ -84,6 +88,7 @@ TALAAN_DATA_DIR=/var/lib/talaan-restored talaan restore --backup-file backup.jso
 
 Stop at a sequence number or a time:
 
+<!-- e2e: id=restore-until needs=skip:variants-of-the-restore-above -->
 ```sh
 talaan restore --backup-file backup.jsonl --until 2026-11-29T09:59:00Z
 talaan restore --backup-file backup.jsonl --until 4182
@@ -98,6 +103,7 @@ adds at start-up (such as `ou=groups`, if the point you restore to comes before 
 
 ### Swap it in
 
+<!-- e2e: id=restore-swap needs=skip:real-host -->
 ```sh
 systemctl stop talaan
 mv /var/lib/talaan /var/lib/talaan.broken
@@ -112,6 +118,7 @@ systemctl start talaan
 The log keeps every change, so it only grows (about 4.8 MB per 1,000 users, plus their
 changes). If you do not need time travel before some date, drop that history:
 
+<!-- e2e: id=compact needs=skip:real-host -->
 ```sh
 systemctl stop talaan
 talaan backup -o before-compact.jsonl --offline

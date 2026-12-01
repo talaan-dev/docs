@@ -42,10 +42,15 @@ jobs:
       # Current release numbers live in book.toml only (ci/versions.py fills them in).
       - name: No hard-coded current versions
         run: python3 -I ci/check-versions.py
+      # Every ```sh block is classified for the docs-commands e2e (talaan-e2e).
+      - name: Documented commands are classified
+        run: python3 -I ci/commands.py --check
       - run: mdbook build
       # Per-page description, canonical link, Open Graph tags, noindex on print/404, sitemap.xml.
       - name: Search-engine metadata
         run: python3 -I ci/seo.py
+      - name: Documented-commands manifest (book/commands.json)
+        run: python3 -I ci/commands.py book/commands.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: book

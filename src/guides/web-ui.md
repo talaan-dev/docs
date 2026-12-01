@@ -31,9 +31,11 @@ Then open `https://talaan.example.org/ui` and log in with any DN or uid and its 
 
 With Helm:
 
+<!-- e2e: id=web-ui-helm needs=k8s after=k8s-install -->
 ```sh
-kubectl patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
-helm upgrade talaan talaan/talaan --reuse-values \
+head -c 48 /dev/urandom > web-session.key   # the key, the same for every pod
+kubectl -n talaan patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.web=true --set web.sessionSecretKey=web-session-key
 ```
 
@@ -162,6 +164,7 @@ made on a follower says which member is the leader, so you can repeat it there.
 
 ## Try it without a server
 
+<!-- e2e: id=web-ui-demo needs=skip:build-box -->
 ```sh
 git clone https://github.com/talaan-dev/talaan-web && cd talaan-web
 cargo run --example demo

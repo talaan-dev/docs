@@ -73,6 +73,7 @@ their own. Turn the checks off with `[schema] enforce = false`.
 `cn=Subschema` (named by the root DSE's `subschemaSubentry`) lists the attribute types, object
 classes, syntaxes and matching rules Talaan knows, with their standard OIDs:
 
+<!-- e2e: id=subschema-anonymous needs=single fresh expect=stdout~objectClasses -->
 ```sh
 ldapsearch -H ldap://localhost:3389 -x -b cn=Subschema -s base '(objectClass=*)' +
 ```
