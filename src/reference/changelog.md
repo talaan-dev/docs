@@ -3,6 +3,15 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.5.3 — 2026-12-01
+
+A small fix; upgrade at your convenience (0.5.2's security fix is in it too).
+
+### Fixed
+- The CLI (`talaan login`, `talaan backup --url`) no longer crashes on a host without CA certificates, such as a
+  minimal container before `ca-certificates` is installed: a plain `http://` URL works, and an `https://` one says
+  to install `ca-certificates` or point `SSL_CERT_FILE` at a CA bundle (found by Carl).
+
 ## v0.5.2 — 2026-12-01
 
 A security release. Upgrade from any earlier version; nothing in your configuration changes.
