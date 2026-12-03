@@ -442,7 +442,9 @@ local storage (SSD or NVMe) for cluster members**; on Kubernetes, a local or SSD
 Raft wants low-latency storage and enough CPU for each member. Under heavy load the leader may log
 Raft append timeouts while it retries; the data stays consistent, and every member still applies every
 write. Parallel writers aren't faster than one today, because changes are applied one at a time. On
-slow or overloaded network storage (replicated spinning disks, for example), throughput drops sharply.
+slow or overloaded network storage (replicated spinning disks, for example), throughput drops sharply. A CI test
+measures cluster write throughput
+([raft-throughput runs](https://github.com/talaan-dev/talaan-e2e/actions/workflows/raft-throughput.yml)).
 
 ### Snapshots and memory
 
