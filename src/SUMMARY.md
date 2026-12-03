@@ -16,6 +16,7 @@
 - [With a container](install/container.md)
 - [On Kubernetes (Helm)](install/kubernetes.md)
 - [From source](install/from-source.md)
+- [Upgrading to 0.6.0 (draft)](install/upgrading-to-0.6.0.md)
 
 # Use
 
@@ -44,6 +45,7 @@
 - [HTTP API and SCIM](reference/http-api.md)
 - [LDAP support](reference/ldap-support.md)
 - [Changelog](reference/changelog.md)
+- [Security advisories](reference/security-advisories.md)
 
 # Under the hood
 

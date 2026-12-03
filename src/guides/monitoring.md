@@ -6,8 +6,10 @@ checked with `promtool` against a real Prometheus.
 
 | File | What |
 |---|---|
-| [talaan-overview.json](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/grafana/talaan-overview.json) | Grafana dashboard, 24 panels |
-| [talaan-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-alerts.yaml) | 5 Prometheus alert rules |
+| [talaan-overview.json](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/grafana/talaan-overview.json) | Grafana dashboard, 25 panels |
+| [talaan-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-alerts.yaml) | 11 Prometheus alert rules |
+| [talaan-spray-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-spray-alerts.yaml) | 3 login alert rules (`TalaanSlowPasswordSpray`, `TalaanIpLocked`, `TalaanPasswordChecksSkipped`); needs 0.6.0. Load it beside `talaan-alerts.yaml` |
+| [talaan-transport-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-transport-alerts.yaml) | 1 opt-in info rule (`TalaanPlainLdapBinds`); needs 0.6.0. Load it while you move LDAP clients to TLS |
 
 ## The dashboard
 
@@ -16,8 +18,10 @@ checked with `promtool` against a real Prometheus.
 | **Overview** | throughput, error ratio, search p99, open connections, entries, log position | Is it healthy right now? |
 | **Throughput** | operations/s by type; writes/s by kind | How busy is it? Who is writing? |
 | **Latency** | p50/p95/p99 by operation; average by operation; search latency heatmap | Is it fast? Is it getting slower? |
-| **Errors and security** | non-success results by code; failed binds | What is failing? Is someone guessing passwords? |
+| **Errors and security** | non-success results by code; failed binds; LDAP logins by transport (0.6.0) | What is failing? Is someone guessing passwords? Which clients still send passwords in clear text? |
 | **Directory and integrations** | entries; connections; webhook deliveries | Is it growing? Are webhooks getting through? |
+| **Protection** | throttled requests by reason; lockouts and rate-limited requests in the last hour | Are the limits and lockouts holding someone back? |
+| **Replication (read replicas)** | replica lag; seconds since the last successful poll; log position, primary vs replicas | Are the replicas keeping up? |
 | **Resources** | memory and CPU (Kubernetes, from cAdvisor) | Does it need more room? |
 
 ### Install it
@@ -49,6 +53,8 @@ scrape_configs:
       - targets: ["talaan.example.org:8080"]
 rule_files:
   - /etc/prometheus/talaan-alerts.yaml
+  - /etc/prometheus/talaan-spray-alerts.yaml   # 0.6.0 and later
+  # - /etc/prometheus/talaan-transport-alerts.yaml   # opt-in, 0.6.0 and later
 ```
 
 
@@ -59,9 +65,13 @@ rule_files:
 | `TalaanDown` | Prometheus cannot scrape Talaan for 2 min | critical |
 | `TalaanHighErrorRatio` | more than 5% of operations fail for 10 min | warning |
 | `TalaanSlowSearches` | search p99 above 250 ms for 10 min | warning |
-| `TalaanBindFailureSpike` | more than 1 failed bind per second for 5 min | warning |
+| `TalaanBindFailureSpike` | more than 1 failed login per second for 5 min. From 0.6.0 (chart 0.7.0) over any protocol (`talaan_logins_total`); before, LDAP binds only | warning |
 | `TalaanWebhookDeliveryFailures` | webhooks fail or are dropped for 10 min | warning |
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
+| `TalaanSlowPasswordSpray` | failed logins across the whole release (all members together) above 1 per 10 s for 30 min: a slow guess, spread over members, that stays under the per-account lockout. It counts wrong API tokens too, so check `talaan_logins_total` by `protocol` first; needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanPasswordChecksSkipped` | a login hit a stored hash too costly to check, so that user can't log in (it looks like a wrong password to them); the server log names the account. Raise `[password] argon2_memory_kib` or `[limits] max_concurrent_hashes`, or reset that password. In the chart and in `talaan-spray-alerts.yaml`; needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanPlainLdapBinds` | an LDAP client logged in with a clear-text password in the last hour: the evidence to clear before you set `[security] require_tls_for_bind`. Behind a balancer that terminates TLS, binds count as plain: check the network path before acting on it. Opt-in (file `talaan-transport-alerts.yaml`; chart: `alerts.plainLdapBinds.enabled`); needs 0.6.0 (chart 0.7.0) | info |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
 | `TalaanPasswordCheckBusy` | password checks are turned away because every slot is in use (clients get LDAP `busy` (51) or HTTP 429), for 5 min; needs 0.5.1 | warning |
@@ -83,9 +93,12 @@ Talaan never fires on an older one: its metric is missing there.
 | `talaan_directory_events_total` | counter | `op` (added, modified, deleted) | committed changes, from every protocol |
 | `talaan_webhook_deliveries_total` | counter | `outcome` (delivered, failed, dropped) | webhook results |
 | `talaan_forwarded_writes_total` | counter | `outcome` (ok, stale, refused, unavailable) | writes a cluster follower sent to the leader (0.5). `stale`: done, but this member had not caught up within 2 s, so a read here right after may not show it yet |
+| `talaan_logins_total` | counter | `protocol` (ldap, http, password_change, http_token), `result` (success, invalid_credentials, locked, busy, error), `transport` (plain, starttls, ldaps, tls) | every login with a password, counted once, whatever the path; `http_token` counts wrong API tokens only. `transport` shows how it reached Talaan's listener (`plain` means plain between the client, or a TLS-terminating balancer, and Talaan: read it together with your network path): `sum(increase(talaan_logins_total{protocol="ldap",transport="plain",result="success"}[1h]))` finds clients still binding in clear text before you set `[security] require_tls_for_bind` (0.6.0) |
 | `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
-| `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each) running now (0.5.1) |
+| `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each by default) running now (0.5.1) |
 | `talaan_password_checks_max` | gauge | | password checks that may run at once, `[limits] max_concurrent_hashes` (0.5.1) |
+| `talaan_password_checks_skipped_total` | counter | `reason` (over_budget) | logins whose stored hash is too costly to check (more memory than the password checks are budgeted for, or over the caps: 1 GiB, t=10, p=16). They fail like a wrong password, and the server log names the account. Any increase means a user can't log in (0.6.0) |
+| `talaan_password_upgrades_total` | counter | `outcome` (upgraded, busy, changed_meanwhile, failed) | a stored hash re-made at the user's next login: one from another directory, one made with a weaker Argon2 cost than `[password]` sets, or one that needs more memory than the server budgets. `busy`: the password-check queue was full, tried again next time (0.6.0) |
 | `talaan_password_check_waits_total` | counter | | password checks that waited for a free slot (0.5.1) |
 | `talaan_password_check_timeouts_total` | counter | | password checks that waited longer than `[limits] hash_wait_ms` for a slot (0.5.1) |
 | `talaan_password_check_rejected_total` | counter | | password checks refused as busy at once, because the queue was full (0.5.1) |
@@ -101,7 +114,9 @@ Useful queries:
 sum by (op) (rate(talaan_ldap_operations_total[5m]))
 # p99 search latency
 histogram_quantile(0.99, sum by (le) (rate(talaan_ldap_operation_duration_seconds_bucket{op="search"}[5m])))
-# failed logins per second
+# failed logins per second, by protocol (0.6.0)
+sum by (protocol) (rate(talaan_logins_total{result="invalid_credentials"}[5m]))
+# failed LDAP binds per second (before 0.6.0)
 sum(rate(talaan_ldap_operations_total{op="bind",result="InvalidCredentials"}[5m]))
 # share of forwarded writes a follower could not show right away (cluster)
 sum(rate(talaan_forwarded_writes_total{outcome="stale"}[5m])) / sum(rate(talaan_forwarded_writes_total{outcome=~"ok|stale"}[5m]))

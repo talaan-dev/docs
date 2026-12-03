@@ -1,8 +1,9 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
-[Semantic Versioning](https://semver.org/).
+Notable changes to the documentation, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), but the docs aren't versioned: the site always
+documents the latest Talaan release (with what's planned marked as such), so entries are dated, not
+numbered. Changes to Talaan itself are in the [changelog page](https://talaan-dev.github.io/docs/reference/changelog.html).
 
 ## 2026-11-30
 
