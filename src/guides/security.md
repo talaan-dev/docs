@@ -122,7 +122,8 @@ A value below the floor or above the cap stops the server from starting.
   more than all of them together (`argon2_memory_kib` times `max_concurrent_hashes`), or more
   than the caps, is never checked; importing one is refused. So one hostile hash can't make each
   login to its account allocate gigabytes.
-  Such a login fails like a wrong password. Hashes Talaan made are always within the budget, but
+  Such a hash is too costly to check: the login fails like a wrong password, and the server logs a
+  warning naming the account and counts it in `talaan_password_checks_skipped_total`. Hashes Talaan made are always within the budget, but
   one imported from another system may not be (64 MiB is common): raise the budget or reset that
   password. The 0.6.0 upgrade guide shows how to find them.
 
