@@ -35,9 +35,15 @@ Set `replicaCount`. Pod 0 becomes the primary and the other pods become replicas
 wires them together. The secret needs an `api-token`, which replicas use to read the
 primary's log.
 
+<!-- e2e: id=replicas-scale needs=k8s after=k8s-install -->
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values --set replicaCount=3
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+  --reuse-values --set replicaCount=3
 ```
+
+`--reuse-values` keeps the values of the chart the release runs now, so use it on a release
+already at {{chart_version}}. Moving to a newer chart this way would skip its new defaults: follow
+its upgrade notes, or pass your values with `-f values.yaml`.
 
 The chart creates three Services:
 
@@ -119,36 +125,72 @@ that was acknowledged is lost, and nobody promotes anything by hand.
 
 ### On Kubernetes
 
+<!-- e2e: id=cluster-k8s-install needs=k8s fresh -->
 ```sh
 kubectl -n talaan create secret generic talaan \
-  --from-literal=admin-password='...' \
+  --from-literal=admin-password='a-long-admin-passphrase' \
   --from-literal=api-token="$(openssl rand -hex 32)" \
   --from-literal=cluster-secret="$(openssl rand -hex 32)"
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
-  --set cluster.enabled=true --set replicaCount=3
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+  --set cluster.enabled=true --set replicaCount=3 \
+  --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
 ```
+
+Members talk Raft on port 7946 over TLS. `talaan-raft-tls` is a `kubernetes.io/tls` Secret with a
+`ca.crt`, whose certificate names `*.talaan-headless.talaan.svc` (cert-manager can issue it; see
+[Raft on its own TLS port](#raft-on-its-own-tls-port)). From chart 0.6.1 a cluster without
+`cluster.raftPort` doesn't render.
 
 The pods find each other through the headless Service, form the cluster and elect a leader on
 their own: only `talaan-0` (member 1) forms it, and brings in the others. Members prefer
 different nodes, and a PodDisruptionBudget lets Kubernetes drain only one at a time. Check it:
 
+<!-- e2e: id=cluster-k8s-status needs=k8s after=cluster-k8s-install expect=stdout~voters -->
 ```sh
 kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster status
 ```
 
-**Scaling** changes the member list but not the cluster by itself:
+**Scaling** changes the pods; adding or removing them as cluster members is a separate step:
 
-- **Up**: raise `replicaCount` (all pods restart one by one with the new list), then add each
-  new pod. Pod `talaan-3` is member 4:
+- **Up**: from 3 to 5 (the chart refuses an even count: with 4, losing 2 stops the cluster, the
+  same as with 3). Pods `talaan-3` and `talaan-4` become members 4 and 5:
 
+  <!-- e2e: id=cluster-k8s-scale-up needs=k8s after=cluster-k8s-install -->
   ```sh
-  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add 4 \
-    --raft-url http://talaan-3.talaan-headless.talaan.svc:8080 \
-    --ldap-url ldap://talaan-3.talaan-headless.talaan.svc:3389 \
-    --api-url  http://talaan-3.talaan-headless.talaan.svc:8080
+  helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+    --reuse-values --set replicaCount=5
+  kubectl -n talaan rollout status statefulset/talaan --timeout=600s
+  for n in 4 5; do
+    p=talaan-$((n - 1)).talaan-headless.talaan.svc
+    kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster add $n \
+      --raft-url https://$p:7946 --ldap-url ldap://$p:3389 --api-url http://$p:8080
+  done
   ```
 
-- **Down**: `cluster remove <id>` for each member that goes, **then** lower `replicaCount`.
+  Wait for the rollout before adding: it returns once the new pods are up. The running members
+  keep running. (Up to chart 0.6.2, raising `replicaCount` also restarted `talaan-0` to
+  `talaan-2` one at a time, each with a short leader election and write pause, and a
+  `cluster add` sent during a restart failed with "error sending request … /raft/members";
+  if you're still on 0.6.2, wait for the rollout and re-run a failed add.)
+
+  Each `cluster add` returns once the new member has caught up and become a voter, so member 5
+  is added after member 4 is in. With a large directory one add can take minutes. The command
+  gives up after 600 seconds, leaving the member a non-voting learner; run the same
+  `cluster add` again to continue. Run it from any member: a follower passes it on to the leader.
+
+- **Down**: from 5 to 3. Remove the members first, so the cluster never counts voters that are
+  gone, then lower `replicaCount` (it deletes the highest pods, `talaan-4` and `talaan-3`) and
+  wait for the rollout. The remaining members keep running (up to chart 0.6.2 they restarted on
+  the shorter member list).
+
+  <!-- e2e: id=cluster-k8s-scale-down needs=k8s after=cluster-k8s-scale-up -->
+  ```sh
+  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 5
+  kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster remove 4
+  helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+    --reuse-values --set replicaCount=3
+  kubectl -n talaan rollout status statefulset/talaan --timeout=600s
+  ```
 
 Keep an odd number of voters (3 or 5).
 
@@ -175,6 +217,7 @@ secret_file = "/etc/talaan/cluster-secret"         # the same on every member, 3
 
 Start all members with **empty data directories**. Then check:
 
+<!-- e2e: id=cluster-status needs=cluster expect=stdout~voters -->
 ```sh
 talaan cluster status
 # member 1 is Follower; leader 3; term 1; applied 4
@@ -195,6 +238,8 @@ secret. Put that port on a private network or behind TLS.
   - If the leader received the write but its answer was lost (it died mid-request), the error says
     the write **may or may not** have been applied: check before you retry. Talaan never retries
     such a write itself, so a write never lands twice.
+  - The `TalaanForwardedWritesFailing` alert fires when a member can't reach the leader for
+    forwarded writes: check `talaan cluster status` and the Raft port between members.
   - `[cluster] forward_writes = false` (chart: `cluster.forwardWrites=false`) turns this off.
     Then, as up to 0.4, a follower answers writes with a **referral** to the leader (LDAP result
     10) or `503` (HTTP/SCIM).
@@ -205,6 +250,7 @@ secret. Put that port on a private network or behind TLS.
 
 ### Change the members
 
+<!-- e2e: id=cluster-add-hosts needs=skip:example-hosts -->
 ```sh
 talaan cluster add 4 --raft-url http://ldap4:8080 --ldap-url ldap://ldap4:3389 --api-url http://ldap4:8080
 talaan cluster add 5 ... --learner      # a read-only member that never votes
@@ -249,18 +295,20 @@ pod's ordinal:
    /etc/talaan/talaan.toml cluster remove 1`.
 3. Give pod 0 a new id that no member has ever used, e.g. 7 (0.4.0):
 
+   <!-- e2e: id=cluster-ordinal-ids needs=skip:needs-a-lost-member-scenario -->
    ```sh
-   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --reuse-values \
-     --set-json 'cluster.ordinalIds={"0":7}'
+   helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
+     --reuse-values --set-json 'cluster.ordinalIds={"0":7}'
    ```
 
    If `talaan-0` is still crash-looping on the old revision, `kubectl -n talaan delete pod talaan-0`
    so it comes back on the new one. It then waits to be added instead of refusing.
 4. On a healthy member, add it under the new id. It copies the directory, then votes:
 
+   <!-- e2e: id=cluster-replace-member needs=skip:needs-a-lost-member-scenario -->
    ```sh
    kubectl -n talaan exec talaan-1 -- talaan --config /etc/talaan/talaan.toml cluster add 7 \
-     --raft-url http://talaan-0.talaan-headless.talaan.svc:8080 \
+     --raft-url https://talaan-0.talaan-headless.talaan.svc:7946 \
      --ldap-url ldap://talaan-0.talaan-headless.talaan.svc:3389 \
      --api-url  http://talaan-0.talaan-headless.talaan.svc:8080
    ```
@@ -313,8 +361,9 @@ raft_ca_file = "/etc/talaan/tls/ca.crt"     # the CA the members' certificates a
 With Helm (image 0.5.0 or later), a **new** cluster sets the port and a TLS Secret
 (`kubernetes.io/tls` with `ca.crt`, naming `*.<release>-headless.<namespace>.svc`):
 
+<!-- e2e: id=cluster-raft-port-install needs=skip:placeholder-values -->
 ```sh
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
   --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls ...
 ```
@@ -325,7 +374,9 @@ helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
 #### Moving a running 0.4 cluster
 
 Each member remembers the others' Raft addresses inside the cluster, so a configuration change
-alone doesn't move them. Move them straight to their final, TLS address:
+alone doesn't move them. Move them straight to their final, TLS address. (From chart 0.6.1 a
+cluster without `cluster.raftPort` doesn't render. Step 1 sets it, so moving needs nothing else;
+to upgrade the chart now and move later, set `cluster.legacyRaftOnHttpPort=true` until you do.)
 
 1. **Serve both ports.** Upgrade to chart 0.6 with `cluster.raftPort=7946`,
    `cluster.raftTlsSecret=<secret>` and `cluster.moveRaftPort=true`. Raft then answers on 8080
@@ -334,6 +385,7 @@ alone doesn't move them. Move them straight to their final, TLS address:
    certificate doesn't cover its own address refuses to start, in the middle of the upgrade.
 2. **Move every member.** The upgrade's notes print one command per member, for example:
 
+   <!-- e2e: id=cluster-move needs=skip:running-04-cluster -->
    ```sh
    kubectl -n <namespace> exec talaan-0 -- talaan --config /etc/talaan/talaan.toml cluster move 1 \
      --raft-url https://talaan-0.talaan-headless.<namespace>.svc:7946
@@ -350,8 +402,53 @@ Only move a member to *its own* new address; never point a member's id at anothe
 ### Protect the Raft port
 
 Even over TLS, keep the Raft port inside your network: the cluster secret is what lets a member
-write, and forwarded writes are trusted because they carry it. The chart's
-`networkPolicy.enabled=true` lets only the release's pods reach the Raft port.
+write, and forwarded writes are trusted because they carry it. **Whoever holds the cluster secret
+can commit any change, like the admin.** From chart 0.6.1 a cluster gets a NetworkPolicy by
+default that lets only the release's pods reach the Raft port (`networkPolicy.enabled=false` turns
+it off; `true` also limits the HTTP port to `networkPolicy.httpFrom`).
+
+### Rotating the cluster secret
+
+Rotate it if it may have leaked, or after moving off plain-HTTP Raft. Members share one secret and
+accept no other, so there is a short write pause while a majority switches over:
+
+1. Put a new random value (`openssl rand -hex 32`) in the `cluster-secret` key of the Secret
+   (outside Kubernetes: in every member's `secret_file`).
+2. Restart the members: on Kubernetes `kubectl -n <namespace> rollout restart
+   statefulset/<release>` (one pod at a time, so reads stay up); elsewhere restart each member
+   in turn.
+3. Expect writes to fail for about 15 to 20 seconds while a majority switches over (`503` "no
+   leader reachable", or a forwarded write's "may or may not have been applied"): retry them.
+   Reads keep working on the members that aren't restarting.
+4. Check: `talaan cluster status` on any member shows every voter and a leader.
+
+No data is at risk: members with different secrets refuse each other's Raft calls (`401`) before
+acting on them (from 0.5.1 before even reading them), so nothing is written. A member rejoins as
+soon as a majority of members share its secret; one member alone with the new secret waits.
+Failed-login reports from members to the leader use the API token, not the cluster secret, but the
+leader records a lockout as a Raft write, so while no majority shares a secret (the 15 to 20 s
+window) a lockout can't be committed, like any write. Each member's per-address throttling still
+applies. (Measured once on a 3-member
+test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap of 15 s and no
+acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
+cluster rotate`, two secrets for a while) is planned for 0.7.0.
+
+### Snapshots and memory
+
+A member that joins late, or falls far behind, gets the whole event log as one snapshot. It must
+fit the largest Raft message a member accepts, `[cluster] max_message_mib` (chart:
+`cluster.maxMessageMib`; 64 MiB, from 0.5.1), and the member holds about three times the snapshot
+in memory while installing it: about 230 MiB at 64 MiB (with about 35 MiB at rest), plus 19 MiB
+per password check running at the time. With the chart's default memory limit (256Mi) and four
+password checks at once, that fits a log of up to about 40 MiB; give members 512Mi once it nears
+64 MiB. (A snapshot's size is that of the event log; it is not the same as the data on disk, which
+includes indexes, and we haven't measured it per user yet.)
+
+A larger snapshot is refused: the leader logs an error naming the member, the size and
+`cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
+the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
+snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
+never catch up. Streamed snapshots are planned for 0.7.0.
 
 ### Start a cluster from an existing server
 
@@ -362,6 +459,7 @@ be a full log: a compacted store can't seed a cluster.
 On a host, copy the old server's `talaan.redb` aside (stopped, or restored from an offline
 backup), then start member 1 of the new cluster with it and add the others:
 
+<!-- e2e: id=cluster-seed needs=skip:example-hosts -->
 ```sh
 talaan serve --seed-from /var/lib/talaan-old/talaan.redb
 talaan cluster add 2 --raft-url https://t2.example.org:7946 --ldap-url ldap://t2.example.org:3389 --api-url https://t2.example.org:8080
@@ -410,7 +508,7 @@ yet, and is ignored afterwards, so it can stay set.
 ### Not available in a cluster (yet)
 
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. Cluster compaction is planned for 0.6.0 ([known issues](../about/where-we-are.md)).
+logs. Cluster compaction is planned for 0.7.0 ([known issues](../about/where-we-are.md)).
 
 To **restore** a cluster to an earlier point today, restore into a single server and start a new
 cluster from it (tested on Talaan 0.4.4):
@@ -422,7 +520,7 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, wait for cluster compaction in 0.6.0: a compacted store can't
+To **shrink** a cluster's history, wait for cluster compaction in 0.7.0: a compacted store can't
 seed a cluster, because seeding replays the log and needs it without gaps.
 
 

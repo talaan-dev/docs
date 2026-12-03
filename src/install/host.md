@@ -1,5 +1,7 @@
 # On a host (binary + systemd)
 
+<!-- e2e-page: needs=skip:real-host-with-sudo-and-systemd -->
+
 For a VM or bare-metal Linux server (x86-64, glibc).
 
 ## 1. Get the binary
@@ -8,7 +10,7 @@ Download it from [GitHub Releases](https://github.com/talaan-dev/talaan/releases
 `talaan-linux-x86_64` (all modules) or `talaan-minimal-linux-x86_64` (LDAP and LDAPS only).
 
 ```sh
-VERSION=v0.5.0
+VERSION=v{{talaan_version}}
 base=https://github.com/talaan-dev/talaan/releases/download/$VERSION
 curl -LO $base/talaan-linux-x86_64 -LO $base/SHA256SUMS -LO $base/talaan.service -LO $base/talaan.toml
 sha256sum -c SHA256SUMS --ignore-missing

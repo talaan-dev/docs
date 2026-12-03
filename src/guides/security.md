@@ -33,6 +33,7 @@ tls_key = "/etc/talaan/tls.key"
 client_ca = "/etc/talaan/client-ca.crt"   # the CA that signs your users' or services' certificates
 ```
 
+<!-- e2e: id=security-sasl-external needs=skip:needs-client-certificate -->
 ```sh
 LDAPTLS_CERT=ana.crt LDAPTLS_KEY=ana.key ldapwhoami -H ldaps://talaan:3636 -Y EXTERNAL
 ```
@@ -80,7 +81,9 @@ with `Retry-After`. Over a connection cap, the connection receives a *Notice of 
 and is closed.
 
 Everything refused is counted in `talaan_throttled_total{protocol,reason}` and shown in the
-dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts.
+dashboard's *Protection* row; `TalaanLoginLockouts` alerts on a wave of lockouts. From 0.5.1,
+`TalaanPasswordCheckBusy` and `TalaanPasswordCheckTimeouts` fire when password checks are turned
+away or time out ([alerts](monitoring.md#the-alerts)).
 
 > **ℹ️ Note**
 >

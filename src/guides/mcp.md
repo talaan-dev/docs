@@ -22,6 +22,7 @@ Helm: `--set modules.mcp=true` (and `--set mcp.allowWrites=true` for writes).
 
 The client sends `Authorization: Bearer <api token>` (as the admin) or `Basic` (as a user):
 
+<!-- e2e: id=mcp-claude needs=skip:needs-claude-cli -->
 ```sh
 claude mcp add --transport http talaan https://talaan.example.org/mcp \
   --header "Authorization: Bearer $TALAAN_API_TOKEN"
@@ -68,6 +69,7 @@ Results are capped at 50 by default, 500 at most.
 
 ## Try it without a server
 
+<!-- e2e: id=mcp-demo needs=skip:build-box -->
 ```sh
 git clone https://github.com/talaan-dev/talaan-mcp && cd talaan-mcp
 cargo run --example demo

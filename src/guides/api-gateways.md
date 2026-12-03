@@ -9,7 +9,7 @@ called *forward auth*. Talaan can answer that question. The gateway sends it the
 ```text
 client ──► gateway ──► your app
               │  ▲
-   Authorization │ 200 + X-Talaan-User / -Dn / -Groups
+   Authorization │ 200 + X-Talaan-User / -Dn / -Group-Dns
               ▼  │     (or 401, 403, 429)
             Talaan  /gateway/auth
 ```
@@ -30,8 +30,9 @@ trusted_proxies = ["10.42.0.0/16"] # your gateway's addresses (see below)
 
 Or `talaan config enable gateway`. With Helm:
 
+<!-- e2e: id=gateway-helm needs=k8s after=k8s-install -->
 ```sh
-helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan --reuse-values \
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.gateway=true --set 'gateway.trustedProxies={10.42.0.0/16}'
 ```
 
@@ -42,15 +43,20 @@ the `gateway` feature: `cargo build --release --features gateway`.
 
 | Endpoint | For | Who decides on groups |
 |---|---|---|
-| `/gateway/auth?group=admins&group=ops&mode=any` | Traefik, nginx, Caddy, APISIX, Kong (forward auth) | Talaan, from the query (`mode=all` needs every group; the default is any) |
-| `/gateway/auth/<original path>` | Envoy, Emissary, Istio `ext_authz` (HTTP) | the gateway, from `X-Talaan-Groups`; the query is ignored so a client cannot choose its own policy |
+| `/gateway/auth?group=cn=admins,ou=groups,dc=example,dc=org&group=cn=ops,ou=groups,dc=example,dc=org&mode=any` | Traefik, nginx, Caddy, APISIX, Kong (forward auth) | Talaan, from the query (`mode=all` needs every group; the default is any) |
+| `/gateway/auth/<original path>` | Envoy, Emissary, Istio `ext_authz` (HTTP) | the gateway, from `X-Talaan-Group-Dns`; the query is ignored so a client cannot choose its own policy |
 
-A group is a name (`admins`) or a full DN (`cn=admins,ou=groups,dc=example,dc=org`).
+Name groups by DN: `?group=cn=admins,ou=groups,dc=example,dc=org`. A bare name (`?group=admins`)
+must be the `cn` of exactly one group in the directory (from 0.5.1). If none or several match, it
+matches nobody and Talaan logs an error naming the group on every request, so check the log after
+deploying a policy. (Before 0.5.1, a bare name matched any group with that name, so a user who may
+create groups somewhere could pass with a look-alike.)
 
 **Answers:**
 
-- **200** with `X-Talaan-User`, `X-Talaan-Dn` and `X-Talaan-Groups` (comma-separated names of
-  the user's direct groups). Pass these on to your app.
+- **200** with `X-Talaan-User`, `X-Talaan-Dn`, `X-Talaan-Group-Dns` (the user's group DNs,
+  separated by `;`: authorize on these) and `X-Talaan-Groups` (comma-separated names, kept for
+  compatibility only: two groups in different branches can share a name). Pass them on to your app.
 - **401** with `WWW-Authenticate: Basic`: no login, or a wrong one.
 - **403**: logged in, but not in a required group.
 - **429** with `Retry-After`: the account or address is locked out.
@@ -78,8 +84,8 @@ http:
   middlewares:
     talaan:
       forwardAuth:
-        address: "http://talaan.talaan.svc:8080/gateway/auth?group=admins"
-        authResponseHeaders: ["X-Talaan-User", "X-Talaan-Groups"]
+        address: "http://talaan.talaan.svc:8080/gateway/auth?group=cn=admins,ou=groups,dc=example,dc=org"
+        authResponseHeaders: ["X-Talaan-User", "X-Talaan-Group-Dns"]
 ```
 
 **nginx**
@@ -87,7 +93,7 @@ http:
 ```nginx
 location = /_auth {
     internal;
-    proxy_pass http://talaan:8080/gateway/auth?group=admins;
+    proxy_pass http://talaan:8080/gateway/auth?group=cn=admins,ou=groups,dc=example,dc=org;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
 }
@@ -103,8 +109,8 @@ location / {
 
 ```caddy
 forward_auth talaan:8080 {
-    uri /gateway/auth?group=admins
-    copy_headers X-Talaan-User X-Talaan-Groups
+    uri /gateway/auth?group=cn=admins,ou=groups,dc=example,dc=org
+    copy_headers X-Talaan-User X-Talaan-Group-Dns
 }
 ```
 
@@ -118,7 +124,7 @@ spec:
   auth_service: "talaan.talaan.svc:8080"
   path_prefix: "/gateway/auth"
   allowed_request_headers: ["authorization"]
-  allowed_authorization_headers: ["x-talaan-user", "x-talaan-groups"]
+  allowed_authorization_headers: ["x-talaan-user", "x-talaan-group-dns"]
 ```
 
 ## Gateways that already speak LDAP
@@ -128,8 +134,8 @@ Talaan's LDAP port as described in [Integrations](integrations.md).
 
 ## How it was checked
 
-The talaan-gateway crate has its own tests against a real directory. The binary was checked by
-hand against a running server. A user in `devs` got 200 with the three headers, `?group=devs`
-gave 200, `?group=ops` gave 403, a wrong password and a missing login gave 401, and the Envoy
-path gave 200 without reading the query. An end-to-end test is planned for the 0.3.0 release
-(`talaan-e2e/tests/gateway.rs`).
+The talaan-gateway crate has its own tests against a real directory, DN matching and bare-name
+resolution included (0.5.1). On 0.4 the binary was checked by hand against a running server: a
+user in `devs` got 200, `?group=devs` gave 200, `?group=ops` gave 403, a wrong password and a
+missing login gave 401, and the Envoy path gave 200 without reading the query. There is no
+end-to-end test against a real gateway yet ([where we are](../about/where-we-are.md)).

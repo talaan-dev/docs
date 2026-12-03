@@ -29,7 +29,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/probl
 |---|---|---|
 | `GET /api/v1/search` | `base` (default suffix), `scope` = `base`\|`one`\|`sub`\|`children`, `filter` (LDAP syntax), `attrs` (comma list, `*`, `+`), `asOf` (seq or RFC 3339) | `[{ "dn": "...", "attributes": { "cn": ["..."] } }]` |
 | `GET /api/v1/history` | `dn` | the entry's events, oldest first |
-| `GET /api/v1/events` | `after` (seq, default 0), `limit` (max 1000) | events after `after`, secrets removed |
+| `GET /api/v1/events` | `after` (seq, default 0), `limit` (max 1000) | events after `after`, secrets removed; the admin and (from 0.5.2) directory managers, who may read and write everything |
 | `GET /api/v1/backup` | `after`, `limit` | raw events **with password hashes**; admin only. The `X-Talaan-Head` header carries the newest sequence number (replicas use it to report lag) |
 
 An event:
@@ -67,7 +67,7 @@ Supported filters: `<attr> eq "<value>"`, joined with `and`, on `id`, `userName`
 | `displayName` | `cn` |
 | `emails[].value` | `mail` |
 | `password` (write only) | `userPassword` (hashed) |
-| `active` | `false` sets `pwdAccountLockedTime` (login disabled) |
+| `active` | `false` sets `pwdAccountLockedTime` (login disabled). With `[access] admin_only_account_state` (0.5.2 opt-in, default from 0.6.0) only the admin (or the API token) changes it; another caller gets 403 |
 | `externalId`, `title`, `phoneNumbers` | `scimExternalId`, `title`, `telephoneNumber` |
 | Group `displayName` | `cn` (DN `cn=<name>,ou=groups,<suffix>`) |
 | Group `members[].value` | `member` (the user's DN) |

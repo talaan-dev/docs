@@ -127,6 +127,7 @@ security protocol StartTLS, bind DN of a service account, user search base
 admin filter `(memberOf=cn=gitea-admins,ou=groups,dc=example,dc=org)`, username attribute `uid`,
 first name `givenName`, surname `sn`, email `mail`. Or from the command line:
 
+<!-- e2e: id=integrations-gitea needs=skip:third-party-app -->
 ```sh
 gitea admin auth add-ldap --name talaan --security-protocol starttls \
   --host talaan.example.org --port 3389 \
@@ -209,6 +210,7 @@ connection. The test ran with `start_tls = false`.
 
 Enable the *LDAP user and group backend* app, then:
 
+<!-- e2e: id=integrations-nextcloud needs=skip:third-party-app -->
 ```sh
 occ ldap:create-empty-config                 # prints the config id, e.g. s01
 occ ldap:set-config s01 ldapHost talaan.example.org

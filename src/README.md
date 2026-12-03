@@ -7,8 +7,9 @@ users, groups and logins, written in Rust. Like a good *talaan*, it never forget
 change is kept, so you can ask the directory what it looked like at any moment, see who
 changed an entry and when, and restore it to any point in time.
 
+<!-- e2e: id=readme-docker-run needs=skip:starts-the-image-itself -->
 ```sh
-docker run -p 3389:3389 -p 8080:8080 -e TALAAN_ADMIN_PASSWORD='a-long-passphrase' ghcr.io/talaan-dev/talaan
+docker run -p 3389:3389 -p 8080:8080 -e TALAAN_ADMIN_PASSWORD='a-long-admin-passphrase' ghcr.io/talaan-dev/talaan
 ```
 
 ## At a glance

@@ -53,7 +53,7 @@ Examples use `dc=example,dc=org`, LDAP on `localhost:3389`, HTTP on `localhost:8
 | Add from a file | `ldapadd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" -f users.ldif` |
 | Change an attribute | `ldapmodify ... ` with `changetype: modify` / `replace: mail` |
 | Rename / move | `ldapmodrdn -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" -r uid=juan,ou=people,dc=example,dc=org uid=juan.dc` |
-| Change your password | `ldappasswd -H ldap://localhost:3389 -ZZ -D uid=juan,ou=people,dc=example,dc=org -W -A -S` |
+| Change your password | `ldappasswd -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W -A -S` |
 | Reset someone's password (generated) | `ldappasswd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -w "$PW" uid=juan,ou=people,dc=example,dc=org` |
 | Use StartTLS | add `-ZZ` |
 | Log in with a client certificate (0.3.0) | `LDAPTLS_CERT=me.crt LDAPTLS_KEY=me.key ldapwhoami -H ldaps://localhost:3636 -Y EXTERNAL` |
