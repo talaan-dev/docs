@@ -78,6 +78,32 @@ image, so a `data_dir` in `talaan.toml` wins. *Planned.*
   # ReadWritePaths=/srv/talaan
   ```
 
+### Stale `pwdReset: TRUE` marks now lock users into a password change · *planned*
+
+0.6.0 enforces `pwdReset: TRUE` ("must change at next login"): until the person changes their
+own password, everything but that gets LDAP error 53. Entries migrated from OpenLDAP may still
+carry the mark from old resets nobody followed up, and up to 0.5.x it did nothing. **Before
+upgrading,** find them as the admin:
+
+```sh
+ldapsearch -H ldap://talaan:3389 -D cn=admin,dc=example,dc=org -W \
+  -b dc=example,dc=org '(pwdReset=TRUE)' dn
+```
+
+For each one that shouldn't have to change its password, remove the mark:
+
+```sh
+ldapmodify -H ldap://talaan:3389 -D cn=admin,dc=example,dc=org -W <<'LDIF'
+dn: uid=juan,ou=people,dc=example,dc=org
+changetype: modify
+delete: pwdReset
+LDIF
+```
+
+SSSD and `pam_ldap` can't prompt for the change until 0.7.0, so a marked user who signs in only
+through them is stuck until they change the password in the web UI or with `ldappasswd -A -S`.
+`talaan-migrate`'s dry run warns about marked entries when you import. *Planned.*
+
 ## Changes in behaviour
 
 ### Search limits are on by default · *planned*
