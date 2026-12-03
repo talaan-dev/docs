@@ -18,8 +18,10 @@ checked with `promtool` against a real Prometheus.
 | **Overview** | throughput, error ratio, search p99, open connections, entries, log position | Is it healthy right now? |
 | **Throughput** | operations/s by type; writes/s by kind | How busy is it? Who is writing? |
 | **Latency** | p50/p95/p99 by operation; average by operation; search latency heatmap | Is it fast? Is it getting slower? |
-| **Errors and security** | non-success results by code; failed binds | What is failing? Is someone guessing passwords? |
+| **Errors and security** | non-success results by code; failed binds; LDAP logins by transport (0.6.0) | What is failing? Is someone guessing passwords? Which clients still send passwords in clear text? |
 | **Directory and integrations** | entries; connections; webhook deliveries | Is it growing? Are webhooks getting through? |
+| **Protection** | throttled requests by reason; lockouts and rate-limited requests in the last hour | Are the limits and lockouts holding someone back? |
+| **Replication (read replicas)** | replica lag; seconds since the last successful poll; log position, primary vs replicas | Are the replicas keeping up? |
 | **Resources** | memory and CPU (Kubernetes, from cAdvisor) | Does it need more room? |
 
 ### Install it
