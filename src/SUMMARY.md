@@ -43,6 +43,7 @@
 - [HTTP API and SCIM](reference/http-api.md)
 - [LDAP support](reference/ldap-support.md)
 - [Changelog](reference/changelog.md)
+- [Security advisories](reference/security-advisories.md)
 
 # Under the hood
 
