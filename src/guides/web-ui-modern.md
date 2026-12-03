@@ -66,8 +66,10 @@ Open **Me**, then **Change password**.
 
 1. Type your **current** password. It is checked like a sign-in, so a wrong one counts towards
    the account lockout.
-2. Type the new password twice. The checklist shows the rules as you type, but the server has the
-   last word: if it refuses the password, the message under the field says why.
+2. Type the new password twice. The checklist shows your server's
+   [password rules](security.md) as you type, and only the ones it has: a minimum
+   length, how many kinds of character, or *Does not contain your username or name*. The server
+   has the last word: if it refuses the password, the message under the field says why.
 3. Press **Change password**. *Password changed* appears. You stay signed in here; other
    browsers and devices are signed out.
 
