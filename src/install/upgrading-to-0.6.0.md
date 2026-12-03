@@ -204,7 +204,8 @@ In a cluster, during the rolling upgrade, a reset may not mark the account until
 (planned for 0.7.0). We tested both on Debian 12 (sssd 2.8.2, nslcd 0.9.12):
 
 - **SSSD** (with `ldap_default_bind_dn`): the login **succeeds** normally, with no prompt or
-  warning, so the change isn't asked for there.
+  warning. **SSSD users are not forced to change their password until 0.7.0**; only the web UI and
+  clients like `nslcd` hold them to it.
 - **nss-pam-ldapd (`nslcd`)**: the login **fails** with the usual "Authentication failure", and
   nslcd's log says `Server is unwilling to perform: change your password first`. Leave the option
   off for these users.
