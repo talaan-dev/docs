@@ -11,7 +11,7 @@
 TLS uses rustls (no OpenSSL). Certificates are PEM files; on Kubernetes use a
 `kubernetes.io/tls` secret, for example from cert-manager.
 
-**HSTS** (0.6.0, *planned*): when Talaan serves HTTPS itself (`[http] tls_cert` and `tls_key`), every
+**HSTS** (0.6.0, *not released yet*): when Talaan serves HTTPS itself (`[http] tls_cert` and `tls_key`), every
 response on that port carries `Strict-Transport-Security: max-age=31536000`, so browsers don't fall
 back to plain HTTP for a year. Plain HTTP never sends it, so behind a proxy or ingress that ends TLS,
 set the header there. `[http] hsts_max_age` changes the time (`0` turns it off);
