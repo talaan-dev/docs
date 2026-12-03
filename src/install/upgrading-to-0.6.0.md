@@ -107,6 +107,38 @@ logins fail ("Authentication failure") until the password is changed in the web 
 If you are still migrating, `talaan-migrate` 0.4.1 lists marked entries in its report, and
 `--clear-pwd-reset` imports them without the mark. *Planned.*
 
+### Passwords written under a numeric attribute name: find them before upgrading · *done in talaan-core 0.4.13*
+
+Up to 0.5.3, a client that wrote `userPassword` by its OID (`2.5.4.35`) instead of its name stored a
+separate value, **in clear text and readable** by anyone who could read the entry; the real password
+didn't change. Only the admin or a rule that writes every attribute could do it, so this usually means
+a provisioning tool configured with OIDs. 0.6.0 refuses such writes and hides any such value from every
+search, the admin's included, but it **stays in the event log and in backups**.
+
+**Before upgrading,** as the admin, look for them (0.6.0 hides them from this search):
+
+```sh
+ldapsearch -x -LLL -H ldap://talaan:3389 -D cn=admin,dc=example,dc=org -W \
+  -b dc=example,dc=org '(2.5.4.35=*)' dn
+```
+
+Delete each one (this also works after the upgrade, for an entry whose DN you know):
+
+```sh
+ldapmodify -x -H ldap://talaan:3389 -D cn=admin,dc=example,dc=org -W <<'LDIF'
+dn: uid=ora,ou=people,dc=example,dc=org
+changetype: modify
+delete: 2.5.4.35
+LDIF
+```
+
+Then **change those users' passwords**: treat the value as disclosed. The same search and delete work
+for the OIDs of `pwdReset` (`1.3.6.1.4.1.42.2.27.8.1.22`), `pwdAccountLockedTime`
+(`1.3.6.1.4.1.42.2.27.8.1.17`) and `talaanLockedUntil`
+(`2.25.203361157072571637504597907948600948491.1.1`), before or after upgrading; those values aren't
+secret and never had an effect, so deleting them is enough. Tested against 0.5.3 and the fixed build
+(talaan-e2e#12).
+
 ## Changes in behaviour
 
 ### Search limits are on by default · *planned*
