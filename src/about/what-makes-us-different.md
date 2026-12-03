@@ -47,7 +47,7 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 | High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | two-node replication, both accept writes | several instances on a shared backend | multi-master (RFC 4533) |
 | Kubernetes | official Helm chart (OCI) | — | official images + StatefulSet guide (389 DS) | — | official image; third-party manifests | official image | Helm chart mentioned in its HA docs | — |
 | Metrics / tracing | OpenMetrics `/metrics`, OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
-| Password-quality policy | **not yet** (0.6.0) | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
+| Password-quality policy | yes (0.6.0): length, character classes, not the user's own name, must change at next login; no history or `ppolicy` controls | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
@@ -199,7 +199,7 @@ with).
   Directory, Samba AD or FreeIPA.
 - **Several writable masters:** not planned. Talaan has one leader at a time, and any member
   accepts writes and forwards them ([where we are](where-we-are.md)).
-- **Password-quality policy** (length, history, `ppolicy`) and a configurable hash cost: planned for 0.6.0.
+- **Password history and the `ppolicy` controls:** not planned yet. 0.6.0 has [password rules](../guides/security.md#password-rules) (length, character classes, not the user's own name), must change at next login, and a configurable hash cost.
 - **Case-exact matching** for the few attributes that need it: planned for 0.7.0.
 - **Compacting a cluster's history:** planned for 0.7.0; restore-and-seed works today.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or

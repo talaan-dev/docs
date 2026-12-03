@@ -1,6 +1,6 @@
 # Using the modern web UI
 
-> **🚧 New in Talaan 0.6.0: not released yet.** The screenshots use sample data. To turn the modern UI
+> New in Talaan 0.6.0. The screenshots use sample data. To turn the modern UI
 > on, see [Choosing a web UI](choosing-a-web-ui.md).
 
 The modern web UI is for everyone in the directory: people look each other up and change their
