@@ -8,7 +8,7 @@ checked with `promtool` against a real Prometheus.
 |---|---|
 | [talaan-overview.json](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/grafana/talaan-overview.json) | Grafana dashboard, 25 panels |
 | [talaan-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-alerts.yaml) | 11 Prometheus alert rules |
-| [talaan-spray-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-spray-alerts.yaml) | 2 password-spray alert rules (`TalaanSlowPasswordSpray`, `TalaanIpLocked`); needs 0.6.0. Load it beside `talaan-alerts.yaml` |
+| [talaan-spray-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-spray-alerts.yaml) | 3 login alert rules (`TalaanSlowPasswordSpray`, `TalaanIpLocked`, `TalaanPasswordChecksSkipped`); needs 0.6.0. Load it beside `talaan-alerts.yaml` |
 | [talaan-transport-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-transport-alerts.yaml) | 1 opt-in info rule (`TalaanPlainLdapBinds`); needs 0.6.0. Load it while you move LDAP clients to TLS |
 
 ## The dashboard
@@ -70,7 +70,7 @@ rule_files:
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
 | `TalaanSlowPasswordSpray` | failed logins across the whole release (all members together) above 1 per 10 s for 30 min: a slow guess, spread over members, that stays under the per-account lockout. It counts wrong API tokens too, so check `talaan_logins_total` by `protocol` first; needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
-| `TalaanPasswordChecksSkipped` | a login hit a stored hash too costly to check, so that user can't log in (it looks like a wrong password to them); the server log names the account. Raise `[password] argon2_memory_kib` or `[limits] max_concurrent_hashes`, or reset that password. Needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanPasswordChecksSkipped` | a login hit a stored hash too costly to check, so that user can't log in (it looks like a wrong password to them); the server log names the account. Raise `[password] argon2_memory_kib` or `[limits] max_concurrent_hashes`, or reset that password. In the chart and in `talaan-spray-alerts.yaml`; needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanPlainLdapBinds` | an LDAP client logged in with a clear-text password in the last hour: the evidence to clear before you set `[security] require_tls_for_bind`. Behind a balancer that terminates TLS, binds count as plain: check the network path before acting on it. Opt-in (file `talaan-transport-alerts.yaml`; chart: `alerts.plainLdapBinds.enabled`); needs 0.6.0 (chart 0.7.0) | info |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
