@@ -186,6 +186,9 @@ The person's sign-in still succeeds and doesn't reveal it. Until they change the
 do over LDAP gets error 53 (`unwillingToPerform`) "change your password first", searches
 included**. The admin and the API token are never affected.
 
+In a cluster, during the rolling upgrade, a reset may not mark the account until every member runs
+0.6.0; if it matters, reset again afterwards.
+
 <!-- VERIFY before merge: SSSD and nslcd behaviour, pending the e2e container check (Franco, Kyle). -->
 **It depends on the client** until the password-policy bind control lands (planned for 0.7.0):
 logins that only check the password with a bind (SSSD, Gitea, Grafana) **still succeed and don't
