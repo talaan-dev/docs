@@ -45,7 +45,8 @@ are at the top.
 ## Go back in time
 
 The **time scrubber** at the bottom of the org view shows the organisation as it was on any
-date.
+date. In 0.6.0 it appears for directory managers and the admin, who may read the whole change
+history; other users see the org as it is now. Time travel for everyone is planned for 0.7.0.
 
 - Drag the handle, or focus it and use ← and → to step one change at a time. **Home** jumps to
   the earliest change, **End** back to now.

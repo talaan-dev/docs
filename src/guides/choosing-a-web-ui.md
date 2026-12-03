@@ -11,9 +11,9 @@ time.
 |---|---|---|
 | Built by | [talaan-web](https://github.com/talaan-dev/talaan-web), inside the server | [talaan-web-tailwind](https://github.com/talaan-dev/talaan-web-tailwind), static files that the server serves |
 | Pages | rendered on the server, no scripts | a single-page app (React) |
-| Best for | administrators: browse, search, edit any entry, history, time travel | everyone: an org chart, a time scrubber, their own page and password change; directory managers also get people, groups and history |
+| Best for | administrators: browse, search, edit any entry, history, time travel | everyone: an org chart, their own page and password change; directory managers also get people, groups, history and the time scrubber |
 | Org chart ("who reports to whom") | no | yes, from the `manager` attribute |
-| Time travel | per entry, by change number or time | the whole org view, with a scrubber |
+| Time travel | per entry, by change number or time | the whole org view, with a scrubber (directory managers in 0.6.0; everyone planned for 0.7.0) |
 | Edit any attribute, add and delete entries | yes | no (planned later) |
 | Works with scripts turned off | yes | no |
 | Extra install | none | the UI's files (the Helm chart adds them for you) |
