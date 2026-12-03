@@ -7,7 +7,8 @@ checked with `promtool` against a real Prometheus.
 | File | What |
 |---|---|
 | [talaan-overview.json](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/grafana/talaan-overview.json) | Grafana dashboard, 24 panels |
-| [talaan-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-alerts.yaml) | 5 Prometheus alert rules |
+| [talaan-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-alerts.yaml) | 11 Prometheus alert rules |
+| [talaan-spray-alerts.yaml](https://github.com/talaan-dev/talaan/blob/main/deploy/monitoring/prometheus/talaan-spray-alerts.yaml) | 2 password-spray alert rules (`TalaanSlowPasswordSpray`, `TalaanIpLocked`); needs 0.6.0. Load it beside `talaan-alerts.yaml` |
 
 ## The dashboard
 
@@ -49,6 +50,7 @@ scrape_configs:
       - targets: ["talaan.example.org:8080"]
 rule_files:
   - /etc/prometheus/talaan-alerts.yaml
+  - /etc/prometheus/talaan-spray-alerts.yaml   # 0.6.0 and later
 ```
 
 
