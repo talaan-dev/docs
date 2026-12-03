@@ -79,9 +79,12 @@ forbid_uid = false       # true: may not contain the user's own uid, cn or mail 
   to check. Only the configured admin may import hashes: from anyone else, a value that looks
   like a hash is taken as a plain-text password and checked.
 
-**Before turning the rules on,** check what sets passwords in plain text: a provisioning tool, a
-script, Keycloak's LDAP sync. Each must now generate passwords that pass, or it gets error 19 (LDAP)
-or `400` (SCIM).
+**The default minimum of 8 characters is a change.** Up to 0.5.x, provisioning over LDAP or SCIM
+and the admin's resets accepted a password of any length. From 0.6.0 they get error 19 (LDAP) or
+`400` (SCIM) for a shorter one. Check what sets passwords in plain text (a provisioning tool, a
+script, Keycloak's LDAP sync) before upgrading, and before tightening the rules. The way out: longer
+passwords, a server-generated one (Password Modify without a new password), or a lower
+`min_length` (at least 1).
 
 ### The hash cost (Argon2id)
 
