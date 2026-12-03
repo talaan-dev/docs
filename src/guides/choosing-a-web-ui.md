@@ -1,8 +1,6 @@
 # Choosing a web UI
 
-> **🚧 Planned for 0.6.0: not released yet.** This page describes the plan. Nothing here works on
-> Talaan 0.5.x, and names may still change before 0.6.0. Until then, use the
-> [classic web UI](web-ui.md).
+> **🚧 New in Talaan 0.6.0: not released yet.** On Talaan 0.5.x, use the [classic web UI](web-ui.md).
 
 From 0.6.0, Talaan offers two web UIs at `/ui`. Both are optional, and you run one of them at a
 time.
@@ -31,7 +29,7 @@ mostly edit entries by hand, or need a UI with no scripts.
 modules:
   web: true
 web:
-  ui: tailwind               # planned for chart 0.7.0 (Talaan 0.6.0); default: classic
+  ui: tailwind               # chart 0.7.0 (Talaan 0.6.0); default: classic
   sessionSecretKey: web-session-secret
   uiImage:
     tag: "0.1.0"             # required: the UI version to run
@@ -63,7 +61,7 @@ Put the UI's built files in a directory, and point Talaan at it:
 web = true
 
 [web]
-ui = "tailwind"                    # planned for 0.6.0; default "classic"
+ui = "tailwind"                    # Talaan 0.6.0; default "classic"
 assets_dir = "/srv/talaan-ui"      # the built files (index.html and assets/)
 session_secret_file = "/etc/talaan/web-session.key"
 ```

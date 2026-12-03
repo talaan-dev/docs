@@ -117,7 +117,7 @@ The entry shows the change at once, and its history records you as the one who m
 ### 9. Set a password, unlock an account
 
 On a person's entry, *New password* and *Set password* replace the password (it must meet the
-server's [password rules](security.md), 8 characters or more by default; it is stored as an
+server's [password rules](security.md#password-rules), 8 characters or more by default; it is stored as an
 Argon2id hash and never shown). On **your own** entry you also type
 your current password (from 0.5.1): a wrong one counts as a failed login, and your other web
 sessions end once the change is made. An administrator setting someone else's password does not
@@ -129,7 +129,8 @@ says so in a red bar, and *Unlock account* lifts the lock at once.
 it, and never for your own password) makes the person choose a new password before anything else.
 They land on *Change your password* ("Your password was reset. Choose a new one to continue.")
 right after logging in, and every other page sends them back there until they've changed it. Linux
-logins through `nslcd` fail until then, while SSSD logins still let them in, until 0.7.0.
+logins through `nslcd` fail until then, while SSSD logins still let them in, until 0.7.0
+([details](../install/upgrading-to-0.6.0.md)).
 
 ![A locked account, with a new password typed in and the Unlock button](images/web-ui/10-change.png)
 

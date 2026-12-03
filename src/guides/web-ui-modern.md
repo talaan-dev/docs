@@ -1,8 +1,7 @@
 # Using the modern web UI
 
-> **🚧 Planned for 0.6.0: not released yet.** The screenshots come from the UI's prototype, which
-> runs on sample data. Details may change before 0.6.0. To turn the modern UI on, see
-> [Choosing a web UI](choosing-a-web-ui.md).
+> **🚧 New in Talaan 0.6.0: not released yet.** The screenshots use sample data. To turn the modern UI
+> on, see [Choosing a web UI](choosing-a-web-ui.md).
 
 The modern web UI is for everyone in the directory: people look each other up and change their
 own password, and administrators see the whole organisation, its history, groups and the cluster.
@@ -70,7 +69,7 @@ Open **Me**, then **Change password**.
 1. Type your **current** password. It is checked like a sign-in, so a wrong one counts towards
    the account lockout.
 2. Type the new password twice. The checklist shows your server's
-   [password rules](security.md) as you type, and only the ones it has: a minimum
+   [password rules](security.md#password-rules) as you type, and only the ones it has: a minimum
    length, how many kinds of character, or *Does not contain your username or name*. The server
    has the last word: if it refuses the password, the message under the field says why.
 3. Press **Change password**. *Password changed* appears. You stay signed in here; other
@@ -142,7 +141,7 @@ sits at the top of a suffix.
 | Backups, the raw log, configuration | yes | no | no |
 
 Resetting someone else's password follows the access rules for everyone (see
-[above](#reset-someone-elses-password)). Planned for 0.6.0.
+[above](#reset-someone-elses-password)).
 
 ### The administrator pages
 
