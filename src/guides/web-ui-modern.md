@@ -92,10 +92,9 @@ you don't see it.
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
    new password. **Must change at next login** makes the person choose a new password before they
    can do anything else here. It appears only when your Talaan server supports it.
-   <!-- VERIFY before merge: the option's default (Kyle) and SSSD/nslcd behaviour (e2e check). -->
-   Until 0.7.0 it depends on the client: logins that only check the password (SSSD, Gitea,
-   Grafana) still let the person in without asking, and clients that search as the person after
-   signing in (`nslcd`) refuse them until they change it here or with `ldappasswd`.
+   It's unchecked by default: until 0.7.0, Linux logins through `nslcd` (nss-pam-ldapd) fail
+   until the person changes the password, while SSSD logins still let them in without asking.
+   Turn it on for people who sign in through this web UI.
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
    anywhere you can see it again, so pass it to the person now.
 4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
