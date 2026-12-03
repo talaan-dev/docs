@@ -440,7 +440,7 @@ acknowledged, so write speed is set by the slowest storage among that majority. 
 local storage (SSD or NVMe) for cluster members**; on Kubernetes, a local or SSD-backed StorageClass.
 
 Raft wants low-latency storage and enough CPU for each member. Under heavy load the leader may log
-Raft append timeouts while it retries; the data stays consistent, and every member still applies every
+Raft append timeouts while it retries; the data stays consistent, and every member still applies every acknowledged
 write. Parallel writers aren't faster than one today, because changes are applied one at a time. On
 slow or overloaded network storage (replicated spinning disks, for example), throughput drops sharply. A CI test
 measures cluster write throughput
