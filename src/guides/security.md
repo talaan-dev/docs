@@ -11,6 +11,33 @@
 TLS uses rustls (no OpenSSL). Certificates are PEM files; on Kubernetes use a
 `kubernetes.io/tls` secret, for example from cert-manager.
 
+**HSTS** (0.6.0, *not released yet*): when Talaan serves HTTPS itself (`[http] tls_cert` and `tls_key`), every
+response on that port carries `Strict-Transport-Security: max-age=31536000`, so browsers don't fall
+back to plain HTTP for a year. Plain HTTP never sends it, so behind a proxy or ingress that ends TLS,
+set the header there. `[http] hsts_max_age` changes the time (`0` turns it off);
+`hsts_include_subdomains` and `hsts_preload` add those directives. Preload also needs
+`include_subdomains` and a year or more, or the server refuses to start. Turn on
+`include_subdomains` only if every subdomain of the host serves HTTPS.
+
+Behind an ingress or proxy that terminates TLS, Talaan sees plain HTTP and sends no HSTS: **set it
+at your ingress or proxy.** ingress-nginx, for example, sends it by default for hosts with TLS, with
+`includeSubDomains`, so every subdomain of that host must serve HTTPS too (the controller's `hsts*`
+settings). With Traefik, add a headers middleware:
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hsts
+spec:
+  headers:
+    stsSeconds: 31536000
+```
+
+and reference it from the route (`traefik.ingress.kubernetes.io/router.middlewares:
+<namespace>-hsts@kubernetescrd` on an Ingress). Browsers ignore HSTS on a host that is an IP
+address (`https://10.0.0.5:8080`), so use a name.
+
 ## Ways to log in
 
 | Method | Notes |

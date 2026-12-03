@@ -6,7 +6,10 @@ log holds every change, a single backup can restore the directory to *any* momen
 > **⚠️ Warning**
 >
 > Backups contain password **hashes** (Argon2id), so restored users can still log in. Talaan
-> writes backup files with mode `0600`; keep them as carefully as the server itself.
+> writes backup files with mode `0600`; keep them as carefully as the server itself, **in a
+> directory only the admin can read**. The file mode alone isn't enough: Windows doesn't apply
+> it, and `-o -` (to standard output) gets whatever your shell's redirection creates, under its
+> `umask`.
 
 ## Back up
 
@@ -43,6 +46,17 @@ talaan -c /etc/talaan/talaan.toml backup -o backup.jsonl
 systemctl start talaan
 ```
 Reads the data directory directly. It refuses while a server holds the data file.
+
+**If a backup fails** (0.6.0, *not released yet*): `talaan backup -o FILE` writes `FILE.part` and moves it to
+`FILE` only once it's complete, and it never replaces an existing `FILE`. A failure exits with code
+`2` and a message on stderr. Before 0.6.0, a backup that failed early left an empty `FILE`, and
+the next try refused it with "File exists". A backup job should check the exit code, not only that
+the file exists:
+
+- an error before the backup is complete removes `FILE.part`, so just retry;
+- if `FILE` appeared while the backup ran, the complete backup is kept as `FILE.part`, and the
+  message says so: rename it yourself;
+- a `FILE.part` left by a killed run is reported, not overwritten: delete it, then retry.
 
 
 **Kubernetes CronJob**
