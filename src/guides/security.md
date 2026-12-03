@@ -74,6 +74,8 @@ forbid_uid = false       # true: may not contain the user's own uid, cn or mail 
 - **A refused password** gets LDAP `constraintViolation` (19), SCIM `400`, or a message in the web
   UI, which names the rule that failed (for example `password policy: at least 12 characters`),
   never the password.
+- **After a reset with "must change at next login",** the new password must really be new: the
+  one the person was given is refused (error 19), and the mark stays until they choose another.
 - **A generated password** (Password Modify without a new one) is 24 characters, or the minimum if
   that's higher, and meets the rules. If the rules can't be met by a generated password, the request
   fails and asks you to give the new password.
@@ -103,9 +105,10 @@ argon2_parallelism = 1       # the floor; at most 16
 
 A value below the floor or above the cap stops the server from starting.
 
-- **Existing hashes are re-made at each user's next successful login** with the new cost, so
-  raising it needs no password reset. The login itself never fails because of this. In a cluster
-  it happens on the leader, and the user's other web sessions end once.
+- **Existing hashes are re-made at each user's next successful login** with the configured cost
+  (weaker ones, hashes from other directories, and imported ones that need more memory than the
+  server budgets), so raising it needs no password reset. The login itself never fails because of
+  this. In a cluster it happens on the leader, and the user's other web sessions end once.
 - **Each check takes this much memory, and takes longer.** Up to `[limits] max_concurrent_hashes`
   checks run at once (when it's `0`: the number of CPUs, at most 4). **Talaan refuses to start
   when `argon2_memory_kib` times that number, plus 64 MiB for the rest of the server, is more than
@@ -114,8 +117,11 @@ A value below the floor or above the cap stops the server from starting.
   64 MiB per check and 4 at once needs a limit of at least 320 MiB; the default (19 MiB, 4 at
   once) needs 140 MiB. Lower `max_concurrent_hashes` rather than the cost if memory is short:
   extra logins wait, then get `busy`.
-- **A stored hash above the caps is never checked**, and importing one is refused, so one hostile
-  hash can't make each login to its account allocate gigabytes.
+- **The memory stays within that budget, whatever the stored hashes ask for.** A check holds a
+  share of the concurrent slots in proportion to its hash's memory, and a stored hash that needs
+  more than all of them together (`argon2_memory_kib` times `max_concurrent_hashes`), or more
+  than the caps, is never checked; importing one is refused. So one hostile hash can't make each
+  login to its account allocate gigabytes.
 
 ## Login lockout
 
