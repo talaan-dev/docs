@@ -78,7 +78,7 @@ create groups somewhere could pass with a look-alike.)
       auth_request /_auth;
       auth_request_set $talaan_reason $upstream_http_x_talaan_reason;
       error_page 403 = @talaan_denied;
-      # ...
+      proxy_pass http://app;   # the app must be proxied: a `return` here would skip auth_request
   }
   location @talaan_denied {
       if ($talaan_reason = "password-change-required") {
