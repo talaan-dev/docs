@@ -44,6 +44,70 @@ an account that exists and is not disabled or locked.
 **Disabled accounts** (`pwdAccountLockedTime` set, or `active: false` over SCIM) cannot log
 in; they fail exactly like a wrong password, so attackers cannot tell them apart.
 
+## Password rules
+
+> **🚧 Planned for Talaan 0.6.0: not released yet.** The design is settled
+> ([talaan-core#25](https://github.com/talaan-dev/talaan-core/pull/25)); the server's settings may
+> still be renamed before 0.6.0 is tagged. Up to 0.5.x there are no rules, and the hash cost is fixed.
+
+Every new password must meet the rules, wherever it is set: LDAP add and modify, Password Modify,
+SCIM and both web UIs. **The admin's resets and provisioning count too.** Existing passwords keep
+working; the rules apply the next time one is set.
+
+```toml
+[password]
+min_length = 8           # in characters, not bytes
+max_length = 1024
+require_classes = 0      # how many of: lowercase, uppercase, digits, other (0 to 4)
+forbid_uid = false       # true: may not contain the user's own uid, cn or mail name
+```
+
+- **Lengths count characters**, so `пароль` is 6, not 12. Passwords aren't normalized: what the
+  user types is what is checked and stored.
+- **The classes** are ASCII `a-z`, `A-Z` and `0-9`; everything else, accented letters and spaces
+  included, counts as "other".
+- **`forbid_uid`** refuses a password that contains, in any case, any of the entry's `uid` or `cn`
+  values or the part of a `mail` before the `@`. Names shorter than 3 characters are ignored.
+- **A refused password** gets LDAP `constraintViolation` (19), SCIM `400`, or a message in the web
+  UI, which names the rule that failed (for example `password policy: at least 12 characters`),
+  never the password.
+- **A generated password** (Password Modify without a new one) is 24 characters, or the minimum if
+  that's higher, and always meets the rules.
+- **Hashes the admin imports are exempt:** a `userPassword` that is already a hash (`{ARGON2}`,
+  `{SSHA}` and the other [migrated schemes](migration.md)) isn't checked, because there is nothing
+  to check. Only the configured admin may import hashes: from anyone else, a value that looks
+  like a hash is taken as a plain-text password and checked.
+
+**Before turning the rules on,** check what sets passwords in plain text: a provisioning tool, a
+script, Keycloak's LDAP sync. Each must now generate passwords that pass, or it gets error 19 (LDAP)
+or `400` (SCIM).
+
+### The hash cost (Argon2id)
+
+Passwords are stored as Argon2id hashes. The default cost is the OWASP minimum, and you can only
+raise it:
+
+```toml
+[password]
+argon2_memory_kib = 19456    # 19 MiB per check (the floor); at most 1048576 (1 GiB)
+argon2_iterations = 2        # the floor; at most 10
+argon2_parallelism = 1       # the floor; at most 16
+```
+
+A value below the floor or above the cap stops the server from starting.
+
+- **Existing hashes are re-made at each user's next successful login** with the new cost, so
+  raising it needs no password reset. The login itself never fails because of this. In a cluster
+  it happens on the leader, and the user's other web sessions end once.
+- **Each check takes this much memory, and takes longer.** Up to `[limits] max_concurrent_hashes`
+  checks run at once, so size the memory limit as about **35 MiB plus `argon2_memory_kib` times
+  `max_concurrent_hashes`**. For example, 64 MiB per check and 4 at once needs about 291 MiB.
+  Too little, and the kernel stops the server under a burst of logins. Lower
+  `max_concurrent_hashes` rather than the cost if memory is short: extra logins wait, then get
+  `busy`.
+- **A stored hash above the caps is never checked**, and importing one is refused, so one hostile
+  hash can't make each login to its account allocate gigabytes.
+
 ## Login lockout
 
 Repeated failed logins lock the account, and separately the client address:

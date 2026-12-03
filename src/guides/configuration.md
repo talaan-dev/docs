@@ -114,6 +114,15 @@ role = "primary"                             # primary | replica | auto
 # [cluster.members]                          # the founding members, the same list on every member
 # 1 = { raft_url = "https://t-0.t-headless.ns.svc:7946", ldap_url = "ldap://t-0.t-headless.ns.svc:3389", api_url = "https://t-0.t-headless.ns.svc:8080" }
 
+# [password]                                # 0.6.0: rules for new passwords, and the hash cost
+# min_length = 8                             # characters, not bytes
+# max_length = 1024
+# require_classes = 0                        # of lowercase, uppercase, digits, other (0 to 4)
+# forbid_uid = false                         # true: may not contain the user's uid, cn or mail name
+# argon2_memory_kib = 19456                  # stronger only: at least these three, at most 1 GiB / 10 / 16
+# argon2_iterations = 2
+# argon2_parallelism = 1
+
 [access]
 keep_default_rules = true
 admin_only_account_state = false             # 0.5.2: true = only the admin (or the API token) locks, unlocks or
@@ -200,6 +209,24 @@ Rules checked at start:
 | `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start |
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
 | `hash_wait_ms` | how long a check waits for a free slot (default 2000); up to 64 wait, the rest and those that time out get "busy" (LDAP 51, HTTP 429) |
+
+## Password rules (0.6.0, planned)
+
+Explained, with examples, in [Security: password rules](security.md#password-rules).
+
+| Setting | Meaning |
+|---|---|
+| `min_length` | the shortest new password, in characters (not bytes); default 8, at least 1 |
+| `max_length` | the longest, in characters; default 1024. Longer would only cost hashing time |
+| `require_classes` | how many of the 4 classes a new password needs: lowercase `a-z`, uppercase `A-Z`, digits `0-9`, other (anything else); 0 to 4, default 0 |
+| `forbid_uid` | `true`: a new password may not contain any of the entry's `uid` or `cn` values or a `mail` local part (3 characters or more, any case); default `false` |
+| `argon2_memory_kib` | memory per password hash and check, in KiB; default and floor 19456 (19 MiB), at most 1048576 (1 GiB). Size memory as about 35 MiB plus this times `max_concurrent_hashes` |
+| `argon2_iterations` | default and floor 2, at most 10 |
+| `argon2_parallelism` | default and floor 1, at most 16 |
+
+The rules apply to every new plain-text password, the admin's included; hashes the admin imports
+are exempt. A cost below the floor or above the cap stops the server from starting. Raising it
+re-makes each user's hash at their next login.
 
 ## Secrets
 
