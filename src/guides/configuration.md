@@ -30,6 +30,9 @@ listen = "0.0.0.0:3389"
 listen = "0.0.0.0:8080"
 # tls_cert = "/etc/talaan/http.crt"          # 0.4.0: HTTPS on this port (web UI, API, SCIM)
 # tls_key = "/etc/talaan/http.key"
+# hsts_max_age = 31536000                    # 0.6.0: Strict-Transport-Security over HTTPS, seconds; 0 = off
+# hsts_include_subdomains = false            # 0.6.0
+# hsts_preload = false                       # 0.6.0: needs include_subdomains and a max-age of a year or more
 
 [modules]
 api = true
@@ -150,7 +153,8 @@ admin_only_account_state = false             # 0.5.2: true = only the admin (or 
 |---|---|
 | `TALAAN_CONFIG` | config file path |
 | `TALAAN_SUFFIX` | `suffix` |
-| `TALAAN_DATA_DIR` | `data_dir` |
+| `TALAAN_DATA_DIR` | `data_dir`; overrides the file |
+| `TALAAN_DEFAULT_DATA_DIR` | 0.6.0: `data_dir` when neither `TALAAN_DATA_DIR` nor the file sets one (the image and the systemd unit set `/var/lib/talaan`); otherwise `./data` |
 | `TALAAN_ADMIN_DN` | `admin_dn` |
 | `TALAAN_ADMIN_PASSWORD` / `_FILE` | admin password, at least 12 characters |
 | `TALAAN_API_TOKEN` / `_FILE` | Bearer token for the API and SCIM, at least 32 characters |
@@ -158,6 +162,7 @@ admin_only_account_state = false             # 0.5.2: true = only the admin (or 
 | `TALAAN_TLS_CERT`, `TALAAN_TLS_KEY` | PEM certificate chain and key for LDAPS |
 | `TALAAN_CLIENT_CA` | `ldap.client_ca`: CA that signs client certificates (SASL EXTERNAL) |
 | `TALAAN_HTTP_LISTEN` | HTTP address |
+| `TALAAN_HTTP_HSTS_MAX_AGE` | 0.6.0: `http.hsts_max_age`, seconds (default one year; `0` turns HSTS off) |
 | `TALAAN_WEBHOOK_URL`, `TALAAN_WEBHOOK_SECRET` | one webhook target |
 | `TALAAN_LOG` | log filter: `info`, `debug`, `talaan=debug,warn` |
 | `TALAAN_LOG_FORMAT` | `json` or `text` |
