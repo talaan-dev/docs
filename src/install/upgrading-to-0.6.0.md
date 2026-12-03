@@ -2,16 +2,16 @@
 
 <!-- e2e-page: needs=skip:upgrade-steps-for-a-real-installation -->
 
-> **🚧 Draft for Talaan 0.6.0: not released yet.** Each item below says whether it is **planned**
-> (decided, not built yet) or **done** (merged; the item links the change). Names and defaults may
-> still change until 0.6.0 is tagged. This page will be the upgrade checklist at release time.
+> **🚧 Talaan 0.6.0 is not released yet.** Everything on this page is merged and ships in 0.6.0, with
+> the names and defaults shown. Use it to prepare: the checks under "Check these first" can be done on
+> 0.5.x today.
 
 Upgrade from **0.5.2**. If you are on an older version, upgrade to 0.5.2 first, fix its
 warnings (0.6.0 turns most of them into refusals) and follow its security steps.
 
 ## Check these first: they can stop a server from starting
 
-### Web session key under 32 bytes is refused · *planned*
+### Web session key under 32 bytes is refused · *not released yet*
 
 0.5.1 refuses a `[web] session_secret_file` under 16 bytes and warns from 16 to 31. 0.6.0
 refuses anything under 32 (the key `openssl rand -base64 48` makes is 64). If your server logs the 0.5.1 warning, replace the key before
@@ -24,7 +24,7 @@ openssl rand -base64 48 > /etc/talaan/web-session.key
 On Kubernetes, put the new value in the Secret key that `web.sessionSecretKey` names. Web logins
 end once when the key changes.
 
-### Raft in plain HTTP (the 0.4 layout) is refused · *planned*
+### Raft in plain HTTP (the 0.4 layout) is refused · *not released yet*
 
 A cluster with neither `[cluster] raft_listen` nor `[http] tls_cert` sends Raft, password hashes,
 forwarded passwords and the cluster secret unencrypted on the HTTP port. 0.5.x starts it with a
@@ -35,7 +35,7 @@ before upgrading, then
 [rotate the cluster secret](../guides/replication.md#rotating-the-cluster-secret). On Kubernetes,
 chart 0.6.1 already refuses this layout unless `cluster.legacyRaftOnHttpPort=true`.
 
-### `data_dir` in your config file now wins over the image default · *planned*
+### `data_dir` in your config file now wins over the image default · *not released yet*
 
 Up to 0.5.x the container image sets `TALAAN_DATA_DIR=/var/lib/talaan`, and environment variables
 override the config file, so a `data_dir` in a mounted `talaan.toml` was ignored
@@ -61,7 +61,7 @@ there.
 
 **With systemd:** the unit up to 0.5.x sets `TALAAN_DATA_DIR=/var/lib/talaan`, which still wins
 over the file. The 0.6.0 unit sets `TALAAN_DEFAULT_DATA_DIR=/var/lib/talaan` instead, like the
-image, so a `data_dir` in `talaan.toml` wins. *Planned.*
+image, so a `data_dir` in `talaan.toml` wins.
 
 - An **existing install keeps its old unit**: upgrading the binary doesn't replace a unit you copied
   to `/etc/systemd/system`, so nothing changes until you install the new unit.
@@ -78,7 +78,7 @@ image, so a `data_dir` in `talaan.toml` wins. *Planned.*
   # ReadWritePaths=/srv/talaan
   ```
 
-### Stale `pwdReset: TRUE` marks now lock users into a password change · *planned*
+### Stale `pwdReset: TRUE` marks now lock users into a password change · *not released yet*
 
 0.6.0 enforces `pwdReset: TRUE` ("must change at next login", `[password] enforce_must_change`,
 on by default): until the person changes their own password, everything but that gets LDAP error
@@ -105,7 +105,7 @@ What a marked user sees depends on the client: SSSD logins still succeed without
 logins fail ("Authentication failure") until the password is changed in the web UI or with
 `ldappasswd -A -S`.
 If you are still migrating, `talaan-migrate` 0.4.1 lists marked entries in its report, and
-`--clear-pwd-reset` imports them without the mark. *Planned.*
+`--clear-pwd-reset` imports them without the mark.
 
 ### Passwords written under a numeric attribute name: find them before upgrading · *done in talaan-core 0.4.13*
 
@@ -139,7 +139,7 @@ for the OIDs of `pwdReset` (`1.3.6.1.4.1.42.2.27.8.1.22`), `pwdAccountLockedTime
 secret and never had an effect, so deleting them is enough. Tested against 0.5.3 and the fixed build
 (talaan-e2e#12).
 
-### Imported Argon2 hashes above the memory budget stop logging in · *planned*
+### Imported Argon2 hashes above the memory budget stop logging in · *not released yet*
 
 0.6.0 never checks a stored Argon2 hash that needs more memory than the server budgets for password
 checks: `[limits] max_concurrent_hashes` times `[password] argon2_memory_kib`. With the defaults (the
@@ -166,7 +166,7 @@ passwords. Hashes within the budget are re-made at the configured cost at the ne
 
 ## Changes in behaviour
 
-### Search limits are on by default · *planned*
+### Search limits are on by default · *not released yet*
 
 0.5.1 added search limits, off by default. 0.6.0 turns them on (the values recommended for 0.5.1:
 5,000 entries per search, 50,000 for a paged search, 10 s) for everyone but the admin and the
@@ -203,7 +203,7 @@ from an older version, follow 0.5.2's steps too: change passwords (hashes import
 directories, administrator and service accounts that are directory entries first), and remove any optioned `userPassword` as the
 admin. The [changelog](../reference/changelog.md) has the commands.
 
-### Only the admin unlocks or disables accounts · *planned*
+### Only the admin unlocks or disables accounts · *not released yet*
 
 Up to 0.5.x, a user whose access rules let them write every attribute (a "directory manager", or
 a helpdesk with broad write rules) could unlock or disable an account by changing its lock
@@ -222,7 +222,7 @@ start-up warning); 0.6.0 turns it on. Turn it on in 0.5.2 to find out early what
 **Before upgrading,** check whether a helpdesk or a provisioning tool unlocks or disables accounts
 today. Give that job to the admin, or wait for the planned delegated unlock right (0.7.0).
 
-### Password resets follow the access rules · *planned*
+### Password resets follow the access rules · *not released yet*
 
 Whoever an access rule lets **write `userPassword`** on someone else's entry may reset that
 person's password, in the web UIs too (the admin always may). There is no separate "reset" right.
@@ -239,7 +239,7 @@ Resets are audited, and they end the person's web sessions. **After upgrading,**
 `[[acl]]` rules allow `write` on `userPassword` (or `write` with no `attributes`, which includes it),
 because each such rule is now also a reset right in the modern web UI.
 
-### "Choose a new password at the next sign-in" · *planned*
+### "Choose a new password at the next sign-in" · *not released yet*
 
 Whoever resets a password can require the person to choose a new one at their next sign-in:
 
@@ -270,7 +270,7 @@ In a cluster, during the rolling upgrade, a reset may not mark the account until
 User and group lookups (`getent`, `id`) keep working on both. Once the person changes the password
 (in the web UI, or `ldappasswd -A -S`), the next login works on both, with no restart.
 
-### Password rules · *planned*
+### Password rules · *not released yet*
 
 New passwords must meet `[password]` rules wherever they are set: LDAP, Password Modify, SCIM and
 the web UIs, **the admin's resets and provisioning included**. You can require character classes
@@ -282,7 +282,7 @@ SCIM and the admin's resets accepted any length. **Before upgrading,** check tha
 tools and scripts set passwords of 8 characters or more. Otherwise let the server generate one
 (Password Modify without a new password), or set `[password] min_length` lower (at least 1).
 
-### A configurable Argon2id cost · *planned*
+### A configurable Argon2id cost · *not released yet*
 
 `[password]` `argon2_memory_kib`, `argon2_iterations` and `argon2_parallelism` raise the cost of
 password hashing above the OWASP minimum (the default), never below it. Each user's hash is re-made
@@ -293,7 +293,7 @@ memory limit of its container or systemd unit (`MemoryMax=`); the defaults need 
 
 ## New, optional
 
-### A modern web UI · *planned*
+### A modern web UI · *not released yet*
 
 An optional second web UI with an org chart and a page of your own with a password change; directory managers also get a time scrubber. It is one setting:
 `[web] ui = "tailwind"` (chart: `web.ui: tailwind`). The classic UI stays the default. A
