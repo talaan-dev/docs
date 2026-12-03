@@ -171,5 +171,5 @@ missing login gave 401, and the Envoy path gave 200 without reading the query.
 From 0.6.0, CI runs Talaan behind real Traefik (`forwardAuth`), nginx (`auth_request`) and Envoy
 (`ext_authz`): no credentials, a good login (the app sees `X-Talaan-User`), a wrong password, a user
 outside the group (a policy by DN), and must change at next login (the 403, the 303, and nginx's
-documented redirect). Envoy checks the login only, as documented above
-([the workflow](https://github.com/talaan-dev/talaan-e2e/blob/main/.github/workflows/real-gateways.yml)).
+documented redirect). With Envoy (login only, as documented above), CI checks the logins and the
+must-change 403; group policies aren't enforced there ([the workflow](https://github.com/talaan-dev/talaan-e2e/blob/main/.github/workflows/real-gateways.yml)).
