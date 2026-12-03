@@ -19,9 +19,10 @@ set the header there. `[http] hsts_max_age` changes the time (`0` turns it off);
 `include_subdomains` and a year or more, or the server refuses to start. Turn on
 `include_subdomains` only if every subdomain of the host serves HTTPS.
 
-Behind an ingress or proxy that terminates TLS, Talaan sees plain HTTP and sends no HSTS: set it
-there. ingress-nginx sends it by default for hosts with TLS (the controller's `hsts` settings).
-With Traefik, add a headers middleware:
+Behind an ingress or proxy that terminates TLS, Talaan sees plain HTTP and sends no HSTS: **set it
+at your ingress or proxy.** ingress-nginx, for example, sends it by default for hosts with TLS, with
+`includeSubDomains`, so every subdomain of that host must serve HTTPS too (the controller's `hsts*`
+settings). With Traefik, add a headers middleware:
 
 ```yaml
 apiVersion: traefik.io/v1alpha1
