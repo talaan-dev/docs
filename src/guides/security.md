@@ -57,7 +57,7 @@ working; the rules apply the next time one is set.
 ```toml
 [password]
 min_length = 8           # in characters, not bytes
-max_length = 1024
+max_length = 1024        # at least 8, and at least min_length
 require_classes = 0      # how many of: lowercase, uppercase, digits, other (0 to 4)
 forbid_uid = false       # true: may not contain the user's own uid, cn or mail name
 ```
@@ -72,7 +72,8 @@ forbid_uid = false       # true: may not contain the user's own uid, cn or mail 
   UI, which names the rule that failed (for example `password policy: at least 12 characters`),
   never the password.
 - **A generated password** (Password Modify without a new one) is 24 characters, or the minimum if
-  that's higher, and always meets the rules.
+  that's higher, and meets the rules. If the rules can't be met by a generated password, the request
+  fails and asks you to give the new password.
 - **Hashes the admin imports are exempt:** a `userPassword` that is already a hash (`{ARGON2}`,
   `{SSHA}` and the other [migrated schemes](migration.md)) isn't checked, because there is nothing
   to check. Only the configured admin may import hashes: from anyone else, a value that looks

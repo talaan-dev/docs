@@ -116,7 +116,7 @@ role = "primary"                             # primary | replica | auto
 
 # [password]                                # 0.6.0: rules for new passwords, and the hash cost
 # min_length = 8                             # characters, not bytes
-# max_length = 1024
+# max_length = 1024                         # at least 8 and min_length
 # require_classes = 0                        # of lowercase, uppercase, digits, other (0 to 4)
 # forbid_uid = false                         # true: may not contain the user's uid, cn or mail name
 # argon2_memory_kib = 19456                  # stronger only: at least these three, at most 1 GiB / 10 / 16
@@ -217,7 +217,7 @@ Explained, with examples, in [Security: password rules](security.md#password-rul
 | Setting | Meaning |
 |---|---|
 | `min_length` | the shortest new password, in characters (not bytes); default 8, at least 1 |
-| `max_length` | the longest, in characters; default 1024. Longer would only cost hashing time |
+| `max_length` | the longest, in characters; default 1024, at least 8 and at least `min_length`. Longer would only cost hashing time |
 | `require_classes` | how many of the 4 classes a new password needs: lowercase `a-z`, uppercase `A-Z`, digits `0-9`, other (anything else); 0 to 4, default 0 |
 | `forbid_uid` | `true`: a new password may not contain any of the entry's `uid` or `cn` values or a `mail` local part (3 characters or more, any case); default `false` |
 | `argon2_memory_kib` | memory per password hash and check, in KiB; default and floor 19456 (19 MiB), at most 1048576 (1 GiB). Size memory as about 35 MiB plus this times `max_concurrent_hashes` |
