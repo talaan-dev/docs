@@ -11,10 +11,10 @@ warnings (0.6.0 turns most of them into refusals) and follow its security steps.
 
 ## Check these first: they can stop a server from starting
 
-### Web session key under 32 characters is refused · *planned*
+### Web session key under 32 bytes is refused · *planned*
 
-0.5.1 refuses a `[web] session_secret_file` under 16 characters and warns from 16 to 31. 0.6.0
-refuses anything under 32. If your server logs the 0.5.1 warning, replace the key before
+0.5.1 refuses a `[web] session_secret_file` under 16 bytes and warns from 16 to 31. 0.6.0
+refuses anything under 32 (the key `openssl rand -base64 48` makes is 64). If your server logs the 0.5.1 warning, replace the key before
 upgrading:
 
 ```sh
@@ -122,6 +122,12 @@ enumeration, and any provisioning tool that reads the whole directory:
 [limits]
 exempt = ["cn=sync-accounts,ou=groups,dc=example,dc=org"]
 ```
+
+On Kubernetes, the chart's values are `limits.exempt`, and from chart 0.7.0 the limits and
+`acl.adminOnlyAccountState` default to the image's own defaults. **If you upgrade with
+`helm upgrade --reuse-values` from chart 0.6.x**, the old explicit `0` and `false` stay, so the
+limits stay off and the rules still decide about unlocking. Set the values yourself, or upgrade with
+`-f my-values.yaml` instead.
 
 Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SCIM lists are
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
