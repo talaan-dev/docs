@@ -161,7 +161,7 @@ grep -o 'm=[0-9]*,t=[0-9]*,p=[0-9]*' backup.jsonl | sort | uniq -c
 
 If any `m` is above your budget (in KiB), either set `[limits] max_concurrent_hashes` (for example
 `4`) and `[password] argon2_memory_kib` so that their product covers it, sizing the memory limit to
-match ([security guide](../guides/security.md)), or reset those users'
+match ([the hash cost](../guides/security.md#the-hash-cost-argon2id)), or reset those users'
 passwords. Hashes within the budget are re-made at the configured cost at the next login.
 
 ## Changes in behaviour
@@ -276,6 +276,7 @@ New passwords must meet `[password]` rules wherever they are set: LDAP, Password
 the web UIs, **the admin's resets and provisioning included**. You can require character classes
 and forbid the user's own name. A refused password gets LDAP `constraintViolation` (19) or SCIM
 `400`. Hashes the admin imports are exempt, and existing passwords keep working.
+[Password rules](../guides/security.md#password-rules) explains each one.
 
 **The default minimum, 8 characters, is already a change:** up to 0.5.x, provisioning over LDAP or
 SCIM and the admin's resets accepted any length. **Before upgrading,** check that your provisioning
