@@ -70,6 +70,7 @@ rule_files:
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
 | `TalaanSlowPasswordSpray` | failed logins across the whole release (all members together) above 1 per 10 s for 30 min: a slow guess, spread over members, that stays under the per-account lockout. It counts wrong API tokens too, so check `talaan_logins_total` by `protocol` first; needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanPasswordChecksSkipped` | a login hit a stored hash too costly to check, so that user can't log in (it looks like a wrong password to them); the server log names the account. Raise `[password] argon2_memory_kib` or `[limits] max_concurrent_hashes`, or reset that password. Needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanPlainLdapBinds` | an LDAP client logged in with a clear-text password in the last hour: the evidence to clear before you set `[security] require_tls_for_bind`. Behind a balancer that terminates TLS, binds count as plain: check the network path before acting on it. Opt-in (file `talaan-transport-alerts.yaml`; chart: `alerts.plainLdapBinds.enabled`); needs 0.6.0 (chart 0.7.0) | info |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
@@ -96,6 +97,7 @@ Talaan never fires on an older one: its metric is missing there.
 | `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
 | `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each by default) running now (0.5.1) |
 | `talaan_password_checks_max` | gauge | | password checks that may run at once, `[limits] max_concurrent_hashes` (0.5.1) |
+| `talaan_password_checks_skipped_total` | counter | `reason` (over_budget) | logins whose stored hash is too costly to check (more memory than the password checks are budgeted for, or over the caps: 1 GiB, t=10, p=16). They fail like a wrong password, and the server log names the account. Any increase means a user can't log in (0.6.0) |
 | `talaan_password_upgrades_total` | counter | `outcome` (upgraded, busy, changed_meanwhile, failed) | a stored hash re-made at the user's next login: one from another directory, one made with a weaker Argon2 cost than `[password]` sets, or one that needs more memory than the server budgets. `busy`: the password-check queue was full, tried again next time (0.6.0) |
 | `talaan_password_check_waits_total` | counter | | password checks that waited for a free slot (0.5.1) |
 | `talaan_password_check_timeouts_total` | counter | | password checks that waited longer than `[limits] hash_wait_ms` for a slot (0.5.1) |
