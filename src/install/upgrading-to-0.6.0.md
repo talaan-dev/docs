@@ -80,8 +80,9 @@ image, so a `data_dir` in `talaan.toml` wins. *Planned.*
 
 ### Stale `pwdReset: TRUE` marks now lock users into a password change · *planned*
 
-0.6.0 enforces `pwdReset: TRUE` ("must change at next login"): until the person changes their
-own password, everything but that gets LDAP error 53. Entries migrated from OpenLDAP may still
+0.6.0 enforces `pwdReset: TRUE` ("must change at next login", `[password] enforce_must_change`,
+on by default): until the person changes their own password, everything but that gets LDAP error
+53. To keep 0.5.x's behaviour, where the mark does nothing, set `enforce_must_change = false`. Entries migrated from OpenLDAP may still
 carry the mark from old resets nobody followed up, and up to 0.5.x it did nothing. **Before
 upgrading,** find them as the admin:
 
