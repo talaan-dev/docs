@@ -11,7 +11,7 @@ time.
 |---|---|---|
 | Built by | [talaan-web](https://github.com/talaan-dev/talaan-web), inside the server | [talaan-web-tailwind](https://github.com/talaan-dev/talaan-web-tailwind), static files that the server serves |
 | Pages | rendered on the server, no scripts | a single-page app (React) |
-| Best for | administrators: browse, search, edit any entry, history, time travel | everyone: an org chart, a time scrubber, people and groups, self-service password change |
+| Best for | administrators: browse, search, edit any entry, history, time travel | everyone: an org chart, a time scrubber, their own page and password change; directory managers also get people, groups and history |
 | Org chart ("who reports to whom") | no | yes, from the `manager` attribute |
 | Time travel | per entry, by change number or time | the whole org view, with a scrubber |
 | Edit any attribute, add and delete entries | yes | no (planned later) |
