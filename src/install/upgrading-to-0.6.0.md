@@ -103,7 +103,8 @@ LDIF
 What a marked user sees depends on the client: SSSD, Gitea and Grafana logins still succeed
 without asking; clients that search as the user after binding (`nslcd`) fail with error 53 until
 the password is changed in the web UI or with `ldappasswd -A -S`.
-`talaan-migrate`'s dry run warns about marked entries when you import. *Planned.*
+If you are still migrating, `talaan-migrate` 0.4.1 lists marked entries in its report, and
+`--clear-pwd-reset` imports them without the mark. *Planned.*
 
 ## Changes in behaviour
 
