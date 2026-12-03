@@ -101,9 +101,9 @@ delete: pwdReset
 LDIF
 ```
 
-What a marked user sees depends on the client: SSSD, Gitea and Grafana logins still succeed
-without asking; clients that search as the user after binding (`nslcd`) fail with error 53 until
-the password is changed in the web UI or with `ldappasswd -A -S`.
+What a marked user sees depends on the client: SSSD logins still succeed without asking; `nslcd`
+logins fail ("Authentication failure") until the password is changed in the web UI or with
+`ldappasswd -A -S`.
 If you are still migrating, `talaan-migrate` 0.4.1 lists marked entries in its report, and
 `--clear-pwd-reset` imports them without the mark. *Planned.*
 
@@ -187,7 +187,7 @@ because each such rule is now also a reset right in the modern web UI.
 Whoever resets a password can require the person to choose a new one at their next sign-in:
 
 - **in the modern web UI**, with the **Must change at next login** option of **Reset password**
-  (its default in 0.6.0 is still being decided);
+  (unchecked by default in 0.6.0, because `nslcd` logins would fail);
 - **over LDAP**, when the admin writes `pwdReset: TRUE` together with the new `userPassword`;
 - **for every password someone else sets**, provisioning over LDAP and SCIM included, when
   `[password] must_change_after_reset = true` (off by default).
@@ -200,12 +200,17 @@ included**. The admin and the API token are never affected.
 In a cluster, during the rolling upgrade, a reset may not mark the account until every member runs
 0.6.0; if it matters, reset again afterwards.
 
-<!-- VERIFY before merge: SSSD and nslcd behaviour, pending the e2e container check (Franco, Kyle). -->
-**It depends on the client** until the password-policy bind control lands (planned for 0.7.0):
-logins that only check the password with a bind (SSSD, Gitea, Grafana) **still succeed and don't
-ask for the change**; clients that bind as the user and then search with that connection
-(nss-pam-ldapd's `nslcd`, and apps that look up their own entry after login) **fail with error 53**
-until the person changes the password in the web UI or with `ldappasswd -A -S`.
+**What a Linux sign-in does depends on the client** until the password-policy bind control lands
+(planned for 0.7.0). We tested both on Debian 12 (sssd 2.8.2, nslcd 0.9.12):
+
+- **SSSD** (with `ldap_default_bind_dn`): the login **succeeds** normally, with no prompt or
+  warning, so the change isn't asked for there.
+- **nss-pam-ldapd (`nslcd`)**: the login **fails** with the usual "Authentication failure", and
+  nslcd's log says `Server is unwilling to perform: change your password first`. Leave the option
+  off for these users.
+
+User and group lookups (`getent`, `id`) keep working on both. Once the person changes the password
+(in the web UI, or `ldappasswd -A -S`), the next login works on both, with no restart.
 
 ### Password rules · *planned*
 
