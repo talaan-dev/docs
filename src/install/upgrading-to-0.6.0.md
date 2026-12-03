@@ -167,9 +167,9 @@ tools and scripts set passwords of 8 characters or more. Otherwise let the serve
 `[password]` `argon2_memory_kib`, `argon2_iterations` and `argon2_parallelism` raise the cost of
 password hashing above the OWASP minimum (the default), never below it. Each user's hash is re-made
 at their next login, which ends their other web sessions once. A higher cost means slower logins
-and more memory per check. In a container, Talaan refuses to start when `argon2_memory_kib` times
+and more memory per check. Talaan refuses to start when `argon2_memory_kib` times
 `[limits] max_concurrent_hashes` (when 0: the CPUs, at most 4), plus 64 MiB, is more than the
-memory limit; the defaults need 140 MiB.
+memory limit of its container or systemd unit (`MemoryMax=`); the defaults need 140 MiB.
 
 ## New, optional
 
