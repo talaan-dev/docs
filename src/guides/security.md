@@ -62,6 +62,9 @@ require_classes = 0      # how many of: lowercase, uppercase, digits, other (0 t
 forbid_uid = false       # true: may not contain the user's own uid, cn or mail name
 ```
 
+- **In a cluster, set `[password]` the same on every member:** a write is checked by the member
+  it lands on. The Helm chart renders one configuration for all members; a cluster you run by hand
+  needs the same section in each `talaan.toml`.
 - **Lengths count characters**, so `пароль` is 6, not 12. Passwords aren't normalized: what the
   user types is what is checked and stored.
 - **The classes** are ASCII `a-z`, `A-Z` and `0-9`; everything else, accented letters and spaces
