@@ -62,7 +62,7 @@ rule_files:
 | `TalaanBindFailureSpike` | more than 1 failed login per second for 5 min. From 0.6.0 (chart 0.7.0) over any protocol (`talaan_logins_total`); before, LDAP binds only | warning |
 | `TalaanWebhookDeliveryFailures` | webhooks fail or are dropped for 10 min | warning |
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
-| `TalaanSlowPasswordSpray` | failed logins above 1 per 10 s for 30 min: a slow guess that stays under the per-account lockout; needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanSlowPasswordSpray` | failed logins across the whole release (all members together) above 1 per 10 s for 30 min: a slow guess, spread over members, that stays under the per-account lockout. It counts wrong API tokens too, so check `talaan_logins_total` by `protocol` first; needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
