@@ -174,7 +174,7 @@ and more memory per check: size the memory limit as about 35 MiB plus `argon2_me
 
 ### A modern web UI · *planned*
 
-An optional second web UI with an org chart, a time scrubber and self-service. It is one setting:
+An optional second web UI with an org chart, a time scrubber, and a page of your own with a password change. It is one setting:
 `[web] ui = "tailwind"` (chart: `web.ui: tailwind`). The classic UI stays the default. A
 "Choosing a web UI" guide comes with 0.6.0.
 
