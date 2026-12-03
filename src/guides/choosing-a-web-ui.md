@@ -31,15 +31,23 @@ mostly edit entries by hand, or need a UI with no scripts.
 modules:
   web: true
 web:
-  ui: tailwind               # planned for the chart that ships with Talaan 0.6.0; default: classic
+  ui: tailwind               # planned for chart 0.7.0 (Talaan 0.6.0); default: classic
   sessionSecretKey: web-session-secret
+  uiImage:
+    tag: "0.1.0"             # required: the UI version to run
+    # digest: sha256:…       # optional: pins that exact image
 ```
 
 The chart then adds an init container that copies the UI's files from the image
-`ghcr.io/talaan-dev/talaan-web-tailwind` into an `emptyDir` volume, and Talaan serves them. The
-init container only copies files: it runs as user 65532 with a read-only root file system and no
-capabilities. The chart pins the image (by digest), so an upgrade of the chart is also an upgrade
-of the UI.
+`ghcr.io/talaan-dev/talaan-web-tailwind` into an `emptyDir` volume, which Talaan mounts read-only
+and serves under `/ui` (its JSON API is under `/ui/api`). The init container only copies files: it
+runs as a non-root user, with a read-only root file system, no capabilities and no privilege
+escalation.
+
+**You choose the UI's version** with `web.uiImage.tag`, and can pin it with `web.uiImage.digest`.
+Upgrading the chart doesn't change the UI; change the tag to upgrade it. The chart refuses
+`ui: tailwind` without `modules.web`, without `web.uiImage.tag`, or with a Talaan image older
+than 0.6.0.
 
 ### On a host or in a container
 
