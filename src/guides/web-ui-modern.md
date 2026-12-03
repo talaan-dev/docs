@@ -13,6 +13,8 @@ What you see depends on what the access rules let you do.
 Open `/ui` on your Talaan server and sign in with your username (or your full DN) and password.
 What you see depends on your access. Everyone has **Org** and **Me**. Directory managers also
 have **People**, **Groups** and **History**, and the configured admin also has **Cluster** ([who counts as an administrator](#who-counts-as-an-administrator)).
+A page outside your access, typed in or opened from a link, says *This page isn't available to
+you* and loads nothing from the server.
 
 ![The sign-in page](images/web-ui-modern/login.png)
 
@@ -89,7 +91,8 @@ you don't see it.
 
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
    new password. **Must change at next login** makes the person choose a new password before they
-   can do anything else here.
+   can do anything else here. It appears only when the server enforces it (0.6.0; the
+   `[password]` settings).
    <!-- VERIFY before merge: the option's default (Kyle) and SSSD/nslcd behaviour (e2e check). -->
    Until 0.7.0 it depends on the client: logins that only check the password (SSSD, Gitea,
    Grafana) still let the person in without asking, and clients that search as the person after
