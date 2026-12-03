@@ -47,7 +47,7 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 | High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | two-node replication, both accept writes | several instances on a shared backend | multi-master (RFC 4533) |
 | Kubernetes | official Helm chart (OCI) | — | official images + StatefulSet guide (389 DS) | — | official image; third-party manifests | official image | Helm chart mentioned in its HA docs | — |
 | Metrics / tracing | OpenMetrics `/metrics`, OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
-| Password-quality policy | yes (0.6.0): length, character classes, not the user's own name, must change at next login; no history or `ppolicy` controls | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
+| Password-quality policy | no in 0.5.0; 0.6.0 adds length, character classes, not the user's own name and must change at next login (no history or `ppolicy` controls) | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
