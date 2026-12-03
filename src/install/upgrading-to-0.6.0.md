@@ -145,16 +145,24 @@ because each such rule is now also a reset right in the modern web UI.
 
 ### "Choose a new password at the next sign-in" · *planned*
 
-Off unless you turn it on (`[password] must_change_after_reset`); details may still change.
-Whoever resets a password can then require the person to choose a new one: over LDAP, the admin
-writes `pwdReset: TRUE` together with the new `userPassword`; in the modern web UI it's an option of
-**Reset password**. Until the person changes their own password, **everything else they do gets
-LDAP error 53 (`unwillingToPerform`), searches included**.
+Whoever resets a password can require the person to choose a new one at their next sign-in:
 
-**If you turn it on:** SSSD and `pam_ldap` don't ask for a new password yet (that needs the
-password-policy bind control, planned for 0.7.0). A person who must change it sees error 53 on
-their first search and can't sign in through them until they change it another way, for example
-in the web UI or with `ldappasswd -A -S`.
+- **in the modern web UI**, with the **Must change at next login** option of **Reset password**,
+  which is **checked by default**;
+- **over LDAP**, when the admin writes `pwdReset: TRUE` together with the new `userPassword`;
+- **for every password someone else sets**, provisioning over LDAP and SCIM included, when
+  `[password] must_change_after_reset = true` (off by default).
+
+The person's sign-in still succeeds and doesn't reveal it. Until they change their own password
+(Password Modify with the current one, `ldappasswd -A -S`, or the web UI), **everything else they
+do over LDAP gets error 53 (`unwillingToPerform`) "change your password first", searches
+included**. The admin and the API token are never affected.
+
+**Watch out with SSSD and `pam_ldap`:** they don't ask for a new password yet (that needs the
+password-policy bind control, planned for 0.7.0). After a reset from the modern web UI with the
+default option, the person sees error 53 on their first search and can't sign in through them
+until they change the password in the web UI or with `ldappasswd`. Untick the option for those
+users, or tell them where to change it.
 
 ### Password rules · *planned*
 
