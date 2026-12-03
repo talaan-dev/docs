@@ -59,9 +59,11 @@ rule_files:
 | `TalaanDown` | Prometheus cannot scrape Talaan for 2 min | critical |
 | `TalaanHighErrorRatio` | more than 5% of operations fail for 10 min | warning |
 | `TalaanSlowSearches` | search p99 above 250 ms for 10 min | warning |
-| `TalaanBindFailureSpike` | more than 1 failed bind per second for 5 min | warning |
+| `TalaanBindFailureSpike` | more than 1 failed login per second for 5 min. From 0.6.0 (chart 0.7.0) over any protocol (`talaan_logins_total`); before, LDAP binds only | warning |
 | `TalaanWebhookDeliveryFailures` | webhooks fail or are dropped for 10 min | warning |
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
+| `TalaanSlowPasswordSpray` | failed logins above 1 per 10 s for 30 min: a slow guess that stays under the per-account lockout; needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
 | `TalaanPasswordCheckBusy` | password checks are turned away because every slot is in use (clients get LDAP `busy` (51) or HTTP 429), for 5 min; needs 0.5.1 | warning |
@@ -83,6 +85,7 @@ Talaan never fires on an older one: its metric is missing there.
 | `talaan_directory_events_total` | counter | `op` (added, modified, deleted) | committed changes, from every protocol |
 | `talaan_webhook_deliveries_total` | counter | `outcome` (delivered, failed, dropped) | webhook results |
 | `talaan_forwarded_writes_total` | counter | `outcome` (ok, stale, refused, unavailable) | writes a cluster follower sent to the leader (0.5). `stale`: done, but this member had not caught up within 2 s, so a read here right after may not show it yet |
+| `talaan_logins_total` | counter | `protocol` (ldap, http, password_change, http_token), `result` (success, invalid_credentials, locked, busy, error) | every login with a password, counted once, whatever the path; `http_token` counts wrong API tokens only (0.6.0) |
 | `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
 | `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each) running now (0.5.1) |
 | `talaan_password_checks_max` | gauge | | password checks that may run at once, `[limits] max_concurrent_hashes` (0.5.1) |
@@ -101,7 +104,9 @@ Useful queries:
 sum by (op) (rate(talaan_ldap_operations_total[5m]))
 # p99 search latency
 histogram_quantile(0.99, sum by (le) (rate(talaan_ldap_operation_duration_seconds_bucket{op="search"}[5m])))
-# failed logins per second
+# failed logins per second, by protocol (0.6.0)
+sum by (protocol) (rate(talaan_logins_total{result="invalid_credentials"}[5m]))
+# failed LDAP binds per second (before 0.6.0)
 sum(rate(talaan_ldap_operations_total{op="bind",result="InvalidCredentials"}[5m]))
 # share of forwarded writes a follower could not show right away (cluster)
 sum(rate(talaan_forwarded_writes_total{outcome="stale"}[5m])) / sum(rate(talaan_forwarded_writes_total{outcome=~"ok|stale"}[5m]))
