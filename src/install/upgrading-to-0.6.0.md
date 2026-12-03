@@ -126,8 +126,12 @@ exempt = ["cn=sync-accounts,ou=groups,dc=example,dc=org"]
 On Kubernetes, the chart's values are `limits.exempt`, and from chart 0.7.0 the limits and
 `acl.adminOnlyAccountState` default to the image's own defaults. **If you upgrade with
 `helm upgrade --reuse-values` from chart 0.6.x**, the old explicit `0` and `false` stay, so the
-limits stay off and the rules still decide about unlocking. Set the values yourself, or upgrade with
-`-f my-values.yaml` instead.
+limits stay off and the rules still decide about unlocking. The chart's install notes warn about
+it. Upgrade with `-f my-values.yaml` instead, or drop the old values:
+
+```text
+--set limits.maxSearchEntries=null,limits.maxPagedEntries=null,limits.searchTimeLimitMs=null,acl.adminOnlyAccountState=null
+```
 
 Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SCIM lists are
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
