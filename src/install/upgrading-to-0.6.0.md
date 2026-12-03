@@ -145,10 +145,16 @@ because each such rule is now also a reset right in the modern web UI.
 
 ### "Choose a new password at the next sign-in" · *planned*
 
-Whoever resets a password will be able to require the person to choose a new one at their next
-sign-in. *Planned; details to follow.* The design isn't settled yet, including how LDAP
-clients behave until the password is changed. This section will say exactly which operations still
-work, and what your applications need to handle.
+Off unless you turn it on (`[password] must_change_after_reset`); details may still change.
+Whoever resets a password can then require the person to choose a new one: over LDAP, the admin
+writes `pwdReset: TRUE` together with the new `userPassword`; in the modern web UI it's an option of
+**Reset password**. Until the person changes their own password, **everything else they do gets
+LDAP error 53 (`unwillingToPerform`), searches included**.
+
+**If you turn it on:** SSSD and `pam_ldap` don't ask for a new password yet (that needs the
+password-policy bind control, planned for 0.7.0). A person who must change it sees error 53 on
+their first search and can't sign in through them until they change it another way, for example
+in the web UI or with `ldappasswd -A -S`.
 
 ### Password rules · *planned*
 
