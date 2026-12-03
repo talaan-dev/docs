@@ -66,18 +66,30 @@ assets_dir = "/srv/talaan-ui"      # the built files (index.html and assets/)
 session_secret_file = "/etc/talaan/web-session.key"
 ```
 
-Copy real files, not links: Talaan refuses to start when anything under `assets_dir` is a symlink
-(or another non-regular file), so that nothing it serves can point outside the directory. `cp -RL`
-resolves links while copying. Keep the directory read-only for Talaan's user.
+The files come from the talaan-web-tailwind image; there's no separate download. Run the image
+once, with the directory mounted at `/assets`: it copies the UI there (as user 65532) and exits.
+Take the version and digest from the
+[talaan-web-tailwind release notes](https://github.com/talaan-dev/talaan-web-tailwind/releases):
 
-Where to download the built files will be listed here at the 0.6.0 release.
+<!-- e2e: id=tailwind-assets needs=skip:needs-a-released-talaan-web-tailwind-image -->
+```sh
+sudo install -d -o 65532 -g 65532 /srv/talaan-ui
+docker run --rm --read-only --cap-drop ALL -v /srv/talaan-ui:/assets \
+  ghcr.io/talaan-dev/talaan-web-tailwind:VERSION@sha256:DIGEST
+```
+
+Talaan only reads the directory: mount it read-only for Talaan's user, or make it read-only after the
+copy. It must hold real files, not links: Talaan refuses to start when anything under `assets_dir`
+is a symlink (or another non-regular file), so that nothing it serves can point outside the
+directory. The image's copy (`cp -RL`) resolves links, so its output is always accepted.
 
 ### Going back
 
 Set `web.ui: classic` (Helm) or `ui = "classic"` (TOML), or remove the setting, and restart.
 Nothing in the directory changes: both UIs read and write the same entries through the same
-access rules. Whether users stay logged in across the switch will be stated here once it is
-tested.
+access rules. Both UIs use the same session cookie and key, so with `[web] session_secret_file`
+set, signed-in users stay signed in across the restart. Without it, every restart signs everyone out,
+whichever UI you run.
 
 ## How the modern UI is kept safe
 
