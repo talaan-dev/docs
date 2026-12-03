@@ -65,7 +65,8 @@ create groups somewhere could pass with a look-alike.)
   `X-Talaan-*` identity headers are sent. It's checked on every request, so the person's own
   change (in the web UI) ends it at once. With `[gateway] change_password_url` set, the answer is
   a **303** to that address instead (for example the web UI's `/ui/change-password`), so a browser
-  lands on the form. `[gateway] allow_pending_password_change = true` (default `false`) lets such
+  lands on the form. It must be an `http://` or `https://` URL, or a path starting with `/`;
+  anything else stops the server from starting. `[gateway] allow_pending_password_change = true` (default `false`) lets such
   users through, for apps that can't send them anywhere.
 
   Traefik `forwardAuth` and Caddy `forward_auth` pass the 303 to the browser. **nginx
