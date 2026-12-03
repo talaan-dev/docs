@@ -91,7 +91,7 @@ you don't see it.
 
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
    new password. **Must change at next login** makes the person choose a new password before they
-   can do anything else here. It appears only when the server enforces it, as Talaan 0.6.0 does.
+   can do anything else here. It appears only when your Talaan server supports it.
    <!-- VERIFY before merge: the option's default (Kyle) and SSSD/nslcd behaviour (e2e check). -->
    Until 0.7.0 it depends on the client: logins that only check the password (SSSD, Gitea,
    Grafana) still let the person in without asking, and clients that search as the person after
