@@ -26,6 +26,7 @@ gateway = true
 [gateway]
 cache_ttl = "30s"                  # reuse a "yes" this long; "0s" turns the cache off
 trusted_proxies = ["10.42.0.0/16"] # your gateway's addresses (see below)
+# change_password_url = "https://id.example.org/ui/change-password"   # 0.6.0: see below
 ```
 
 Or `talaan config enable gateway`. With Helm:
@@ -59,6 +60,34 @@ create groups somewhere could pass with a look-alike.)
   compatibility only: two groups in different branches can share a name). Pass them on to your app.
 - **401** with `WWW-Authenticate: Basic`: no login, or a wrong one.
 - **403**: logged in, but not in a required group.
+- **403 with `X-Talaan-Reason: password-change-required`** (0.6.0, *not released yet*): the password was
+  reset with "ask for a new password at the next login", and the person hasn't changed it yet. No
+  `X-Talaan-*` identity headers are sent. It's checked on every request, so the person's own
+  change (in the web UI) ends it at once. With `[gateway] change_password_url` set, the answer is
+  a **303** to that address instead (for example the web UI's `/ui/change-password`), so a browser
+  lands on the form. It must be an `http://` or `https://` URL, or a path starting with a single
+  `/` (not `//`), without spaces; anything else stops the server from starting. `[gateway] allow_pending_password_change = true` (default `false`) lets such
+  users through, for apps that can't send them anywhere.
+
+  Traefik `forwardAuth` and Caddy `forward_auth` pass the 303 to the browser. **nginx
+  `auth_request` doesn't:** it accepts only 2xx, 401 and 403 and turns anything else into a 500.
+  With nginx, leave `change_password_url` unset and redirect on the reason header, so that people
+  who are only missing a group still get a plain 403:
+
+  ```nginx
+  location / {
+      auth_request /_auth;
+      auth_request_set $talaan_reason $upstream_http_x_talaan_reason;
+      error_page 403 = @talaan_denied;
+      proxy_pass http://app;   # the app must be proxied: a `return` here would skip auth_request
+  }
+  location @talaan_denied {
+      if ($talaan_reason = "password-change-required") {
+          return 303 https://id.example.org/ui/change-password;
+      }
+      return 403;
+  }
+  ```
 - **429** with `Retry-After`: the account or address is locked out.
 
 The `Authorization` header can be a Basic login (`ana` or a full DN, and the password) or
