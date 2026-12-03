@@ -153,13 +153,14 @@ work, and what your applications need to handle.
 ### Password rules · *planned*
 
 New passwords must meet `[password]` rules wherever they are set: LDAP, Password Modify, SCIM and
-the web UIs, **the admin's resets and provisioning included**. The defaults only ask for 8 to 1024
-characters; you can require character classes and forbid the user's own name. A refused password
-gets LDAP `constraintViolation` (19) or SCIM `400`. Hashes the admin imports are exempt, and
-existing passwords keep working.
+the web UIs, **the admin's resets and provisioning included**. You can require character classes
+and forbid the user's own name. A refused password gets LDAP `constraintViolation` (19) or SCIM
+`400`. Hashes the admin imports are exempt, and existing passwords keep working.
 
-**After upgrading, before tightening the rules,** check that your provisioning tools and scripts
-generate passwords that pass.
+**The default minimum, 8 characters, is already a change:** up to 0.5.x, provisioning over LDAP or
+SCIM and the admin's resets accepted any length. **Before upgrading,** check that your provisioning
+tools and scripts set passwords of 8 characters or more. Otherwise let the server generate one
+(Password Modify without a new password), or set `[password] min_length` lower (at least 1).
 
 ### A configurable Argon2id cost · *planned*
 
