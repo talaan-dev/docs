@@ -88,14 +88,14 @@ you don't see it.
    ![Reset Carla Ramos's password? The confirm step](images/web-ui-modern/people-reset.png)
 
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
-   new password.
+   new password. **Must change at next login** (unchecked by default) makes the person choose a
+   new password before they can do anything else; turn it on for people who sign in through this
+   web UI. Linux sign-in through SSSD or `pam_ldap` can't prompt for a new password until 0.7.0, so
+   leave it off for those users, or they are stuck until they change it here or with `ldappasswd`.
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
    anywhere you can see it again, so pass it to the person now.
 4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
    is recorded with who made it.
-
-An option to make the person choose a new password at their next sign-in will appear here once the
-server supports it (planned).
 
 Unlocking a locked account stays an administrator task, done in the
 [classic web UI](web-ui.md#9-set-a-password-unlock-an-account).
