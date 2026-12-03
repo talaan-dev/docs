@@ -146,8 +146,10 @@ checks: `[limits] max_concurrent_hashes` times `[password] argon2_memory_kib`. W
 number of CPUs, at most 4, times 19 MiB) that's about 76 MiB on 4 or more CPUs, 38 MiB on 2 and 19 MiB
 on 1. A hash also needs `t` of 10 or less and `p` of 16 or less. Hashes Talaan made itself are always
 within the budget; **hashes imported from another system may not be**: one made with 64 MiB
-(`m=65536`, a common setting) doesn't log in on a 2-CPU server. The login fails like a wrong password,
-and nothing specific is logged.
+(`m=65536`, a common setting) doesn't log in on a 2-CPU server. To the user, the login fails like a
+wrong password. The server logs a warning naming the account, the hash's cost and the budget (at
+most once every 10 minutes per account), counts it in `talaan_password_checks_skipped_total`, and the
+chart's `TalaanPasswordChecksSkipped` alert fires.
 
 **Before upgrading,** if you imported Argon2 hashes, check their costs in a backup (as the admin; the
 file holds the hashes, so delete it afterwards):
