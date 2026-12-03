@@ -439,9 +439,9 @@ Each change is written to the Raft log, with an fsync, on a majority of members 
 acknowledged, so write speed is set by the slowest storage among that majority. **Use low-latency
 local storage (SSD or NVMe) for cluster members**; on Kubernetes, a local or SSD-backed StorageClass.
 
-For scale: three members in containers on one machine's local SSD did 170 to 214 LDAP adds per second
-with one writer, and 162 with four parallel writers. All members agreed, and none logged a timeout
-([the CI test](https://github.com/talaan-dev/talaan-e2e/blob/main/.github/workflows/raft-throughput.yml)).
+For scale: three members in containers on a CI runner's local disk did 170 to 214 LDAP adds per
+second with one writer, and 162 with four parallel writers. All members agreed, and none logged a
+timeout ([the CI run](https://github.com/talaan-dev/talaan-e2e/actions/runs/47209133147)).
 Parallel writers aren't faster than one today, because changes are applied one at a time.
 
 On slow or overloaded network storage (replicated spinning disks, for example), throughput drops
