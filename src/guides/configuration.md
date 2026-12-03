@@ -220,7 +220,7 @@ Explained, with examples, in [Security: password rules](security.md#password-rul
 | `max_length` | the longest, in characters; default 1024, at least 8 and at least `min_length`. Longer would only cost hashing time |
 | `require_classes` | how many of the 4 classes a new password needs: lowercase `a-z`, uppercase `A-Z`, digits `0-9`, other (anything else); 0 to 4, default 0 |
 | `forbid_uid` | `true`: a new password may not contain any of the entry's `uid` or `cn` values or a `mail` local part (3 characters or more, any case); default `false` |
-| `argon2_memory_kib` | memory per password hash and check, in KiB; default and floor 19456 (19 MiB), at most 1048576 (1 GiB). In a container, Talaan refuses to start when this times `max_concurrent_hashes` (when 0: the CPUs, at most 4), plus 64 MiB, is more than the memory limit |
+| `argon2_memory_kib` | memory per password hash and check, in KiB; default and floor 19456 (19 MiB), at most 1048576 (1 GiB). Talaan refuses to start when this times `max_concurrent_hashes` (when 0: the CPUs, at most 4), plus 64 MiB, is more than the memory limit of its container or systemd unit (`MemoryMax=`) |
 | `argon2_iterations` | default and floor 2, at most 10 |
 | `argon2_parallelism` | default and floor 1, at most 16 |
 
