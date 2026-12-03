@@ -60,7 +60,7 @@ create groups somewhere could pass with a look-alike.)
   compatibility only: two groups in different branches can share a name). Pass them on to your app.
 - **401** with `WWW-Authenticate: Basic`: no login, or a wrong one.
 - **403**: logged in, but not in a required group.
-- **403 with `X-Talaan-Reason: password-change-required`** (0.6.0, *planned*): the password was
+- **403 with `X-Talaan-Reason: password-change-required`** (0.6.0, *not released yet*): the password was
   reset with "ask for a new password at the next login", and the person hasn't changed it yet. No
   `X-Talaan-*` identity headers are sent. It's checked on every request, so the person's own
   change (in the web UI) ends it at once. With `[gateway] change_password_url` set, the answer is

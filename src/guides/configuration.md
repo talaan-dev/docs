@@ -219,7 +219,7 @@ Rules checked at start:
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
 | `hash_wait_ms` | how long a check waits for a free slot (default 2000); up to 64 wait, the rest and those that time out get "busy" (LDAP 51, HTTP 429) |
 
-## Password rules (0.6.0, planned)
+## Password rules (0.6.0, not released yet)
 
 Explained, with examples, in [Security: password rules](security.md#password-rules).
 

@@ -73,9 +73,8 @@ in; they fail exactly like a wrong password, so attackers cannot tell them apart
 
 ## Password rules
 
-> **🚧 Planned for Talaan 0.6.0: not released yet.** The design is settled
-> ([talaan-core#25](https://github.com/talaan-dev/talaan-core/pull/25)); the server's settings may
-> still be renamed before 0.6.0 is tagged. Up to 0.5.x there are no rules, and the hash cost is fixed.
+> **🚧 New in Talaan 0.6.0: not released yet.** Up to 0.5.x there are no password rules, and the hash
+> cost is fixed.
 
 Every new password must meet the rules, wherever it is set: LDAP add and modify, Password Modify,
 SCIM and both web UIs. **The admin's resets and provisioning count too.** Existing passwords keep
