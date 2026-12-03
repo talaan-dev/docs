@@ -66,6 +66,7 @@ rule_files:
 | `TalaanLoginLockouts` | more than 10 account or address lockouts in 15 min, for 5 min | warning |
 | `TalaanSlowPasswordSpray` | failed logins across the whole release (all members together) above 1 per 10 s for 30 min: a slow guess, spread over members, that stays under the per-account lockout. It counts wrong API tokens too, so check `talaan_logins_total` by `protocol` first; needs 0.6.0 (chart 0.7.0) | warning |
 | `TalaanIpLocked` | a client address was locked out after repeated failed logins (in the last 15 min); needs 0.6.0 (chart 0.7.0) | warning |
+| `TalaanPlainLdapBinds` | an LDAP client logged in with a clear-text password in the last hour: the evidence to clear before you set `[security] require_tls_for_bind`. Behind a balancer that terminates TLS, binds count as plain. Opt-in (chart: `alerts.plainLdapBinds.enabled`); needs 0.6.0 (chart 0.7.0) | info |
 | `TalaanReplicaLagging` | a replica is more than 100 changes behind the primary for 10 min | warning |
 | `TalaanReplicaStale` | a replica has had no successful poll of the primary for 2 min, for 5 min | critical |
 | `TalaanPasswordCheckBusy` | password checks are turned away because every slot is in use (clients get LDAP `busy` (51) or HTTP 429), for 5 min; needs 0.5.1 | warning |
