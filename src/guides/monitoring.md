@@ -96,7 +96,7 @@ Talaan never fires on an older one: its metric is missing there.
 | `talaan_throttled_total` | counter | `protocol`, `reason` (rate, account_locked, ip_locked, connections; hash_busy from 0.5.1) | requests refused to protect the server ([rate limits and lockout](security.md)) |
 | `talaan_password_checks_in_flight` | gauge | | password checks (Argon2id, 19 MiB each by default) running now (0.5.1) |
 | `talaan_password_checks_max` | gauge | | password checks that may run at once, `[limits] max_concurrent_hashes` (0.5.1) |
-| `talaan_password_upgrades_total` | counter | `outcome` (upgraded, busy, changed_meanwhile, failed) | a stored hash re-made at the user's next login: one from another directory, or one made with a weaker Argon2 cost than `[password]` sets. `busy`: the password-check queue was full, tried again next time (0.6.0) |
+| `talaan_password_upgrades_total` | counter | `outcome` (upgraded, busy, changed_meanwhile, failed) | a stored hash re-made at the user's next login: one from another directory, one made with a weaker Argon2 cost than `[password]` sets, or one that needs more memory than the server budgets. `busy`: the password-check queue was full, tried again next time (0.6.0) |
 | `talaan_password_check_waits_total` | counter | | password checks that waited for a free slot (0.5.1) |
 | `talaan_password_check_timeouts_total` | counter | | password checks that waited longer than `[limits] hash_wait_ms` for a slot (0.5.1) |
 | `talaan_password_check_rejected_total` | counter | | password checks refused as busy at once, because the queue was full (0.5.1) |
