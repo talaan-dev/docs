@@ -35,7 +35,7 @@ web:
   sessionSecretKey: web-session-secret
   uiImage:
     tag: "0.1.0"             # required: the UI version to run
-    # digest: sha256:…       # optional: pins that exact image
+    digest: "sha256:…"       # required: from that talaan-web-tailwind release
 ```
 
 The chart then adds an init container that copies the UI's files from the image
@@ -44,10 +44,15 @@ and serves under `/ui` (its JSON API is under `/ui/api`). The init container onl
 runs as a non-root user, with a read-only root file system, no capabilities and no privilege
 escalation.
 
-**You choose the UI's version** with `web.uiImage.tag`, and can pin it with `web.uiImage.digest`.
-Upgrading the chart doesn't change the UI; change the tag to upgrade it. The chart refuses
-`ui: tailwind` without `modules.web`, without `web.uiImage.tag`, or with a Talaan image older
-than 0.6.0.
+**You choose the UI's version** with `web.uiImage.tag` **and** `web.uiImage.digest`, both
+required. The digest matters: the UI is code your administrators' browsers run on Talaan's own
+login origin, so a re-tagged image could act in their session. Pinning the digest means only the
+exact image you chose runs. Take both from the talaan-web-tailwind release notes. Upgrading the
+chart doesn't change the UI; change the tag and the digest together to upgrade it.
+
+The chart refuses `ui: tailwind` without `modules.web`, without the tag or the digest, or with a
+Talaan image older than 0.6.0. `web.uiImage.allowUnpinned: true` lifts the digest requirement,
+for testing only.
 
 ### On a host or in a container
 
