@@ -11,7 +11,7 @@
 TLS uses rustls (no OpenSSL). Certificates are PEM files; on Kubernetes use a
 `kubernetes.io/tls` secret, for example from cert-manager.
 
-**HSTS** (0.6.0, *not released yet*): when Talaan serves HTTPS itself (`[http] tls_cert` and `tls_key`), every
+**HSTS** (0.6.0): when Talaan serves HTTPS itself (`[http] tls_cert` and `tls_key`), every
 response on that port carries `Strict-Transport-Security: max-age=31536000`, so browsers don't fall
 back to plain HTTP for a year. Plain HTTP never sends it, so behind a proxy or ingress that ends TLS,
 set the header there. `[http] hsts_max_age` changes the time (`0` turns it off);
@@ -73,8 +73,7 @@ in; they fail exactly like a wrong password, so attackers cannot tell them apart
 
 ## Password rules
 
-> **🚧 New in Talaan 0.6.0: not released yet.** Up to 0.5.x there are no password rules, and the hash
-> cost is fixed.
+New in 0.6.0. Up to 0.5.x there are no password rules, and the hash cost is fixed.
 
 Every new password must meet the rules, wherever it is set: LDAP add and modify, Password Modify,
 SCIM and both web UIs. **The admin's resets and provisioning count too.** Existing passwords keep
