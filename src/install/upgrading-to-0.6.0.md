@@ -147,8 +147,8 @@ because each such rule is now also a reset right in the modern web UI.
 
 Whoever resets a password can require the person to choose a new one at their next sign-in:
 
-- **in the modern web UI**, with the **Must change at next login** option of **Reset password**,
-  which is **checked by default**;
+- **in the modern web UI**, with the **Must change at next login** option of **Reset password**
+  (unchecked by default in 0.6.0; checked by default from 0.7.0, once Linux sign-in can prompt);
 - **over LDAP**, when the admin writes `pwdReset: TRUE` together with the new `userPassword`;
 - **for every password someone else sets**, provisioning over LDAP and SCIM included, when
   `[password] must_change_after_reset = true` (off by default).
@@ -159,10 +159,10 @@ do over LDAP gets error 53 (`unwillingToPerform`) "change your password first", 
 included**. The admin and the API token are never affected.
 
 **Watch out with SSSD and `pam_ldap`:** they don't ask for a new password yet (that needs the
-password-policy bind control, planned for 0.7.0). After a reset from the modern web UI with the
-default option, the person sees error 53 on their first search and can't sign in through them
-until they change the password in the web UI or with `ldappasswd`. Untick the option for those
-users, or tell them where to change it.
+password-policy bind control, planned for 0.7.0). If a reset asks for a new password, the person
+sees error 53 on their first search and can't sign in through them until they change the password
+in the web UI or with `ldappasswd`. Leave the option off for those users, and don't turn on
+`must_change_after_reset` if they sign in that way.
 
 ### Password rules · *planned*
 
