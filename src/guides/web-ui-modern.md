@@ -78,6 +78,10 @@ Open **Me**, then **Change password**.
 
 ![Changing your password](images/web-ui-modern/password.png)
 
+If your password was reset with that option, you land on *Choose a new password to continue*
+right after signing in: "Your password was reset, so the rest of Talaan opens once you've changed
+it." Type the password you were given, then your new one.
+
 ## Reset someone else's password
 
 If the access rules allow you to (administrators, or a helpdesk that may write `userPassword` on
@@ -90,11 +94,11 @@ you don't see it.
    ![Reset Carla Ramos's password? The confirm step](images/web-ui-modern/people-reset.png)
 
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
-   new password. **Must change at next login** makes the person choose a new password before they
-   can do anything else here. It appears only when your Talaan server supports it.
-   It's unchecked by default: until 0.7.0, Linux logins through `nslcd` (nss-pam-ldapd) fail
-   until the person changes the password, while SSSD logins still let them in without asking.
-   Turn it on for people who sign in through this web UI.
+   new password. **Make *name* choose a new password at the next sign-in** (unchecked; shown
+   only when your Talaan server supports it) makes the person change it before they can do
+   anything else. The hint under it says: *Turn on for people who sign in through this web UI.
+   Some Linux sign-in setups (nslcd) can't log the person in until they change their password
+   here; SSSD lets them in without asking.*
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
    anywhere you can see it again, so pass it to the person now.
 4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
