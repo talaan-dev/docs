@@ -26,6 +26,7 @@ gateway = true
 [gateway]
 cache_ttl = "30s"                  # reuse a "yes" this long; "0s" turns the cache off
 trusted_proxies = ["10.42.0.0/16"] # your gateway's addresses (see below)
+# change_password_url = "https://id.example.org/ui/change-password"   # 0.6.0: see below
 ```
 
 Or `talaan config enable gateway`. With Helm:
@@ -62,7 +63,10 @@ create groups somewhere could pass with a look-alike.)
 - **403 with `X-Talaan-Reason: password-change-required`** (0.6.0, *planned*): the password was
   reset with "ask for a new password at the next login", and the person hasn't changed it yet. No
   `X-Talaan-*` identity headers are sent. It's checked on every request, so the person's own
-  change (in the web UI) ends it at once.
+  change (in the web UI) ends it at once. With `[gateway] change_password_url` set, the answer is
+  a **303** to that address instead (for example the web UI's `/ui/change-password`), so a browser
+  lands on the form. `[gateway] allow_pending_password_change = true` (default `false`) lets such
+  users through, for apps that can't send them anywhere.
 - **429** with `Retry-After`: the account or address is locked out.
 
 The `Authorization` header can be a Basic login (`ana` or a full DN, and the password) or

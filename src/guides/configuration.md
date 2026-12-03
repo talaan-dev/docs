@@ -56,6 +56,8 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # [gateway]
 # cache_ttl = "30s"
 # trusted_proxies = ["10.42.0.0/16"]
+# change_password_url = "https://id.example.org/ui/change-password"   # 0.6.0: a 303 there for must-change users (unset: 403)
+# allow_pending_password_change = false      # 0.6.0: true lets must-change users through
 
 # [schema]
 # enforce = true                             # 0.3.0: required attributes and value syntax
