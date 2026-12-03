@@ -150,17 +150,24 @@ sign-in. *Planned; details to follow.* The design isn't settled yet, including h
 clients behave until the password is changed. This section will say exactly which operations still
 work, and what your applications need to handle.
 
-### Password-quality policy · *planned*
+### Password rules · *planned*
 
-Rules (length, character classes, not containing the username) are checked whenever a password is
-set, through LDAP, SCIM, Password Modify and the web UI. A password that breaks them is refused.
-Tools that set passwords (provisioning, scripts) may need to generate stronger ones.
+New passwords must meet `[password]` rules wherever they are set: LDAP, Password Modify, SCIM and
+the web UIs, **the admin's resets and provisioning included**. The defaults only ask for 8 to 1024
+characters; you can require character classes and forbid the user's own name. A refused password
+gets LDAP `constraintViolation` (19) or SCIM `400`. Hashes the admin imports are exempt, and
+existing passwords keep working.
+
+**After upgrading, before tightening the rules,** check that your provisioning tools and scripts
+generate passwords that pass.
 
 ### A configurable Argon2id cost · *planned*
 
-`[security]` can raise the cost of password hashing above the OWASP minimum, never below it.
-Existing hashes are re-hashed at each user's next login. A higher cost means slower logins and more
-memory per check, so size `[limits] max_concurrent_hashes` and the memory limit with it.
+`[password]` `argon2_memory_kib`, `argon2_iterations` and `argon2_parallelism` raise the cost of
+password hashing above the OWASP minimum (the default), never below it. Each user's hash is re-made
+at their next login, which ends their other web sessions once. A higher cost means slower logins
+and more memory per check: size the memory limit as about 35 MiB plus `argon2_memory_kib` times
+`[limits] max_concurrent_hashes`.
 
 ## New, optional
 
