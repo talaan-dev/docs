@@ -68,6 +68,10 @@ assets_dir = "/srv/talaan-ui"      # the built files (index.html and assets/)
 session_secret_file = "/etc/talaan/web-session.key"
 ```
 
+Copy real files, not links: Talaan refuses to start when anything under `assets_dir` is a symlink
+(or another non-regular file), so that nothing it serves can point outside the directory. `cp -RL`
+resolves links while copying. Keep the directory read-only for Talaan's user.
+
 Where to download the built files will be listed here at the 0.6.0 release.
 
 ### Going back
