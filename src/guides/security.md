@@ -104,11 +104,12 @@ A value below the floor or above the cap stops the server from starting.
   raising it needs no password reset. The login itself never fails because of this. In a cluster
   it happens on the leader, and the user's other web sessions end once.
 - **Each check takes this much memory, and takes longer.** Up to `[limits] max_concurrent_hashes`
-  checks run at once, so size the memory limit as about **35 MiB plus `argon2_memory_kib` times
-  `max_concurrent_hashes`**. For example, 64 MiB per check and 4 at once needs about 291 MiB.
-  Too little, and the kernel stops the server under a burst of logins. Lower
-  `max_concurrent_hashes` rather than the cost if memory is short: extra logins wait, then get
-  `busy`.
+  checks run at once (when it's `0`: the number of CPUs, at most 4). In a container, **Talaan
+  refuses to start when `argon2_memory_kib` times that number, plus 64 MiB for the rest of the
+  server, is more than the memory limit**, and it logs the figure at every start. For example,
+  64 MiB per check and 4 at once needs a limit of at least 320 MiB; the default (19 MiB, 4 at
+  once) needs 140 MiB. Lower `max_concurrent_hashes` rather than the cost if memory is short:
+  extra logins wait, then get `busy`.
 - **A stored hash above the caps is never checked**, and importing one is refused, so one hostile
   hash can't make each login to its account allocate gigabytes.
 
