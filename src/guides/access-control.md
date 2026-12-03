@@ -38,7 +38,9 @@ attributes = ["telephoneNumber", "mail"]     # omit for all attributes
   still ask for "must change at next login"**: whoever may reset that person's password (write
   `userPassword` on their entry) can mark it, even with the setting on, because it only adds a
   restriction to a password they may set anyway. Clearing the mark stays with the person's own
-  password change, or the admin.
+  password change, or the admin. With `admin_only_account_state` off (the 0.5.x default), the
+  access rules decide: whoever may write `pwdReset` on an entry can also set or clear it. Turn the
+  setting on if only the admin should.
 * **Renaming** needs `delete` where the entry is and `add` where it goes.
 
 ## Recipes
