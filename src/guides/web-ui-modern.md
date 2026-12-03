@@ -88,10 +88,12 @@ you don't see it.
    ![Reset Carla Ramos's password? The confirm step](images/web-ui-modern/people-reset.png)
 
 2. Let it generate a temporary password, or type one. It is checked against the same rules as any
-   new password. **Must change at next login** (unchecked by default) makes the person choose a
-   new password before they can do anything else; turn it on for people who sign in through this
-   web UI. Linux sign-in through SSSD or `pam_ldap` can't prompt for a new password until 0.7.0, so
-   leave it off for those users, or they are stuck until they change it here or with `ldappasswd`.
+   new password. **Must change at next login** makes the person choose a new password before they
+   can do anything else here.
+   <!-- VERIFY before merge: the option's default (Kyle) and SSSD/nslcd behaviour (e2e check). -->
+   Until 0.7.0 it depends on the client: logins that only check the password (SSSD, Gitea,
+   Grafana) still let the person in without asking, and clients that search as the person after
+   signing in (`nslcd`) refuse them until they change it here or with `ldappasswd`.
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
    anywhere you can see it again, so pass it to the person now.
 4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
