@@ -166,5 +166,10 @@ Talaan's LDAP port as described in [Integrations](integrations.md).
 The talaan-gateway crate has its own tests against a real directory, DN matching and bare-name
 resolution included (0.5.1). On 0.4 the binary was checked by hand against a running server: a
 user in `devs` got 200, `?group=devs` gave 200, `?group=ops` gave 403, a wrong password and a
-missing login gave 401, and the Envoy path gave 200 without reading the query. There is no
-end-to-end test against a real gateway yet ([where we are](../about/where-we-are.md)).
+missing login gave 401, and the Envoy path gave 200 without reading the query.
+
+From 0.6.0, CI runs Talaan behind real Traefik (`forwardAuth`), nginx (`auth_request`) and Envoy
+(`ext_authz`): no credentials, a good login (the app sees `X-Talaan-User`), a wrong password, a user
+outside the group (a policy by DN), and must change at next login (the 403, the 303, and nginx's
+documented redirect). Envoy checks the login only, as documented above
+([the workflow](https://github.com/talaan-dev/talaan-e2e/blob/main/.github/workflows/real-gateways.yml)).
