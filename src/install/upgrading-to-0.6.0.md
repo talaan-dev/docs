@@ -139,6 +139,29 @@ for the OIDs of `pwdReset` (`1.3.6.1.4.1.42.2.27.8.1.22`), `pwdAccountLockedTime
 secret and never had an effect, so deleting them is enough. Tested against 0.5.3 and the fixed build
 (talaan-e2e#12).
 
+### Imported Argon2 hashes above the memory budget stop logging in · *planned*
+
+0.6.0 never checks a stored Argon2 hash that needs more memory than the server budgets for password
+checks: `[limits] max_concurrent_hashes` times `[password] argon2_memory_kib`. With the defaults (the
+number of CPUs, at most 4, times 19 MiB) that's about 76 MiB on 4 or more CPUs, 38 MiB on 2 and 19 MiB
+on 1. A hash also needs `t` of 10 or less and `p` of 16 or less. Hashes Talaan made itself are always
+within the budget; **hashes imported from another system may not be**: one made with 64 MiB
+(`m=65536`, a common setting) doesn't log in on a 2-CPU server. The login fails like a wrong password,
+and nothing specific is logged.
+
+**Before upgrading,** if you imported Argon2 hashes, check their costs in a backup (as the admin; the
+file holds the hashes, so delete it afterwards):
+
+```sh
+talaan backup -o backup.jsonl
+grep -o 'm=[0-9]*,t=[0-9]*,p=[0-9]*' backup.jsonl | sort | uniq -c
+```
+
+If any `m` is above your budget (in KiB), either set `[limits] max_concurrent_hashes` (for example
+`4`) and `[password] argon2_memory_kib` so that their product covers it, sizing the memory limit to
+match ([security guide](../guides/security.md)), or reset those users'
+passwords. Hashes within the budget are re-made at the configured cost at the next login.
+
 ## Changes in behaviour
 
 ### Search limits are on by default · *planned*
