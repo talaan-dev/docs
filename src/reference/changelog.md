@@ -3,6 +3,158 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.6.3 — 2026-12-01
+
+Talaan 0.5.3 by default. Upgrading rolls the pods once (a new image).
+
+- **The ServiceMonitor scrapes each pod once.** It used to match every Service with an `http` port (the main one,
+  `-headless`, and `-lan`/`-primary` when rendered), so each pod was scraped two or three times. After the upgrade,
+  summed rates and counters on dashboards drop to their true values (a half or a third of before), and alerts on
+  summed rates, such as `TalaanBindFailureSpike`, fire at the real rate. That's the fix, not an outage.
+- **Scaling a cluster no longer restarts its members.** Raising or lowering `replicaCount` used to restart every
+  running member one at a time; now only the new pods start (and, scaling down, the removed ones stop). Any other
+  config change still rolls the pods.
+
+## v0.5.3 — 2026-12-01
+
+A small fix; upgrade at your convenience (0.5.2's security fix is in it too).
+
+### Fixed
+- The CLI (`talaan login`, `talaan backup --url`) no longer crashes on a host without CA certificates, such as a
+  minimal container before `ca-certificates` is installed: a plain `http://` URL works, and an `https://` one says
+  to install `ca-certificates` or point `SSL_CERT_FILE` at a CA bundle (found by Carl).
+
+## v0.5.2 — 2026-12-01
+
+A security release. Upgrade from any earlier version; nothing in your configuration changes.
+
+### Upgrade notes
+- **Change passwords.** Up to 0.5.1, any logged-in user could read every stored password hash through search
+  filters (below), so hashes may have been copied. Change passwords: first the accounts with hashes imported from
+  other directories (`{SSHA}`, `{MD5}`, `{CRYPT}`: they crack in minutes), then administrator accounts that are
+  directory entries and service and bind accounts, then everyone else. The configured admin isn't affected: its
+  password is never stored in the directory. Keep backups and exports, which hold hashes, away from non-admins.
+- **A filter on `userPassword` matches nothing**, for anyone, the admin included. Scripts that searched
+  `(userPassword=*)` (for example to find accounts with a password) now get no entries.
+- **New: `[access] admin_only_account_state`** (off by default in 0.5.x, so nothing changes on upgrade). On, only the
+  configured admin (or the API token) locks, unlocks or disables accounts (`talaanLockedUntil`,
+  `pwdAccountLockedTime`, SCIM `active`), whatever the access rules say; turn it on unless you delegate unlocks to a
+  helpdesk. 0.6.0 turns it on by default, and a delegated unlock right is planned for 0.7.0. If a rule lets
+  non-admins write those attributes, 0.5.2 logs a warning at start-up naming the key.
+- **If non-admins had write-everything rules,** a stored `userPassword;x` (an attribute option) may hold a plain-text
+  value. It's hidden from now on; to remove it, take a backup (`talaan backup -o backup.jsonl`), run
+  `grep -i 'userpassword;' backup.jsonl`, delete those values as the admin, and change those passwords.
+
+### Security
+- **Search filters could read password hashes** ([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2),
+  High; found by Patrick). A substring filter on `userPassword`, one character at a time, read out every user's
+  stored hash, over LDAP, the HTTP API, the web UI and MCP, also as of a past time. Filters now see only what the
+  reader can read back. Every release up to 0.5.1 is affected.
+- Attribute options on `userPassword`, the lockout and server-kept attributes are refused; values stored before are
+  hidden, and the admin may delete them (found by Patrick, confirmed by Franco; the cleanup by Carl).
+- With `[access] admin_only_account_state = true`, access rules never grant the lockout and disable attributes; only
+  the configured admin (or the API token) changes them, on modify, add and rename (found by Carl).
+- A user's history of their own entry hides the attributes the access rules hide from them, as search does (found by
+  Patrick).
+
+### Changed
+- `GET /api/v1/events` (the change feed) also answers directory managers: users the access rules let read and write
+  everything. Password hashes stay out of it.
+- Built with talaan-core 0.4.8.
+
+## Helm chart 0.6.2 — 2026-12-01
+
+Talaan 0.5.2 by default, a security release: search filters could read password hashes
+([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2)). Upgrade, then
+change passwords as the [v0.5.2 notes](#v052--2026-12-01) say. New value: **`acl.adminOnlyAccountState`** (image
+0.5.2 or later; `false` by default): `true` makes locking, unlocking and disabling accounts the configured admin's
+alone; recommended unless a helpdesk unlocks accounts. Talaan 0.6.0 turns it on.
+
+## v0.5.1 — 2026-12-01
+
+### Upgrade notes
+- **Web session key under 16 characters:** 0.5.1 refuses to start with a `[web] session_secret_file` (chart:
+  `web.sessionSecretKey`) under 16 characters, and warns under 32; 0.6.0 refuses under 32. Replace it before
+  upgrading, e.g. with `openssl rand -base64 48`. The key is now trimmed: if the file ends with a newline (as `echo`
+  writes it), existing web logins end once after the upgrade.
+- **Changing your own password through LDAP Modify or SCIM is refused**: use Password Modify with the current
+  password (`ldappasswd -A -S`; SSSD's `passwd` does) or the web UI. Password Modify on your own DN without the
+  current password is refused too. Admin resets are unchanged.
+- **New, off by default: search limits.** Any logged-in user can read the tree, so we recommend turning them on:
+  `[limits] max_search_entries = 5000`, `max_paged_entries = 50000`, `search_time_limit_ms = 10000`, with sync
+  accounts (Keycloak, Authentik, SSSD enumerating users) in `[limits] exempt` (chart: `limits.*`). Past a limit, LDAP
+  answers with the first entries and `sizeLimitExceeded` / `timeLimitExceeded`; the HTTP API returns what was found
+  with `X-Talaan-Search-Limit`; a SCIM list is refused with `400 tooMany` (provisioning tools page by
+  `totalResults` and would sync a partial directory). Exempt accounts bypass the limits, not the access rules; keep an exempt group
+  admin-managed. **0.6.0 turns them on by default.**
+- **"Busy" password checks:** at most `min(CPUs, 4)` run at once; when the short queue is full, a login gets LDAP 51
+  or HTTP 429 instead of waiting without end.
+- **Raft in plain HTTP (the 0.4 layout)** still starts, with a warning that also names forwarded passwords.
+  `cluster.legacy_raft_on_http_port = true` turns it into an info line (the traffic stays unencrypted) and is what
+  0.6.0 will require for that layout. A cluster outside the chart: [move to `raft_listen` with
+  TLS](../guides/replication.md#moving-a-running-04-cluster) now.
+
+### Security
+- An empty or short `[web] session_secret_file` let anyone forge a web login, an administrator's included: now
+  refused under 16 characters (found by Patrick).
+- Web UI: changing **your own** password needs the current one. A wrong one counts as a failed login (lockout and
+  throttling), and your other web sessions end after the change. Before, anyone holding a logged-in session could
+  change the password and lock the owner out. An administrator's reset of someone else's password is unchanged,
+  and is now recorded with who made it (by Carl; found by Franco and Louie).
+- **Your own password needs the current one, on every path** (talaan-core 0.4.4, talaan-web 0.4.2; found by Franco
+  and Louie). See the upgrade notes for LDAP Modify and SCIM.
+- **Bind timing** no longer shows whether an account exists (talaan-core 0.4.4; found by Patrick).
+- **Bounded password checks:** at most `min(CPUs, 4)` run at once (19 MiB each); 64 more wait up to 2 s; the rest
+  get "busy" (LDAP 51, HTTP 429) (talaan-core 0.4.4; found by Patrick).
+- **Search limits, opt-in** for everyone but the admin and `[limits] exempt` (talaan-core 0.4.4, talaan-ldap 0.4.1,
+  talaan-api 0.4.1, talaan-scim 0.4.1; found by Patrick): off by default in 0.5.1, see the upgrade notes.
+- **API gateways** (talaan-gateway 0.5.1; found by Patrick): a bare group name in a policy matched any group with
+  that name, so a user who may create groups somewhere could pass with a look-alike. Policies now compare DNs; a
+  bare name must name exactly one group. Gateways should authorize on the new `X-Talaan-Group-Dns` header
+  ([guide](../guides/api-gateways.md)).
+- **Late cluster members catch up** (talaan-raft 0.5.1; found by Patrick): a snapshot was refused by a 2 MB body
+  limit, so a member that joined late never caught up. Now up to `[cluster] max_message_mib` (64 MiB), and the
+  cluster secret is checked before any body is read.
+- `[cluster] secret` is worth the admin password; the docs now say so, with how to
+  [rotate it](../guides/replication.md#rotating-the-cluster-secret).
+
+### Fixed
+- The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
+- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0.
+- README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
+
+### Added
+- `cluster.legacy_raft_on_http_port`: acknowledges a cluster on the 0.4 layout (see the upgrade notes).
+- `[limits]` `max_search_entries`, `max_paged_entries`, `search_time_limit_ms`, `exempt`, `max_concurrent_hashes`,
+  `hash_wait_ms`, and `[cluster] max_message_mib` ([configuration](../guides/configuration.md#limits-051)).
+
+## Helm chart 0.6.1 — 2026-12-01
+
+Talaan 0.5.1 by default. Upgrade notes:
+
+- **A cluster needs `cluster.raftPort`**: without it the render fails (Raft, with password hashes, forwarded
+  passwords and the cluster secret, would go in plain HTTP on 8080). Set `cluster.raftPort` and
+  `cluster.raftTlsSecret`, or `cluster.insecureRaft=true` for local tests. A release still on that layout:
+  `cluster.legacyRaftOnHttpPort=true` for the upgrade, then [move](../guides/replication.md#moving-a-running-04-cluster).
+- **`modules.web` with `replicaCount` > 1 needs `web.sessionSecretKey`**, or the render fails (each pod would sign
+  logins with its own key).
+- **NetworkPolicy is on for clusters**: a cluster release that relied on the old default gets one after the
+  upgrade. It closes the Raft port to anything outside the release; HTTP and LDAP stay open until
+  `networkPolicy.httpFrom` / `ldapFrom` are set. Keep it off with `networkPolicy.enabled=false` (a release that
+  already sets it keeps it off). Single servers are unchanged.
+- **`security.requireTlsForBind` is on with `ldaps.enabled`**: on such a release, clients that bind in plain LDAP
+  fail until they use StartTLS or LDAPS. Keep the old behaviour with `security.requireTlsForBind=false`.
+  `https.tlsSecret` alone leaves it off.
+- **Memory limit 256Mi** (was 128Mi): about 35 MiB at rest plus 19 MiB per concurrent password check. In a cluster,
+  a member installing a snapshot holds about three times it: with 4 checks at once, 256Mi fits an event log of up to
+  about 40 MiB; give members 512Mi once it nears 64 MiB (`cluster.maxMessageMib`, [snapshots and
+  memory](../guides/replication.md#snapshots-and-memory)).
+- **`limits.*`** (`maxSearchEntries`, `maxPagedEntries`, `searchTimeLimitMs`: 0 = off, like the server;
+  `exempt`, `maxConcurrentHashes`, `hashWaitMs`) and **`cluster.maxMessageMib`**: passed to the server for image
+  >= 0.5.1.
+- **`serviceMonitor.scheme`** (https when `https.tlsSecret` is set) and **`serviceMonitor.tlsConfig`**: a server that
+  serves HTTPS can be scraped.
+
 ## v0.5.0 — 2026-11-30
 
 ### Added
@@ -29,7 +181,7 @@ before 1.0, a minor version may change behaviour.
 
 ### Deprecated
 - Raft on the HTTP port (the 0.4 layout) still works, with a warning, but sends Raft in plain text. Move to
-  `raft_listen`. From 0.6.0 it is refused unless `insecure_raft = true`.
+  `raft_listen`. From 0.6.0 it is refused unless `legacy_raft_on_http_port = true` (0.5.1).
 
 ### Libraries
 - talaan-core 0.4.3 (additive): the write-forwarding port (`Directory::with_forwarder`, `apply_forwarded`,

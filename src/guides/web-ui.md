@@ -31,9 +31,11 @@ Then open `https://talaan.example.org/ui` and log in with any DN or uid and its 
 
 With Helm:
 
+<!-- e2e: id=web-ui-helm needs=k8s after=k8s-install -->
 ```sh
-kubectl patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
-helm upgrade talaan talaan/talaan --reuse-values \
+head -c 48 /dev/urandom > web-session.key   # the key, the same for every pod
+kubectl -n talaan patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
+helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.web=true --set web.sessionSecretKey=web-session-key
 ```
 
@@ -115,7 +117,11 @@ The entry shows the change at once, and its history records you as the one who m
 ### 9. Set a password, unlock an account
 
 On a person's entry, *New password* and *Set password* replace the password (at least 8
-characters; it is stored as an Argon2id hash and never shown). An account locked by failed logins
+characters; it is stored as an Argon2id hash and never shown). On **your own** entry you also type
+your current password (from 0.5.1): a wrong one counts as a failed login, and your other web
+sessions end once the change is made. An administrator setting someone else's password does not
+need theirs; that change is recorded with who made it, and it ends all of that person's web
+sessions too (so does a change through LDAP or SCIM). An account locked by failed logins
 says so in a red bar, and *Unlock account* lifts the lock at once.
 
 ![A locked account, with a new password typed in and the Unlock button](images/web-ui/10-change.png)
@@ -158,6 +164,7 @@ made on a follower says which member is the leader, so you can repeat it there.
 
 ## Try it without a server
 
+<!-- e2e: id=web-ui-demo needs=skip:build-box -->
 ```sh
 git clone https://github.com/talaan-dev/talaan-web && cd talaan-web
 cargo run --example demo

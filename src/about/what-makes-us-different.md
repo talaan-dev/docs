@@ -6,7 +6,7 @@
   `ldapsearch`; read one entry's full history (who, when, what); restore to a point in time.
   Active Directory can mount a snapshot taken earlier and read it over LDAP (`dsamain`); we
   found no other server that answers a search against the live directory as of any past time.
-- **LDAP, SCIM 2.0, a REST API and a web UI over one store**, in one binary, all on by default.
+- **LDAP, SCIM 2.0 and a REST API over one store**, in one binary, all on by default, plus an optional web UI.
 - **High availability is a few Helm values and two Secrets**: a Raft cluster with automatic
   failover, where any member accepts writes. There is no replication agreement to configure.
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
@@ -51,8 +51,9 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
-Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents, an MCP server for AI
-assistants (read-only unless allowed) and a forward-auth endpoint for API gateways. A separate
+Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents (on by default), and, switched
+on in `[modules]`, an MCP server for AI assistants (read-only unless allowed) and a forward-auth
+endpoint for API gateways. A separate
 migration tool, `talaan-migrate`, moves directories from OpenLDAP, 389 DS, FreeIPA and Active
 Directory.
 
@@ -147,6 +148,7 @@ writes an LDIF file and runs `ldapadd -f`. That works on Talaan too
 ([first steps](../guides/first-steps.md)). Talaan also takes one SCIM request, or the form in the
 web UI at `/ui`:
 
+<!-- e2e: id=why-scim-user needs=single fresh expect=stdout~maria -->
 ```sh
 curl -s -u admin:'a-long-admin-passphrase' -H 'content-type: application/scim+json' \
   -d '{"userName":"maria","name":{"givenName":"Maria","familyName":"Clara"},"password":"maria-initial-password"}' \
@@ -159,6 +161,7 @@ On Talaan there is nothing to prepare: any LDAP client that can send a control s
 live directory as of any past time (OpenLDAP's `ldapsearch` base64-decodes control values,
 hence the `base64`):
 
+<!-- e2e: id=why-time-travel needs=single after=first-steps-add now=2026-11-29T10:00:00Z expect=stdout~uid=juan -->
 ```sh
 ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -b dc=example,dc=org \
   -e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z | base64)" '(uid=juan)' mail
@@ -171,12 +174,13 @@ Kubernetes, a Talaan cluster is a few Helm values and two Secrets: the `talaan` 
 password, API token, cluster secret) and a TLS Secret for Raft (a `kubernetes.io/tls` Secret with
 `ca.crt`, naming `*.talaan-headless.talaan.svc`; [see how](../guides/replication.md)):
 
+<!-- e2e: id=why-cluster-install needs=skip:needs-raft-tls-secret-first -->
 ```sh
 kubectl -n talaan create secret generic talaan \
   --from-literal=admin-password='a-long-admin-passphrase' \
   --from-literal=api-token="$(openssl rand -hex 32)" \
   --from-literal=cluster-secret="$(openssl rand -hex 32)"
-helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan \
+helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} \
   --set suffix='dc=example\,dc=org' --set cluster.enabled=true --set replicaCount=3 \
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls
 ```
