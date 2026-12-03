@@ -44,6 +44,8 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # [web]
 # session_secret_file = "/etc/talaan/web-session.key"   # the same on every server; 32+ characters (0.5.1: under 16 refused)
 # secure_cookie = true                       # default: on when this server serves HTTPS
+# ui = "classic"                             # 0.6.0: "classic" (the default) or "tailwind", the modern UI
+# assets_dir = "/srv/talaan-ui"              # 0.6.0, with ui = "tailwind": its built files; mount read-only
 
 # [mcp]
 # allow_writes = false
@@ -146,6 +148,7 @@ admin_only_account_state = false             # 0.5.2: true = only the admin (or 
 | `TALAAN_CLIENT_CA` | `ldap.client_ca`: CA that signs client certificates (SASL EXTERNAL) |
 | `TALAAN_HTTP_LISTEN` | HTTP address |
 | `TALAAN_WEBHOOK_URL`, `TALAAN_WEBHOOK_SECRET` | one webhook target |
+| `TALAAN_WEB_UI`, `TALAAN_WEB_ASSETS_DIR` | `web.ui` (`classic` or `tailwind`; anything else is refused) and `web.assets_dir` (0.6.0) |
 | `TALAAN_LOG` | log filter: `info`, `debug`, `talaan=debug,warn` |
 | `TALAAN_LOG_FORMAT` | `json` or `text` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` and other `OTEL_*` | OpenTelemetry export; setting the endpoint turns on `otlp` |
