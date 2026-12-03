@@ -67,6 +67,26 @@ create groups somewhere could pass with a look-alike.)
   a **303** to that address instead (for example the web UI's `/ui/change-password`), so a browser
   lands on the form. `[gateway] allow_pending_password_change = true` (default `false`) lets such
   users through, for apps that can't send them anywhere.
+
+  Traefik `forwardAuth` and Caddy `forward_auth` pass the 303 to the browser. **nginx
+  `auth_request` doesn't:** it accepts only 2xx, 401 and 403 and turns anything else into a 500.
+  With nginx, leave `change_password_url` unset and redirect on the reason header, so that people
+  who are only missing a group still get a plain 403:
+
+  ```nginx
+  location / {
+      auth_request /_auth;
+      auth_request_set $talaan_reason $upstream_http_x_talaan_reason;
+      error_page 403 = @talaan_denied;
+      # ...
+  }
+  location @talaan_denied {
+      if ($talaan_reason = "password-change-required") {
+          return 303 https://id.example.org/ui/change-password;
+      }
+      return 403;
+  }
+  ```
 - **429** with `Retry-After`: the account or address is locked out.
 
 The `Authorization` header can be a Basic login (`ana` or a full DN, and the password) or
