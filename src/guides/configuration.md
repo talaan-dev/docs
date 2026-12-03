@@ -226,7 +226,7 @@ Explained, with examples, in [Security: password rules](security.md#password-rul
 | `argon2_iterations` | default and floor 2, at most 10 |
 | `argon2_parallelism` | default and floor 1, at most 16 |
 | `enforce_must_change` | default `true`: an entry with `pwdReset: TRUE` may sign in, but must change its password before anything else (LDAP error 53 until then). `false` keeps `pwdReset` an ordinary attribute, as up to 0.5.x |
-| `must_change_after_reset` | default `false`. `true`: every password someone other than the user sets (resets, LDAP and SCIM provisioning) asks for a change at the next sign-in. Needs `enforce_must_change` |
+| `must_change_after_reset` | default `false`. `true`: every password someone other than the user sets (resets, LDAP and SCIM provisioning) asks for a change at the next sign-in. With `enforce_must_change = false`, the server refuses to start |
 
 The rules apply to every new plain-text password, the admin's included; hashes the admin imports
 are exempt. A cost below the floor or above the cap stops the server from starting. Raising it
