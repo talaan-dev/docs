@@ -16,7 +16,7 @@
 - [With a container](install/container.md)
 - [On Kubernetes (Helm)](install/kubernetes.md)
 - [From source](install/from-source.md)
-- [Upgrading to 0.6.0 (draft)](install/upgrading-to-0.6.0.md)
+- [Upgrading to 0.6.0](install/upgrading-to-0.6.0.md)
 
 # Use
 
