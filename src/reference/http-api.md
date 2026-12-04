@@ -42,7 +42,10 @@ An event:
 
 ## SCIM 2.0 (module `scim`)
 
-Base path `/scim/v2`. Content type `application/scim+json`. Errors follow RFC 7644 §3.12.
+Base path `/scim/v2`. Content type `application/scim+json`. Errors follow RFC 7644 §3.12. Among
+them, from 0.6.0: `400` with `scimType: tooMany` when a list goes past the
+[search limits](../guides/configuration.md#limits-051), and `400` when a new password breaks the
+[password rules](../guides/security.md#password-rules).
 
 | Method and path | Does |
 |---|---|

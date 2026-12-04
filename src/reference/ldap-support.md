@@ -47,10 +47,11 @@ and the computed `memberOf`. Ask for them by name or with `+`.
 | 4 sizeLimitExceeded | the client's size limit, or (0.5.1) `[limits] max_search_entries` / `max_paged_entries` for anyone but the admin and `exempt`; the first entries come first (on a paged search, on the last page) |
 | 10 referral | a write sent to a read replica, or an operation below a [referral entry](../guides/multi-domain.md#a-child-domain-on-another-server) |
 | 13 confidentialityRequired | a password bind without TLS while `require_tls_for_bind` is on |
+| 19 constraintViolation | 0.6.0: a new password breaks the [password rules](../guides/security.md#password-rules) (the message names the rule), or, after a reset that asks for a change, the user tries to keep the password they were given |
 | 49 invalidCredentials | wrong password, unknown user, or a disabled account |
 | 50 insufficientAccessRights | an access rule does not allow it |
 | 51 busy | rate-limited, a locked account or address, or (0.5.1) too many password checks at once |
-| 53 unwillingToPerform | e.g. removing an entry's RDN value, changing your own `userPassword` with Modify instead of Password Modify (0.5.1), Password Modify of your own password without the current one (0.5.1), or time travel to before a [compaction](../guides/backup-restore.md#compaction-dropping-old-history) |
+| 53 unwillingToPerform | e.g. removing an entry's RDN value, changing your own `userPassword` with Modify instead of Password Modify (0.5.1), Password Modify of your own password without the current one (0.5.1), time travel to before a [compaction](../guides/backup-restore.md#compaction-dropping-old-history), or (0.6.0) any operation but bind, reading the root DSE and changing their own password, by a user whose password must change at the next login ("change your password first") |
 | 65 objectClassViolation | 0.3.0 schema check: a required attribute is missing, or a value has the wrong syntax |
 
 ## Binary values (0.3.0)
