@@ -3,7 +3,7 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## v0.6.2 — DRAFT (date at the tag)
+## v0.6.2 — 2026-12-04
 
 ### Changed
 - **A failed login no longer answers faster when the stored hash is cheap, missing or can't be checked.** It runs at
