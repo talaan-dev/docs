@@ -15,15 +15,15 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 
 
-def strip_code(text):
-    """Drop fenced code blocks and inline code, where brackets are not links."""
+def strip_code(text, inline=True):
+    """Drop fenced code blocks and (unless inline=False) inline code, where brackets are not links."""
     out, fenced = [], False
     for line in text.splitlines():
         if FENCE.match(line):
             fenced = not fenced
             out.append("")
             continue
-        out.append("" if fenced else re.sub(r"`[^`]*`", "", line))
+        out.append("" if fenced else re.sub(r"`[^`]*`", "", line) if inline else line)
     return out
 
 
@@ -43,7 +43,7 @@ def heading_id(title):
 def ids_of(path, cache={}):
     if path not in cache:
         seen, ids = {}, set()
-        for line in strip_code(open(path, encoding="utf-8").read()):
+        for line in strip_code(open(path, encoding="utf-8").read(), inline=False):  # mdBook keeps code text in ids
             m = HEADING.match(line)
             if not m:
                 continue
@@ -78,6 +78,7 @@ if __name__ == "__main__":
     assert heading_id("9. Set a password, unlock an account") == "9-set-a-password-unlock-an-account"
     assert heading_id("Why not Kerberos, trusts and Group Policy") == "why-not-kerberos-trusts-and-group-policy"
     assert heading_id("Behind a TCP load balancer (PROXY protocol)") == "behind-a-tcp-load-balancer-proxy-protocol"
+    assert heading_id("Stale `pwdReset: TRUE` marks") == "stale-pwdreset-true-marks"
     problems = check(SRC)
     print("\n".join(problems) or "all internal links and anchors resolve")
     sys.exit(1 if problems else 0)

@@ -43,6 +43,8 @@ The report shows:
 - group members and references **dropped** because their entry is not migrated;
 - attributes **not carried over** (server-kept ones like `entryUUID`, `entryCSN`, `aci`);
 - what happens to every **password** (see below);
+- entries marked **must change password at next login** (`pwdReset: TRUE`), which Talaan 0.6.0
+  enforces (talaan-migrate 0.4.1 and later; [see below](#must-change-marks-pwdreset));
 - a hint to turn on [nested groups](#after-the-migration) when groups contain groups.
 
 Fix the source (or the mapping) until it says `Result: ready.`
@@ -111,7 +113,7 @@ Argon2id the first time its user logs in (the change shows in the entry's
 
 | In the old directory | In Talaan |
 |---|---|
-| `{ARGON2}` | kept |
+| `{ARGON2}` | kept, within the server's memory budget ([below](#argon2-hashes-and-the-memory-budget)) |
 | `{SSHA}`, `{SSHA256/384/512}`, `{SHA*}` (OpenLDAP, 389-DS) | kept; upgraded at the first login |
 | `{PBKDF2-SHA256/512}`, 389-DS `{PBKDF2_SHA256}` (389-DS, FreeIPA) | kept; upgraded at the first login |
 | `{CRYPT}` with `$6$`, `$5$` or bcrypt `$2b$` | kept; upgraded at the first login |
@@ -121,6 +123,24 @@ Argon2id the first time its user logs in (the change shows in the entry's
 
 Only an administrator can store an existing hash; a hash Talaan can never verify is stored as a
 marker (`{UNSUPPORTED}MD5`), never as the old value.
+
+### Argon2 hashes and the memory budget
+
+Talaan 0.6.0 and later refuse an imported `{ARGON2}` hash that needs more memory than the server
+budgets for password checks: `[limits] max_concurrent_hashes` × `[password] argon2_memory_kib`
+(defaults: the CPUs, at most 4, × 19 MiB). A hash made with 64 MiB by another system is over it on a
+2-CPU server. Before migrating such hashes, raise those settings, or plan to reset those passwords.
+[Upgrading to 0.6.0](../install/upgrading-to-0.6.0.md#imported-argon2-hashes-above-the-memory-budget-stop-logging-in)
+shows how to check the costs.
+
+### Must-change marks (`pwdReset`)
+
+An OpenLDAP export can carry `pwdReset: TRUE` from old resets, and the mark is migrated. Talaan 0.6.0
+enforces it: those users can sign in, but must change their password before they can do anything
+else. The report lists them. To migrate them without the mark, run again with `--clear-pwd-reset`
+(or delete `pwdReset` from those entries in the source). It's a warning, not a blocker: without the
+option, the migration runs with the marks kept. See
+[Upgrading to 0.6.0](../install/upgrading-to-0.6.0.md#stale-pwdreset-true-marks-now-lock-users-into-a-password-change).
 
 ## After the migration
 
