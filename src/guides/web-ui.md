@@ -3,7 +3,10 @@
 > **New in 0.4.0.** Built by [talaan-web](https://github.com/talaan-dev/talaan-web), a module of
 > the server: no separate program, served under `/ui` on the HTTP port.
 
-Browse, search, edit and time-travel the directory in a browser.
+Browse, search, edit and time-travel the directory in a browser. This page is the classic UI, the
+default. Talaan 0.6.0 adds an optional modern one, with an org chart and a page of your own with a
+password change:
+[choosing a web UI](choosing-a-web-ui.md).
 
 - **Browse and search.** A bare word finds people by uid, name or mail; `(filter)` syntax works too.
 - **History.** Every change to an entry: who made it, when, and which attributes it touched.
@@ -25,7 +28,8 @@ session_secret_file = "/etc/talaan/web-session.key"
 # secure_cookie = true   # see "Behind an ingress" below
 ```
 
-Make the key with `head -c 48 /dev/urandom > /etc/talaan/web-session.key` (readable by Talaan only).
+Make the key with `openssl rand -base64 48 > /etc/talaan/web-session.key` (readable by Talaan
+only). It must be at least 32 bytes.
 
 Then open `https://talaan.example.org/ui` and log in with any DN or uid and its password.
 
@@ -33,7 +37,7 @@ With Helm:
 
 <!-- e2e: id=web-ui-helm needs=k8s after=k8s-install -->
 ```sh
-head -c 48 /dev/urandom > web-session.key   # the key, the same for every pod
+openssl rand -base64 48 > web-session.key   # the key, the same for every pod
 kubectl -n talaan patch secret talaan -p "{\"data\":{\"web-session-key\":\"$(base64 -w0 web-session.key)\"}}"
 helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {{chart_version}} --reuse-values \
   --set modules.web=true --set web.sessionSecretKey=web-session-key
