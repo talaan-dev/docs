@@ -3,6 +3,18 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.7.1 — DATE
+
+Talaan 0.6.1 by default. Upgrading rolls the pods once (a new image).
+
+## v0.6.1 — DATE
+
+### Security
+- **`talaan restore` and replicas drop values written under a protected attribute's numeric OID** (LOW): a backup or
+  a primary from 0.5.3 or earlier may carry `userPassword` written as `2.5.4.35`. Restore drops such values, keeps
+  the rest of the entry, and logs how many it dropped. Treat any such value as disclosed
+  ([upgrade notes](../install/upgrading-to-0.6.0.md)).
+
 ## Helm chart 0.7.0 — 2026-12-04
 
 Talaan 0.6.0 by default. **Don't upgrade with `--reuse-values`**: the search limits and

@@ -98,6 +98,10 @@ data:
 TALAAN_DATA_DIR=/var/lib/talaan-restored talaan restore --backup-file backup.jsonl
 ```
 
+From 0.6.1, a restore drops values written under a protected attribute's numeric OID (such as
+`2.5.4.35` for `userPassword`, possible on 0.5.3 and earlier) and logs how many; the rest of each
+entry is kept ([why](../install/upgrading-to-0.6.0.md)).
+
 ### Point-in-time restore
 
 Stop at a sequence number or a time:
