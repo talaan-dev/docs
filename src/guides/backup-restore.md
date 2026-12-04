@@ -154,6 +154,14 @@ What stays and what goes:
 | An entry's history | the kept events only: from the cut-off on, plus the entry's last event before it; the rest is gone |
 | Each entry's newest change, and the delete or move that ended a removed entry | kept, so the directory can still be rebuilt from the log |
 
+> **Known issue up to 0.6.2, fixed in 0.6.3.** Compaction kept too little history. After it, time
+> travel to a point between the cut-off and an entry's next change can leave that entry out, or
+> show it as it was earlier, and a replica of a compacted primary can answer time travel before the
+> primary's cut-off, wrongly. The directory as it is now is unaffected. Only a backup taken before
+> the compaction (such as `before-compact.jsonl` above) still has the missing history: `talaan
+> restore` it into a separate data directory or server and read it there, never over the live
+> server.
+
 **With replicas.** Compact the primary while it is stopped. Replicas keep their own full
 history, and they keep following: a replica that was behind still learns about every delete and
 move, so it ends up with the same directory. A new replica, or a restore of a compacted backup,

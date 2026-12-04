@@ -3,11 +3,39 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.6.3 — 2026-12-04
+
+### Fixed
+- **`talaan compact` keeps the history time travel needs after the cut-off.** Up to 0.6.2, time travel between the
+  cut-off and an entry's next change could leave that entry out or show it as it was earlier, and a replica of a
+  compacted primary could answer before the primary's cut-off. The directory as it is now was never affected.
+  History an earlier compaction lost is only in a backup taken before it ([known
+  issue](../guides/backup-restore.md#compaction-dropping-old-history)).
+- **A replica restarted behind a compacted primary no longer stops with "diverged"**, and a replica refuses time
+  travel below its primary's cut-off (talaan-api 0.4.2 sends the primary's new `x-talaan-compacted-before` header,
+  and answers 503 if it can't read it; talaan-replica 0.4.1 refuses below it).
+- **The API gateway's decision cache honours a lock kept only in memory.** On a member that can't reach the writer,
+  or for the configured admin, a cached "yes" kept passing until its TTL (default 30 s) ran out after the account or address was
+  locked; it now answers 429 while the lock lasts (talaan-gateway 0.6.1).
+
+### Changed
+- A warning at start when the Raft certificate is a CA certificate (the other members refuse it, and every member
+  would hold the CA's private key); 0.7.0 refuses to start with one.
+
+## Helm chart 0.8.1 — 2026-12-04
+
+Talaan 0.6.3 by default; no value changes. Upgrading rolls the pods once (a new image). The Raft TLS Secret
+(`cluster.raftTlsSecret`) is mounted with only `tls.crt`, `tls.key` and the `cluster.raftCaKey` item. It must be
+the members' certificate Secret, never a CA issuer's: there `tls.key` is the CA's private key, and it would reach
+every pod. If the Secret lacks one of the three keys, the pod stops at mount (ContainerCreating, with an event
+naming the key).
+
 ## Helm chart 0.8.0 — 2026-12-04
 
-Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges are
-checked (`values.schema.json`). Before upgrading, remove stale keys from your values file; with `--reuse-values`,
-keys carried over from older charts fail too ([how](../install/kubernetes.md#upgrading-to-chart-080-strict-values)).
+Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges
+are checked (`values.schema.json`). Before upgrading, remove stale keys from your values file; with
+`--reuse-values`, keys carried over from older charts fail too
+([how](../install/kubernetes.md#upgrading-to-chart-080-strict-values)).
 
 ## Helm chart 0.7.2 — 2026-12-04
 
@@ -30,12 +58,12 @@ examples now use documentation addresses (`192.0.2.0/24`).
 
 ### Fixed
 - **Alerts see the first event after a restart.** Up to 0.6.1, a counter with labels (logins, lockouts, skipped
-  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event, already
-  at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then. Every
-  known label set now starts at 0; each LDAP error code still appears on its first occurrence
+  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event,
+  already at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then.
+  Every known label set now starts at 0; each LDAP error code still appears on its first occurrence
   ([monitoring](../guides/monitoring.md#the-alerts)).
-- **Time travel and the modern web UI's time scrubber start at the compaction point after `talaan compact`**,
-  where the history is whole, instead of at the oldest kept event.
+- **Time travel and the modern web UI's time scrubber start at the compaction point after
+  `talaan compact`**, where the history is whole, instead of at the oldest kept event.
 
 ## Helm chart 0.7.1 — 2026-12-04
 

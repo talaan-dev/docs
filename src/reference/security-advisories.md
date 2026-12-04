@@ -17,6 +17,16 @@ with the full details, the affected packages and the fix. To be told about new o
 | [GHSA-qqxp-h5mp-r5qv](https://github.com/talaan-dev/talaan/security/advisories/GHSA-qqxp-h5mp-r5qv) | Medium | talaan before 0.5.1; talaan-core before 0.4.4; talaan-web before 0.4.2 | talaan **0.5.1**, talaan-core 0.4.4, talaan-web 0.4.2 | Changing your own password didn't require the current one. |
 | [GHSA-vrpw-gqj8-w9x3](https://github.com/talaan-dev/talaan-gateway/security/advisories/GHSA-vrpw-gqj8-w9x3) | Medium | talaan and talaan-gateway 0.3.0 to 0.5.0 | talaan-gateway **0.5.1**, talaan 0.5.1 | API gateway policies matched groups by name anywhere in the directory. |
 
+### Fixed without an advisory
+
+Fixes that affected released versions but aren't vulnerabilities, so they have no advisory. Each is in the
+release notes and the [changelog](changelog.md).
+
+| Fix | Kind | Affected | Fixed in | What to do |
+|---|---|---|---|---|
+| `talaan compact` kept too little history: time travel between the cut-off and an entry's next change could leave that entry out or show it as it was earlier, and a replica of a compacted primary could answer before the primary's cut-off. The directory as it is now was never affected. | correctness | talaan 0.3.0 to 0.6.2 | talaan **0.6.3** | Nothing after upgrading. History lost by an earlier compaction is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)). |
+| The API gateway's decision cache ignored a lock kept only in memory: on a member that can't reach the writer, or for the configured admin, a cached decision kept passing until its TTL (default 30 s) ran out after the account or address was locked. A cached decision exists only after a login with the right password. | hardening | talaan up to 0.6.2 (gateway module) | talaan **0.6.3** (talaan-gateway 0.6.1) | Nothing beyond upgrading. |
+
 **What to run:** the latest release, which carries every fix above. Release notes say what to do after
 upgrading (for GHSA-g898-9h32-wpw2: change passwords, see the
 [0.5.2 notes](changelog.md#v052--2026-12-01)).
