@@ -3,6 +3,57 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.7.0 — 2026-12-04
+
+Talaan 0.6.0 by default. **Don't upgrade with `--reuse-values`**: the search limits and
+`acl.adminOnlyAccountState` now follow the image's defaults, and `--reuse-values` keeps chart 0.6.x's
+explicit `0` and `false` (the install notes warn, and give the `--set …=null` that fixes it).
+
+- **`web.ui: tailwind`:** the modern web UI, from a digest-pinned image (`web.uiImage.tag` and `.digest`).
+- **`password.*`:** password rules, a stronger-only Argon2 cost, and must change at next login. The render
+  refuses a cost that can't fit the memory limit.
+- **`gateway.changePasswordUrl` and `gateway.allowPendingPasswordChange`**, for users who must change their
+  password; the render refuses a URL Talaan would refuse.
+- **Alerts:** `TalaanSlowPasswordSpray`, `TalaanIpLocked`, `TalaanPasswordChecksSkipped`, and the opt-in
+  `TalaanPlainLdapBinds`; `TalaanBindFailureSpike` counts every login protocol. The dashboard gains "LDAP logins
+  by transport".
+
+## v0.6.0 — 2026-12-04
+
+Read [Upgrading to 0.6.0](../install/upgrading-to-0.6.0.md) before you upgrade: several changes can stop a
+server from starting or change what clients get.
+
+### Security
+- **Protected attributes can't be written by their numeric OID** (MEDIUM). Up to 0.5.3, `userPassword` written
+  as `2.5.4.35` was stored in clear text and readable. Before upgrading, find and delete such values and change
+  those passwords ([how](../install/upgrading-to-0.6.0.md)).
+- **Password checks stay within the memory budget** (MEDIUM). Up to 0.5.3, a stored Argon2 hash could make each
+  login allocate whatever it asked for.
+- Found before release, so no released version was affected: forward auth let a user who must change their
+  password through (HIGH); after a reset, the person could keep the password they were given (MEDIUM); and three
+  LOW fixes (a forwarded reset re-checked on the leader, `forbid_uid` on the final names, symlinks refused in the
+  web UI's files).
+
+### Added
+- **The modern web UI**, optional: `[web] ui = "tailwind"` ([Choosing a web UI](../guides/choosing-a-web-ui.md)).
+- **[Password rules](../guides/security.md#password-rules)** and a stronger-only, configurable Argon2id cost
+  (`[password]`); **must change at next login** (`enforce_must_change`, on by default).
+- **HSTS** when Talaan serves HTTPS itself (`[http] hsts_*`).
+- **Logins counted** by protocol and transport (`talaan_logins_total`); new alerts and a dashboard panel
+  ([monitoring](../guides/monitoring.md)). A login whose stored hash is too costly to check is logged and counted.
+
+### Changed
+- **Refused at start-up:** a web session key under 32 bytes, and Raft in plain HTTP (the 0.4 layout).
+- **On by default:** search limits (5,000 / 50,000 / 10 s) and `[access] admin_only_account_state`.
+- **New passwords need 8 characters** on every path, provisioning and admin resets included.
+- **Imported Argon2 hashes above the password-check budget no longer log in**; check a backup before upgrading.
+- **Entries imported with `pwdReset: TRUE` must change their password**; clear stale marks before upgrading.
+
+### Fixed
+- A `data_dir` in your config file is no longer overridden by the image's default.
+- `talaan backup -o FILE` never leaves a short file under the real name, and exits 2 on failure.
+- A cluster follower no longer re-hashes a legacy password at every login only to discard it (a performance fix).
+
 ## Helm chart 0.6.3 — 2026-12-01
 
 Talaan 0.5.3 by default. Upgrading rolls the pods once (a new image).

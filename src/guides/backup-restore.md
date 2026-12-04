@@ -47,7 +47,7 @@ systemctl start talaan
 ```
 Reads the data directory directly. It refuses while a server holds the data file.
 
-**If a backup fails** (0.6.0, *not released yet*): `talaan backup -o FILE` writes `FILE.part` and moves it to
+**If a backup fails** (0.6.0): `talaan backup -o FILE` writes `FILE.part` and moves it to
 `FILE` only once it's complete, and it never replaces an existing `FILE`. A failure exits with code
 `2` and a message on stderr. Before 0.6.0, a backup that failed early left an empty `FILE`, and
 the next try refused it with "File exists". A backup job should check the exit code, not only that

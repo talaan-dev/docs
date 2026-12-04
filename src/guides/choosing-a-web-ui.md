@@ -1,6 +1,6 @@
 # Choosing a web UI
 
-> **🚧 New in Talaan 0.6.0: not released yet.** On Talaan 0.5.x, use the [classic web UI](web-ui.md).
+> New in Talaan 0.6.0. On Talaan 0.5.x, use the [classic web UI](web-ui.md).
 
 From 0.6.0, Talaan offers two web UIs at `/ui`. Both are optional, and you run one of them at a
 time.
