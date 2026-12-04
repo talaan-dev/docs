@@ -536,6 +536,11 @@ yet, and is ignored afterwards, so it can stay set.
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
 logs. Cluster compaction is planned for 0.7.0 ([known issues](../about/where-we-are.md)).
 
+> **Known issue up to 0.6.2, fixed in 0.6.3.** A replica of a compacted primary could answer time travel the primary
+> refuses, and a replica restarted behind a compacted primary stopped with "diverged". From 0.6.3 the primary sends
+> where compaction cut its history and the replica refuses below it, as the primary does. History lost by an earlier
+> compaction is covered in [backup and restore](backup-restore.md#compaction-dropping-old-history).
+
 To **restore** a cluster to an earlier point today, restore into a single server and start a new
 cluster from it (tested on Talaan 0.4.4):
 
