@@ -100,8 +100,8 @@ you don't see it.
    new password. **Make *name* choose a new password at the next sign-in** (unchecked; shown
    only when your Talaan server supports it) makes the person change it before they can do
    anything else. The hint under it says: *Turn on for people who sign in through this web UI.
-   Some Linux sign-in setups (nslcd) can't log the person in until they change their password
-   here; SSSD lets them in without asking.*
+   With Talaan 0.7.0 or later, SSSD sign-ins also ask for a new password; nslcd can't log the
+   person in until they change it here.* (Before 0.7.0, SSSD lets them in without asking.)
 3. Confirm. The temporary password is shown **once**, with a *Copy* button. Talaan doesn't keep it
    anywhere you can see it again, so pass it to the person now.
 4. Ask the person to change it after signing in. Their other sessions end at once, and the reset
