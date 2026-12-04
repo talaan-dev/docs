@@ -77,7 +77,7 @@ Talaan follows **domain-driven design** with a **hexagonal** (ports and adapters
 | talaan-raft | Raft cluster with automatic failover (openraft) | core |
 | talaan-gateway | forward auth for API gateways (axum) | core |
 | talaan-mcp | MCP server for AI assistants (axum) | core |
-| talaan-web | the classic web UI (axum) | core |
+| talaan-web | the classic web UI, and the modern UI's API (axum) | core |
 | talaan-proxy | PROXY protocol v1/v2 | — |
 | talaan | CLI and wiring (clap, mimalloc) | all of the above, from crates.io |
 | talaan-web-tailwind | the optional modern web UI: static files the server serves | — |
@@ -89,7 +89,8 @@ Talaan follows **domain-driven design** with a **hexagonal** (ports and adapters
 
 * **Passwords:** Argon2id, with only a few password checks at once (`[limits]
   max_concurrent_hashes`, by default the CPUs, at most 4) within a memory budget the server checks
-  at start, so a login flood cannot exhaust memory. Hashes never leave the server except in admin-only backups.
+  at start, so a login flood cannot exhaust memory. Hashes never leave the server except to the other members and replicas of the same
+  directory, and in admin-only backups.
 * **Memory safety:** Rust throughout; TLS by rustls (no OpenSSL).
 * **Least privilege:** distroless non-root image; read-only root filesystem and no
   capabilities in the Helm chart; a sandboxed dynamic user under systemd.
