@@ -139,6 +139,10 @@ for the OIDs of `pwdReset` (`1.3.6.1.4.1.42.2.27.8.1.22`), `pwdAccountLockedTime
 secret and never had an effect, so deleting them is enough. Tested against 0.5.3 and the fixed build
 (talaan-e2e#12).
 
+From 0.6.1, `talaan restore` and replicas drop such values when they replay old events, and restore
+logs how many attributes it dropped. A backup file made before you deleted them still holds them, so keep
+treating it as containing those passwords.
+
 ### Imported Argon2 hashes above the memory budget stop logging in
 
 0.6.0 never checks a stored Argon2 hash that needs more memory than the server budgets for password
