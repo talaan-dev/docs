@@ -379,8 +379,8 @@ helm install talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {
   --set cluster.raftPort=7946 --set cluster.raftTlsSecret=talaan-raft-tls ...
 ```
 
-`cluster.raftTlsSecret` defaults to `https.tlsSecret`; `cluster.raftCaKey` names the CA key in it
-(default `ca.crt`); `cluster.insecureRaft=true` allows a plain Raft port.
+`cluster.raftTlsSecret` defaults to `https.tlsSecret`; `cluster.raftCaKey` names the Secret key holding the CA
+certificate (default `ca.crt`); `cluster.insecureRaft=true` allows a plain Raft port.
 
 #### Moving a running 0.4 cluster
 

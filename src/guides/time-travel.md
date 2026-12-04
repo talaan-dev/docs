@@ -92,7 +92,8 @@ History keeps every value an entry ever had, deleted entries included, and anyon
 entry today may read its past values too. To erase personal data for good:
 
 1. Remove the history before a point with `talaan compact` on a single server ([backup and
-   restore](backup-restore.md#compaction-dropping-old-history)). A deleted entry's values go; a
+   restore](backup-restore.md#compaction-dropping-old-history); up to 0.6.2, compaction could also
+   leave gaps in the history after the cut-off, see the known issue there). A deleted entry's values go; a
    one-line delete record stays (its DN, who deleted it and when), so replicas that were behind
    still learn it is gone. A DN such as `uid=juan,...` can itself be personal data.
 2. Delete or let expire the backups made before that point: they still hold the old values.

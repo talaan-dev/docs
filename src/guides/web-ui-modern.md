@@ -53,7 +53,8 @@ history; other users see the org as it is now. Time travel for everyone is plann
 
 - Drag the handle, or focus it and use ← and → to step one change at a time. **Home** jumps to
   the earliest change, **End** back to now. After [`talaan compact`](backup-restore.md#compaction-dropping-old-history),
-  the earliest is the compaction point (0.6.2).
+  the earliest is the compaction point (0.6.2). Up to 0.6.2, the history just after that point may
+  be incomplete ([known issue](backup-restore.md#compaction-dropping-old-history)).
 - The ticks on the track are real changes. The arrow buttons on either side also step through
   them one at a time, and the line under the track says which change you are on.
 - People who joined later disappear. People who have since left come back with a dashed outline

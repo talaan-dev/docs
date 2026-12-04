@@ -3,6 +3,14 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.6.3 — DRAFT (date at the tag)
+
+### Fixed
+- **`talaan compact` keeps the history time travel needs after the cut-off.** Up to 0.6.2, time travel between the
+  cut-off and an entry's next change could leave that entry out, and a replica of a compacted primary could answer
+  before the primary's cut-off. The directory as it is now was never affected. History an earlier compaction lost
+  is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)).
+
 ## Helm chart 0.8.0 — 2026-12-04
 
 Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges are
