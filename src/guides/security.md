@@ -165,8 +165,12 @@ ip_lockout_seconds = 900
 failure_window_seconds = 300
 ```
 
-While locked, logins are refused with `busy` (51) over LDAP and `429` with `Retry-After`
-over HTTP, even with the right password. A successful login clears the account's count.
+While locked, logins are refused, even with the right password, until the lock expires. A lock
+this server counted itself answers `busy` (51) over LDAP and `429` with `Retry-After` over HTTP;
+from 0.6.2, a lock replicated from another member, or kept across a restart, answers like a wrong
+password: `invalidCredentials` (49) and `401`, and it still counts towards this server's account and
+address lockouts. `talaan_logins_total` counts both as `locked`. A successful login clears the
+account's count.
 
 > **⚠️ Warning**
 >
