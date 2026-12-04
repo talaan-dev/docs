@@ -81,6 +81,8 @@ See all values with `helm show values oci://ghcr.io/talaan-dev/charts/talaan`.
 
 > **ℹ️ Note**
 >
-> With `replicaCount` above 1, send writes to the `talaan-primary` Service; reads and logins
-> can use `talaan`. Failover is manual in v0.2; protect the primary with
-> [backups](../guides/backup-restore.md).
+> With `replicaCount` above 1 (and no `cluster.enabled`), pod 0 is the primary and the others are
+> read replicas: send writes to the `talaan-primary` Service; reads and logins can use `talaan`.
+> Failover is manual there, so protect the primary with [backups](../guides/backup-restore.md). For
+> automatic failover, run a Raft cluster instead (`cluster.enabled`, 3, 5 or 7 members): see
+> [replication](../guides/replication.md).
