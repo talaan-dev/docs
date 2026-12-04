@@ -6,13 +6,19 @@
   `ldapsearch`; read one entry's full history (who, when, what); restore to a point in time.
   Active Directory can mount a snapshot taken earlier and read it over LDAP (`dsamain`); we
   found no other server that answers a search against the live directory as of any past time.
-- **LDAP, SCIM 2.0 and a REST API over one store**, in one binary, all on by default, plus an optional web UI.
+- **LDAP, SCIM 2.0 and a REST API over one store**, in one binary, all on by default, plus a web UI:
+  the classic one, or the optional [modern one](../guides/choosing-a-web-ui.md) (0.6.0) with an org
+  chart and a time scrubber that shows the organisation on any past date (for directory managers
+  in 0.6.0).
+- **Safe out of the box** (0.6.0): [password rules](../guides/security.md#password-rules) on every
+  path, a stronger-only Argon2id cost, must change at next login, search limits on, and only the
+  admin unlocks or disables accounts.
 - **High availability is a few Helm values and two Secrets**: a Raft cluster with automatic
   failover, where any member accepts writes. There is no replication agreement to configure.
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
 - **Choose something else** if you need Kerberos, Group Policy or Windows domain join (Active
-  Directory, Samba AD, FreeIPA), several writable masters, password-quality policies today, or a
-  server with decades of production use.
+  Directory, Samba AD, FreeIPA), several writable masters, password history or the `ppolicy`
+  controls, or a server with decades of production use.
 
 Details: [side by side](#side-by-side) · [gaps Talaan fills](#gaps-in-other-servers-that-talaan-fills) ·
 [where it is easier](#where-talaan-is-easier) · [when not to choose it](#where-talaan-is-not-the-right-choice-yet) ·
@@ -30,15 +36,15 @@ Tuesday, and who changed it?".
 
 Everything here is from each project's own documentation, read on 30 November 2026, and is
 linked under [Sources](#sources). "—" means we did not find it in that project's documentation;
-it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
+it does **not** mean "impossible". Talaan's column covers **0.6.x**.
 [Tell us](https://github.com/talaan-dev/docs/issues) if we got something wrong.
 
-| | Talaan 0.5.0 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
+| | Talaan 0.6 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
 |---|---|---|---|---|---|---|---|---|
 | Language | Rust | C | C | closed source | Rust | Rust | Go | Java |
 | Configuration | one TOML file (+ env) | `cn=config` in LDIF (`slapd.conf` deprecated) | `cn=config`, `dsconf` CLI / `ipa` CLI | Windows Server roles, GUI and PowerShell | TOML (+ env) | `server.toml` (+ env) | TOML-style file | LDIF in `ou=config` |
 | LDAP writes | all operations | yes (`ldapadd`, `ldapmodify`) | yes | not checked | not found (users and passwords through the web UI / GraphQL) | **read-only** LDAP | — | yes (`ldapmodify -a`) |
-| Web UI | in the server (`/ui`): browse, search, history, time travel, edit, unlock | — | Cockpit plugin (389 DS); web UI (FreeIPA) | Windows admin tools (ADAC, ADUC) | user management | self-service (admin by CLI) | stats and health only | Directory Studio (desktop app) |
+| Web UI | in the server (`/ui`): browse, search, history, time travel, edit, unlock; optional modern UI (0.6.0) with an org chart and a time scrubber | — | Cockpit plugin (389 DS); web UI (FreeIPA) | Windows admin tools (ADAC, ADUC) | user management | self-service (admin by CLI) | stats and health only | Directory Studio (desktop app) |
 | SCIM 2.0 server | yes | — | — | — | — | inbound sync only | — | — |
 | HTTP API | REST + SCIM | — | design doc, "work in progress" (389 DS); JSON-RPC (FreeIPA) | PowerShell | GraphQL | JSON over HTTP, Bearer API tokens | stats API | — |
 | History of changes | every change, per entry, queryable | accesslog / auditlog overlays | not checked | Recycle Bin (deleted objects, 180 days by default); change auditing with old and new values (event 5136) | — | recycle bin (deleted entries, 1 week) | — | changelog, in memory only |
@@ -46,12 +52,12 @@ it does **not** mean "impossible". Talaan's column covers **0.5.0** only.
 | Point-in-time restore | yes (`talaan backup`, then `talaan restore --backup-file … --until <time>`) | — | — | not checked | — | — | — | not checked |
 | High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | two-node replication, both accept writes | several instances on a shared backend | multi-master (RFC 4533) |
 | Kubernetes | official Helm chart (OCI) | — | official images + StatefulSet guide (389 DS) | — | official image; third-party manifests | official image | Helm chart mentioned in its HA docs | — |
-| Metrics / tracing | OpenMetrics `/metrics`, OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
-| Password-quality policy | no in 0.5.0; 0.6.0 adds length, character classes, not the user's own name and must change at next login (no history or `ppolicy` controls) | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
+| Metrics / tracing | OpenMetrics `/metrics` (every login by protocol, result and transport, 0.6.0), OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
+| Password-quality policy | yes (0.6.0): length, character classes, not the user's own name, must change at next login, a stronger-only Argon2id cost; no history or `ppolicy` controls | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
-Also in Talaan 0.5.0, all in the default build: webhooks as CloudEvents (on by default), and, switched
+Also in Talaan (0.5.0 and later), all in the default build: webhooks as CloudEvents (on by default), and, switched
 on in `[modules]`, an MCP server for AI assistants (read-only unless allowed) and a forward-auth
 endpoint for API gateways. A separate
 migration tool, `talaan-migrate`, moves directories from OpenLDAP, 389 DS, FreeIPA and Active
@@ -77,7 +83,7 @@ We publish only our own measurements. For the others, see their own docs.
 
 ## Gaps in other servers that Talaan fills
 
-Each gap is documented by the project itself; each Talaan answer is a released 0.5.0 feature.
+Each gap is documented by the project itself; each Talaan answer is a released feature (0.5.0 or 0.6.0).
 
 **OpenLDAP**
 - The [accesslog overlay](https://www.openldap.org/doc/admin26/overlays.html) records changes into
@@ -91,7 +97,9 @@ Each gap is documented by the project itself; each Talaan answer is a released 0
   one Raft cluster mode ([how](../guides/replication.md)).
 - No SCIM, HTTP API or web UI in the [admin guide](https://www.openldap.org/doc/admin26/);
   monitoring is the [`cn=Monitor`](https://www.openldap.org/doc/admin26/monitoringslapd.html)
-  backend. Talaan: SCIM 2.0, REST, `/ui`, OpenMetrics and OTLP.
+  backend. Talaan: SCIM 2.0, REST, `/ui`, OpenMetrics and OTLP; from 0.6.0, every login counted by
+  protocol and transport, so you can see which clients still send passwords in clear text
+  ([`TalaanPlainLdapBinds`](../guides/monitoring.md#the-alerts)) before you require TLS.
 
 **389 Directory Server / FreeIPA**
 - The [REST API](https://www.port389.org/docs/389ds/design/ldap-rest-api.html) is a design
@@ -141,7 +149,7 @@ Each gap is documented by the project itself; each Talaan answer is a released 0
 
 ## Where Talaan is easier
 
-Each Talaan command below works on 0.5.0.
+Each Talaan command below works on 0.5.0 and later.
 
 **Add a user.** OpenLDAP's [quick start](https://www.openldap.org/doc/admin26/quickstart.html)
 writes an LDIF file and runs `ldapadd -f`. That works on Talaan too
@@ -167,6 +175,9 @@ ldapsearch -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -b dc=examp
   -e "2.25.203361157072571637504597907948600948491=$(printf %s 2026-11-29T10:00:00Z | base64)" '(uid=juan)' mail
 curl -s -u admin:"$PW" 'localhost:8080/api/v1/history?dn=uid=juan,ou=people,dc=example,dc=org'
 ```
+
+In the optional [modern web UI](../guides/web-ui-modern.md#go-back-in-time) (0.6.0), directory
+managers drag a time scrubber to see the org chart on any past date.
 
 **High availability.** OpenLDAP's [N-way multi-provider](https://www.openldap.org/doc/admin26/replication.html)
 setup gives every server a `serverID`, a syncrepl stanza per peer and `olcMultiProvider`. On
@@ -232,9 +243,8 @@ Every release asset is listed in `SHA256SUMS`. The images carry SBOM and provena
 SSSD, Gitea, Grafana, Authentik and Nextcloud logins, migration from OpenLDAP, a 0.4 → 0.5
 cluster upgrade, write forwarding, and seeding a cluster from a server's data.
 
-**API gateways:** the forward-auth endpoint is unit-tested, but not yet tested against a real
-gateway. The [guide](../guides/api-gateways.md) has configurations for Traefik, nginx, Envoy and
-others.
+**API gateways:** from 0.6.0, forward auth is tested in CI behind real Traefik, nginx and Envoy.
+The [guide](../guides/api-gateways.md) has configurations for those and others.
 
 **Resources:** our 0.5.0 load test ran with a 512 MiB memory cap and peaked at 170 MiB with
 10,000 users, on 2 cores / 4 threads ([speed tests](../performance/benchmarks.md)). We have not
