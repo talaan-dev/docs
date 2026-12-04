@@ -34,7 +34,7 @@ attributes = ["telephoneNumber", "mail"]     # omit for all attributes
 * **Lockout can be the admin's.** With `[access] admin_only_account_state = true` (from 0.5.2; the default from
   0.6.0), no rule grants `talaanLockedUntil` or `pwdAccountLockedTime`: only the configured admin (or the API
   token) locks, unlocks or disables an account. Off, a rule that writes them lets its users unlock and disable.
-  From 0.6.0 (*not released yet*) the same goes for writing `pwdReset` directly. But **a password reset can
+  From 0.6.0 the same goes for writing `pwdReset` directly. But **a password reset can
   still ask for "must change at next login"**: whoever may reset that person's password (write
   `userPassword` on their entry) can mark it, even with the setting on, because it only adds a
   restriction to a password they may set anyway. Clearing the mark stays with the person's own

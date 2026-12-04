@@ -32,6 +32,8 @@
 - [Integrations: Keycloak and other tools](guides/integrations.md)
 - [API gateways: Talaan as the login check](guides/api-gateways.md)
 - [Web UI](guides/web-ui.md)
+  - [Choosing a web UI (0.6.0)](guides/choosing-a-web-ui.md)
+  - [Using the modern web UI (0.6.0)](guides/web-ui-modern.md)
 - [MCP: Talaan for AI assistants](guides/mcp.md)
 - [Moving to Talaan (and away from it)](guides/migration.md)
 - [Modules](guides/modules.md)

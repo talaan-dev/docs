@@ -47,6 +47,8 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # [web]
 # session_secret_file = "/etc/talaan/web-session.key"   # the same on every server; 32+ characters (0.5.1: under 16 refused)
 # secure_cookie = true                       # default: on when this server serves HTTPS
+# ui = "classic"                             # 0.6.0: "classic" (the default) or "tailwind", the modern UI
+# assets_dir = "/srv/talaan-ui"              # 0.6.0, with ui = "tailwind": its built files; mount read-only
 
 # [mcp]
 # allow_writes = false
@@ -164,6 +166,7 @@ admin_only_account_state = false             # 0.5.2: true = only the admin (or 
 | `TALAAN_HTTP_LISTEN` | HTTP address |
 | `TALAAN_HTTP_HSTS_MAX_AGE` | 0.6.0: `http.hsts_max_age`, seconds (default one year; `0` turns HSTS off) |
 | `TALAAN_WEBHOOK_URL`, `TALAAN_WEBHOOK_SECRET` | one webhook target |
+| `TALAAN_WEB_UI`, `TALAAN_WEB_ASSETS_DIR` | `web.ui` (`classic` or `tailwind`; anything else is refused) and `web.assets_dir` (0.6.0) |
 | `TALAAN_LOG` | log filter: `info`, `debug`, `talaan=debug,warn` |
 | `TALAAN_LOG_FORMAT` | `json` or `text` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` and other `OTEL_*` | OpenTelemetry export; setting the endpoint turns on `otlp` |
@@ -219,7 +222,7 @@ Rules checked at start:
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
 | `hash_wait_ms` | how long a check waits for a free slot (default 2000); up to 64 wait, the rest and those that time out get "busy" (LDAP 51, HTTP 429) |
 
-## Password rules (0.6.0, not released yet)
+## Password rules (0.6.0)
 
 Explained, with examples, in [Security: password rules](security.md#password-rules).
 
