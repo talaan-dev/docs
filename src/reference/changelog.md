@@ -7,15 +7,17 @@ before 1.0, a minor version may change behaviour.
 
 ### Fixed
 - **`talaan compact` keeps the history time travel needs after the cut-off.** Up to 0.6.2, time travel between the
-  cut-off and an entry's next change could leave that entry out, and a replica of a compacted primary could answer
-  before the primary's cut-off. The directory as it is now was never affected. History an earlier compaction lost
-  is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)).
+  cut-off and an entry's next change could leave that entry out or show it as it was earlier, and a replica of a
+  compacted primary could answer before the primary's cut-off. The directory as it is now was never affected.
+  History an earlier compaction lost is only in a backup taken before it ([known
+  issue](../guides/backup-restore.md#compaction-dropping-old-history)).
 
 ## Helm chart 0.8.0 — 2026-12-04
 
-Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges are
-checked (`values.schema.json`). Before upgrading, remove stale keys from your values file; with `--reuse-values`,
-keys carried over from older charts fail too ([how](../install/kubernetes.md#upgrading-to-chart-080-strict-values)).
+Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges
+are checked (`values.schema.json`). Before upgrading, remove stale keys from your values file; with
+`--reuse-values`, keys carried over from older charts fail too
+([how](../install/kubernetes.md#upgrading-to-chart-080-strict-values)).
 
 ## Helm chart 0.7.2 — 2026-12-04
 
@@ -38,12 +40,12 @@ examples now use documentation addresses (`192.0.2.0/24`).
 
 ### Fixed
 - **Alerts see the first event after a restart.** Up to 0.6.1, a counter with labels (logins, lockouts, skipped
-  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event, already
-  at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then. Every
-  known label set now starts at 0; each LDAP error code still appears on its first occurrence
+  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event,
+  already at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then.
+  Every known label set now starts at 0; each LDAP error code still appears on its first occurrence
   ([monitoring](../guides/monitoring.md#the-alerts)).
-- **Time travel and the modern web UI's time scrubber start at the compaction point after `talaan compact`**,
-  where the history is whole, instead of at the oldest kept event.
+- **Time travel and the modern web UI's time scrubber start at the compaction point after
+  `talaan compact`**, where the history is whole, instead of at the oldest kept event.
 
 ## Helm chart 0.7.1 — 2026-12-04
 

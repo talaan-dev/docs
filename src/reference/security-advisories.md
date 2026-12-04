@@ -24,7 +24,7 @@ release notes and the [changelog](changelog.md).
 
 | Fix | Kind | Affected | Fixed in | What to do |
 |---|---|---|---|---|
-| `talaan compact` kept too little history: time travel between the cut-off and an entry's next change could leave that entry out, and a replica of a compacted primary could answer before the primary's cut-off. The directory as it is now was never affected. | correctness | talaan 0.3.0 to 0.6.2 | talaan **0.6.3** | Nothing after upgrading. History lost by an earlier compaction is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)). |
+| `talaan compact` kept too little history: time travel between the cut-off and an entry's next change could leave that entry out or show it as it was earlier, and a replica of a compacted primary could answer before the primary's cut-off. The directory as it is now was never affected. | correctness | talaan 0.3.0 to 0.6.2 | talaan **0.6.3** | Nothing after upgrading. History lost by an earlier compaction is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)). |
 
 **What to run:** the latest release, which carries every fix above. Release notes say what to do after
 upgrading (for GHSA-g898-9h32-wpw2: change passwords, see the
