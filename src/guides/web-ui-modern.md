@@ -50,7 +50,8 @@ date. In 0.6.0 it appears for directory managers and the admin, who may read the
 history; other users see the org as it is now. Time travel for everyone is planned for 0.7.0.
 
 - Drag the handle, or focus it and use ← and → to step one change at a time. **Home** jumps to
-  the earliest change, **End** back to now.
+  the earliest change, **End** back to now. After [`talaan compact`](backup-restore.md#compaction-dropping-old-history),
+  the earliest is the compaction point (0.6.2).
 - The ticks on the track are real changes. The arrow buttons on either side also step through
   them one at a time, and the line under the track says which change you are on.
 - People who joined later disappear. People who have since left come back with a dashed outline

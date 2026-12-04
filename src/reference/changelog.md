@@ -3,6 +3,17 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.6.2 — DRAFT (date at the tag)
+
+### Fixed
+- **Alerts see the first event after a restart.** Up to 0.6.1, a counter with labels (logins, lockouts, skipped
+  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event, already
+  at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then. Every
+  known label set now starts at 0; each LDAP error code still appears on its first occurrence
+  ([monitoring](../guides/monitoring.md#the-alerts)).
+- **The modern web UI's time scrubber after `talaan compact`** starts at the compaction point, where the history
+  is whole, instead of at the oldest kept event.
+
 ## Helm chart 0.7.1 — 2026-12-04
 
 Talaan 0.6.1 by default. Upgrading rolls the pods once (a new image).
