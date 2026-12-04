@@ -433,6 +433,19 @@ test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap 
 acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
 cluster rotate`, two secrets for a while) is planned for 0.7.0.
 
+### Storage for cluster members
+
+Each change is written to the Raft log, with an fsync, on a majority of members before it's
+acknowledged, so write speed is set by the slowest storage among that majority. **Use low-latency
+local storage (SSD or NVMe) for cluster members**; on Kubernetes, a local or SSD-backed StorageClass.
+
+Raft wants low-latency storage and enough CPU for each member. Under heavy load the leader may log
+Raft append timeouts while it retries; the data stays consistent, and every member still applies every acknowledged
+write. Parallel writers aren't faster than one today, because changes are applied one at a time. On
+slow or overloaded network storage (replicated spinning disks, for example), throughput drops sharply. A CI test
+measures cluster write throughput
+([raft-throughput runs](https://github.com/talaan-dev/talaan-e2e/actions/workflows/raft-throughput.yml)).
+
 ### Snapshots and memory
 
 A member that joins late, or falls far behind, gets the whole event log as one snapshot. It must
