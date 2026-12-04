@@ -9,7 +9,7 @@ src = "src"
 # {{talaan_minor}}, {{chart_version}}, {{core_version}}; ci/check-versions.py keeps copies out).
 [preprocessor.versions]
 command = "python3 -I ci/versions.py"
-talaan = "0.6.3"
+talaan = "0.6.4"
 chart = "0.8.1"
 core = "0.4.19"
 

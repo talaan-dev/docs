@@ -3,6 +3,20 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.6.4 — 2026-12-05
+
+### Fixed
+- **A cluster member that stopped while installing a snapshot could restart half-installed**, with some of the
+  snapshot's events in and the old log position recorded. The install now imports the snapshot in one transaction
+  and records it with a marker, so at restart a member finishes an install whose events are all in, forgets one with
+  none of them in (the leader sends it again), and otherwise refuses to start and says to run
+  `talaan cluster remove <id>` on a healthy member and start it again with an empty data directory and a new id
+  ([a member lost its data](../guides/replication.md#a-member-lost-its-data)). A snapshot whose events don't continue
+  the member's log exactly to its head is refused before anything is written (talaan-raft 0.5.2,
+  talaan-store-redb 0.4.3). Tested by injecting a stop inside the process at each step; a real process kill during an
+  install hasn't been tested yet.
+- `cluster.snapshot_every = 0` is refused at start instead of snapshotting the whole log at every commit.
+
 ## v0.6.3 — 2026-12-04
 
 ### Fixed
