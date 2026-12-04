@@ -83,13 +83,21 @@ copy. It must hold real files, not links: Talaan refuses to start when anything 
 is a symlink (or another non-regular file), so that nothing it serves can point outside the
 directory. The image's copy (`cp -RL`) resolves links, so its output is always accepted.
 
+**To upgrade the UI,** empty the directory first, then run the same command with the new version and
+digest, and restart Talaan. Otherwise the old build's files pile up next to the new ones:
+
+<!-- e2e: id=tailwind-assets-upgrade needs=skip:needs-a-released-talaan-web-tailwind-image -->
+```sh
+sudo find /srv/talaan-ui -mindepth 1 -delete
+```
+
 ### Going back
 
 Set `web.ui: classic` (Helm) or `ui = "classic"` (TOML), or remove the setting, and restart.
 Nothing in the directory changes: both UIs read and write the same entries through the same
-access rules. Both UIs use the same session cookie and key, so with `[web] session_secret_file`
-set, signed-in users stay signed in across the restart. Without it, every restart signs everyone out,
-whichever UI you run.
+access rules. Switching needs a restart. Both UIs use the same session cookie and key, so with
+`[web] session_secret_file` set, people stay signed in across it until their session's 8 hours run
+out. Without it, every restart signs everyone out, whichever UI you run.
 
 ## How the modern UI is kept safe
 

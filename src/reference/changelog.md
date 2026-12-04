@@ -3,11 +3,11 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## Helm chart 0.7.1 — DATE
+## Helm chart 0.7.1 — 2026-12-04
 
 Talaan 0.6.1 by default. Upgrading rolls the pods once (a new image).
 
-## v0.6.1 — DATE
+## v0.6.1 — 2026-12-04
 
 ### Security
 - **`talaan restore` and replicas drop values written under a protected attribute's numeric OID** (LOW): a backup or
