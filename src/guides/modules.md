@@ -41,7 +41,7 @@ cargo build --release --no-default-features --features ldaps,metrics
 docker build --build-arg FEATURES="ldaps,metrics" .
 ```
 
-| Build | Binary size (0.6.1, linux x86_64) |
+| Build | Binary size (0.6.2, linux x86_64) |
 |---|---|
 | everything (`talaan-linux-x86_64`) | 15.0 MiB |
 | LDAP + LDAPS (`talaan-minimal-linux-x86_64`) | 7.8 MiB |

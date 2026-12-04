@@ -3,6 +3,11 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.7.2 — 2026-12-04
+
+Talaan 0.6.2 by default; no value changes. Upgrading rolls the pods once (a new image). The `values.yaml`
+examples now use documentation addresses (`192.0.2.0/24`).
+
 ## v0.6.2 — 2026-12-04
 
 ### Changed
