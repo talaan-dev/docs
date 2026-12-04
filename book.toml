@@ -9,9 +9,9 @@ src = "src"
 # {{talaan_minor}}, {{chart_version}}, {{core_version}}; ci/check-versions.py keeps copies out).
 [preprocessor.versions]
 command = "python3 -I ci/versions.py"
-talaan = "0.6.1"
-chart = "0.7.1"
-core = "0.4.15"
+talaan = "0.6.2"
+chart = "0.7.2"
+core = "0.4.16"
 
 [output.html]
 git-repository-url = "https://github.com/talaan-dev/talaan"

@@ -3,6 +3,34 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.7.2 — 2026-12-04
+
+Talaan 0.6.2 by default; no value changes. Upgrading rolls the pods once (a new image). The `values.yaml`
+examples now use documentation addresses (`192.0.2.0/24`).
+
+## v0.6.2 — 2026-12-04
+
+### Changed
+- **A failed login no longer answers faster when the stored hash is cheap, missing or can't be checked.** It runs at
+  least one Argon2id check at the configured cost: for an account with a legacy hash (`{SSHA}`, `{CRYPT}`, PBKDF2,
+  bcrypt), with a hash too costly to check, with no password, or with no account at all, as for one with an ordinary
+  hash. A legacy hash still verifies, and is still replaced at the next successful login.
+- **A lock replicated from another member answers like a wrong password** (LDAP 49 `invalidCredentials`, HTTP 401),
+  also after a restart: the login is still refused, the right password too, until the lock expires, and it counts
+  towards this server's account and address lockouts like any failed login. A lock this server counted itself still
+  answers "busy" (LDAP 51, HTTP 429), as before. Both are counted as `locked`.
+- An account with several `userPassword` values gets a log warning (at most every 10 minutes): each login checks
+  every value, so its logins take longer than other accounts'.
+
+### Fixed
+- **Alerts see the first event after a restart.** Up to 0.6.1, a counter with labels (logins, lockouts, skipped
+  password checks, webhook deliveries, forwarded writes, LDAP operations) appeared only with its first event, already
+  at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then. Every
+  known label set now starts at 0; each LDAP error code still appears on its first occurrence
+  ([monitoring](../guides/monitoring.md#the-alerts)).
+- **Time travel and the modern web UI's time scrubber start at the compaction point after `talaan compact`**,
+  where the history is whole, instead of at the oldest kept event.
+
 ## Helm chart 0.7.1 — 2026-12-04
 
 Talaan 0.6.1 by default. Upgrading rolls the pods once (a new image).

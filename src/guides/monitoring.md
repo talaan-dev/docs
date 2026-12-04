@@ -81,6 +81,12 @@ rule_files:
 The thresholds are starting points; tune them to your traffic. An alert that needs a newer
 Talaan never fires on an older one: its metric is missing there.
 
+**Known issue up to 0.6.1, fixed in 0.6.2:** after a start, a counter with labels appears only with
+its first event, already at 1. `rate()` and `increase()` need two samples, so an alert built on them
+misses that first event after a restart (failed logins, lockouts, skipped password checks, webhook
+and forwarded-write failures), and dashboard panels on those series stay empty until then. 0.6.2
+starts every known label set at 0; each LDAP error code still appears on its first occurrence.
+
 ## The metrics
 
 | Metric | Type | Labels | Meaning |
