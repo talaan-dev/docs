@@ -129,7 +129,8 @@ marker (`{UNSUPPORTED}MD5`), never as the old value.
 Talaan 0.6.0 and later refuse an imported `{ARGON2}` hash that needs more memory than the server
 budgets for password checks: `[limits] max_concurrent_hashes` × `[password] argon2_memory_kib`
 (defaults: the CPUs, at most 4, × 19 MiB). A hash made with 64 MiB by another system is over it on a
-2-CPU server. Before migrating such hashes, raise those settings, or plan to reset those passwords.
+2-CPU server. Such an entry isn't added: talaan-migrate lists it as failed (result 19) and carries on
+with the rest. Before migrating such hashes, raise those settings, or plan to reset those passwords.
 [Upgrading to 0.6.0](../install/upgrading-to-0.6.0.md#imported-argon2-hashes-above-the-memory-budget-stop-logging-in)
 shows how to check the costs.
 
