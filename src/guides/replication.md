@@ -441,8 +441,8 @@ leader records a lockout as a Raft write, so while no majority shares a secret (
 window) a lockout can't be committed, like any write. Each member's per-address throttling still
 applies. (Measured once on a 3-member
 test cluster: a rolling restart took 36 s to 3 voters, with a longest write gap of 15 s and no
-acknowledged write lost. The numbers are indicative.) A rotation with no write pause (`talaan
-cluster rotate`, two secrets for a while) is planned for 0.7.0.
+acknowledged write lost. The numbers are indicative.) A way off the shared secret with no write pause,
+per-member certificates, is planned (being designed); a two-secret rotation is no longer planned.
 
 ### Storage for cluster members
 
