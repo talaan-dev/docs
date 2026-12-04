@@ -272,7 +272,7 @@ keeps the client's source address. Lockout then works without the PROXY protocol
 lanService:
   enabled: true
   annotations:
-    metallb.universe.tf/loadBalancerIPs: 10.20.20.230
+    metallb.universe.tf/loadBalancerIPs: 192.0.2.230
   externalTrafficPolicy: Local
   ports: [ldap]
 ```

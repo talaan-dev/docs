@@ -61,7 +61,7 @@ Directory.
 
 | Talaan 0.5.0 | 1,000 users | 10,000 users |
 |---|---|---|
-| Binary, all modules / LDAP + LDAPS only | 14.1 MiB / 7.7 MiB | |
+| Binary, all modules / LDAP + LDAPS only | 14.2 MiB / 7.7 MiB | |
 | Container image (`linux/amd64`) | 41.9 MiB | |
 | Memory at idle / peak under load | 29 / 114 MiB | 34 / 170 MiB |
 | Searches by `uid` | 17,893 /s (p50 0.74 ms) | 17,281 /s (p50 0.74 ms) |

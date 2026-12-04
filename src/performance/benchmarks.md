@@ -24,7 +24,7 @@ Each user count starts from an empty data directory.
 | Disk | NVMe SSD (Samsung MZVLW256), ext4 on LVM |
 | Build | the released image `ghcr.io/talaan-dev/talaan:0.5.0`, all modules; 2026-11-30 |
 | How | rootless podman with `--network host`, server and load test on the same host |
-| **Shared host** | this is a **live Kubernetes worker** of our homelab, not an idle machine: its load average was 2.6–3.7 during the run, so the server and the load test competed with other workloads for the 4 threads |
+| **Shared host** | this is a **Kubernetes worker running other workloads**, not an idle machine: its load average was 2.6–3.7 during the run, so the server and the load test competed with other workloads for the 4 threads |
 
 | Operation | 1,000 users | 10,000 users |
 |---|---|---|
@@ -77,9 +77,9 @@ modules, mimalloc, no memory cap.
 
 | | v0.5.0 | v0.2 |
 |---|---|---|
-| Binary, all modules (`talaan-linux-x86_64`) | 14.1 MiB | 10.0 MB |
-| Binary, LDAP + LDAPS (`talaan-minimal-linux-x86_64`) | 7.7 MiB | 7.1 MB |
-| Binary, LDAP only (no TLS) | not built for releases | 3.6 MB |
+| Binary, all modules (`talaan-linux-x86_64`) | 14.2 MiB | 10.0 MiB |
+| Binary, LDAP + LDAPS (`talaan-minimal-linux-x86_64`) | 7.7 MiB | 7.2 MiB |
+| Binary, LDAP only (no TLS) | not built for releases | 3.6 MiB |
 | Container image (`linux/amd64`) | 41.9 MiB | — |
 | Memory at idle | 29–34 MiB | 33 MB (13 MB with `MIMALLOC_PURGE_DELAY=0`) |
 | Memory peak, 1,000 / 10,000-user test | 114 / 170 MiB | 177 / 233 MB |
