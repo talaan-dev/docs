@@ -35,11 +35,12 @@ says how long. If it keeps happening, ask an administrator.
 are at the top.
 
 - Drag to move around, scroll to zoom, or use the buttons to zoom and fit.
-- Select a manager and press Space (or click the count badge) to show or hide their reports. ↓ on
-  a collapsed manager also opens them.
-- The keyboard works everywhere: ↑ goes to the manager, ↓ to the first report, ← and → to the
-  previous or next colleague, and Home to the top. + and − zoom, 0 fits the org. Enter opens a
-  profile.
+- Select a manager and press Space (or click the count badge) to show or hide their reports.
+- The keyboard moves through the tree: ↓ and ↑ go to the next or previous person shown. → shows a
+  manager's reports, or goes to the first report if they're already shown; ← hides them, or goes
+  to the manager if they're already hidden. Home and End go to the first and last person. + and −
+  zoom, 0 fits the org, and Enter opens a profile. (These keys are new in UI 0.1.1; before, ↑ went
+  to the manager, ↓ to the first report, and ← and → to colleagues.)
 
 ![The org view](images/web-ui-modern/org.png)
 
@@ -161,6 +162,9 @@ Resetting someone else's password follows the access rules for everyone (see
 
 Use the sign-out button in the top bar, or *Sign out* in the command palette (Ctrl K). It ends
 your session in this browser only. To sign out everywhere else, change your password.
+
+When a session ends on its own, the next page you open goes back to sign-in, which says *Your
+session has ended. Sign in again.* (UI 0.1.1). After you sign in, you're back on that page.
 
 ## Comfort
 
