@@ -22,9 +22,16 @@
 | Talaan as-of (time travel) | `2.25.203361157072571637504597907948600948491` |
 | Simple paged results (RFC 2696) | `1.2.840.113556.1.4.319` |
 | ManageDsaIT (RFC 3296), 0.3.0 | `2.16.840.1.113730.3.4.2` |
+| Password Policy (draft-behera-ldap-password-policy-10 §6), 0.7.0 | `1.3.6.1.4.1.42.2.27.8.5.1` |
 
 Other controls are ignored when not critical and refused (`unavailableCriticalExtension`)
 when critical, as RFC 4511 requires.
+
+**Password Policy (0.7.0).** A bind that sends the Password Policy request control gets the response control when
+it succeeds. For a user whose password must change at the next login (`pwdReset: TRUE`), the response says
+`changeAfterReset`. For any other user the control has an empty value. A wrong password gets no control, whatever
+the account's state, and neither does a bind whose must-change lookup fails. Only `changeAfterReset` is sent: no expiry, lockout or quality warnings. SSSD 2.8.2 makes the
+user change the password (tested end to end in talaan-e2e).
 
 ## Extended operations
 
@@ -86,6 +93,6 @@ only), `structuralObjectClass` and `subschemaSubentry`. With `[schema] nested_gr
 
 ## Not supported
 
-`ppolicy` controls: lockout and disabled accounts are covered by [Security](../guides/security.md)
-and `pwdAccountLockedTime`; a password-quality policy is on the list in
-[Where we are now](../about/where-we-are.md).
+Password Policy responses other than `changeAfterReset` (expiry, lockout and quality warnings) are not sent
+(see [Controls](#controls)). Lockout and disabled accounts are covered by [Security](../guides/security.md)
+and `pwdAccountLockedTime`.

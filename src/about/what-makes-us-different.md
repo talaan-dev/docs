@@ -18,7 +18,7 @@
 - **Configured with one TOML file**, not LDIF changes to `cn=config`. Written in Rust.
 - **Choose something else** if you need Kerberos, Group Policy or Windows domain join (Active
   Directory, Samba AD, FreeIPA), several writable masters, password history or the `ppolicy`
-  controls, or a server with decades of production use.
+  responses beyond `changeAfterReset`, or a server with decades of production use.
 
 Details: [side by side](#side-by-side) · [gaps Talaan fills](#gaps-in-other-servers-that-talaan-fills) ·
 [where it is easier](#where-talaan-is-easier) · [when not to choose it](#where-talaan-is-not-the-right-choice-yet) ·
@@ -36,10 +36,10 @@ Tuesday, and who changed it?".
 
 Everything here is from each project's own documentation, read on 30 November 2026, and is
 linked under [Sources](#sources). "—" means we did not find it in that project's documentation;
-it does **not** mean "impossible". Talaan's column covers **0.6.x**.
+it does **not** mean "impossible". Talaan's column covers **0.7.x**.
 [Tell us](https://github.com/talaan-dev/docs/issues) if we got something wrong.
 
-| | Talaan 0.6 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
+| | Talaan 0.7 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
 |---|---|---|---|---|---|---|---|---|
 | Language | Rust | C | C | closed source | Rust | Rust | Go | Java |
 | Configuration | one TOML file (+ env) | `cn=config` in LDIF (`slapd.conf` deprecated) | `cn=config`, `dsconf` CLI / `ipa` CLI | Windows Server roles, GUI and PowerShell | TOML (+ env) | `server.toml` (+ env) | TOML-style file | LDIF in `ou=config` |
@@ -53,7 +53,7 @@ it does **not** mean "impossible". Talaan's column covers **0.6.x**.
 | High availability | Raft: one leader, automatic failover, writes on any member; read replicas | syncrepl, delta-syncrepl, N-way multi-provider, mirror mode | multi-supplier (multi-master) | every domain controller replicates changes | — | two-node replication, both accept writes | several instances on a shared backend | multi-master (RFC 4533) |
 | Kubernetes | official Helm chart (OCI) | — | official images + StatefulSet guide (389 DS) | — | official image; third-party manifests | official image | Helm chart mentioned in its HA docs | — |
 | Metrics / tracing | OpenMetrics `/metrics` (every login by protocol, result and transport, 0.6.0), OTLP traces, Grafana dashboard, alerts | `cn=Monitor` | SNMP (389 DS) | not checked | — | OTLP traces; monitoring described as "in its infancy" | stats web UI | not checked |
-| Password-quality policy | yes (0.6.0): length, character classes, not the user's own name, must change at next login, a stronger-only Argon2id cost; no history or `ppolicy` controls | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
+| Password-quality policy | yes (0.6.0): length, character classes, not the user's own name, must change at next login, a stronger-only Argon2id cost; no history; 0.7.0 adds the Password Policy bind control (`changeAfterReset` only) | `ppolicy` overlay | yes | yes, including fine-grained policies | — | minimum length, zxcvbn quality check, badlist | — | yes (most of the ppolicy draft) |
 | Kerberos / Group Policy | **no** | — | Kerberos, AD trusts (FreeIPA) | yes | — | — | — | — |
 | License | Apache-2.0 | OpenLDAP Public License 2.8 | GPLv3 with exception (389 DS) | commercial: Windows Server, per core plus CALs | GPL-3.0 | MPL-2.0 | MIT | Apache-2.0 |
 
@@ -143,7 +143,7 @@ Each gap is documented by the project itself; each Talaan answer is a released f
 
 **Apache Directory Server**
 - The latest release on [its site](https://directory.apache.org/apacheds/news.html) is the milestone
-  2.0.0.AM27 (October 2023). Talaan is in active development (0.5.0, November 2026).
+  2.0.0.AM27 (October 2023). Talaan is in active development ({{talaan_version}}, December 2026).
 - The GUI is [Apache Directory Studio](https://directory.apache.org/studio/), a separate desktop
   application. Talaan: a web UI in the server.
 
@@ -210,9 +210,9 @@ with).
   Directory, Samba AD or FreeIPA.
 - **Several writable masters:** not planned. Talaan has one leader at a time, and any member
   accepts writes and forwards them ([where we are](where-we-are.md)).
-- **Password history and the `ppolicy` controls:** not planned yet. 0.6.0 has [password rules](../guides/security.md#password-rules) (length, character classes, not the user's own name), must change at next login, and a configurable hash cost.
+- **Password history, and most `ppolicy` responses:** not planned yet. 0.6.0 has [password rules](../guides/security.md#password-rules) (length, character classes, not the user's own name), must change at next login, and a configurable hash cost. 0.7.0 sends only the Password Policy bind control's `changeAfterReset`.
 - **Case-exact matching** for the few attributes that need it: planned, no release yet.
-- **Compacting a cluster's history:** planned for 0.7.0; restore-and-seed works today.
+- **Compacting a cluster's history:** planned for 0.8.0; restore-and-seed works today.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or
   Authentik ([integrations](../guides/integrations.md)), or look at Kanidm.
 - **Maturity:** Talaan is young (first release on 29 November 2026) and has a small team and a small

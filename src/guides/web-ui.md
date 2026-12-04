@@ -133,8 +133,8 @@ says so in a red bar, and *Unlock account* lifts the lock at once.
 it, and never for your own password) makes the person choose a new password before anything else.
 They land on *Change your password* ("Your password was reset. Choose a new one to continue.")
 right after logging in, and every other page sends them back there until they've changed it. Linux
-logins through `nslcd` fail until then, while SSSD logins still let them in, until 0.7.0
-([details](../install/upgrading-to-0.6.0.md)).
+logins through `nslcd` fail until then. SSSD logins let them in until 0.7.0, which holds SSSD users to the change too
+([details](../install/upgrading-to-0.6.0.md), [0.7.0](../install/upgrading-to-0.7.0.md)).
 
 ![A locked account, with a new password typed in and the Unlock button](images/web-ui/10-change.png)
 

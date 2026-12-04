@@ -17,6 +17,7 @@
 - [On Kubernetes (Helm)](install/kubernetes.md)
 - [From source](install/from-source.md)
 - [Upgrading to 0.6.0](install/upgrading-to-0.6.0.md)
+- [Upgrading to 0.7.0](install/upgrading-to-0.7.0.md)
 
 # Use
 

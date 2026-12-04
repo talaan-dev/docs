@@ -261,8 +261,8 @@ included**. The admin and the API token are never affected.
 In a cluster, during the rolling upgrade, a reset may not mark the account until every member runs
 0.6.0; if it matters, reset again afterwards.
 
-**What a Linux sign-in does depends on the client** until the password-policy bind control lands
-(planned for 0.7.0). We tested both on Debian 12 (sssd 2.8.2, nslcd 0.9.12):
+**What a Linux sign-in does depends on the client** until the password-policy bind control
+(shipped in 0.7.0: see [Upgrading to 0.7.0](upgrading-to-0.7.0.md#sssd-users-are-held-to-a-must-change)). We tested both on Debian 12 (sssd 2.8.2, nslcd 0.9.12):
 
 - **SSSD** (with `ldap_default_bind_dn`): the login **succeeds** normally, with no prompt or
   warning. **SSSD users are not forced to change their password until 0.7.0**; only the web UI and

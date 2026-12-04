@@ -63,6 +63,7 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # trusted_proxies = ["10.42.0.0/16"]
 # change_password_url = "https://id.example.org/ui/change-password"   # 0.6.0: a 303 there for must-change users (unset: 403)
 # allow_pending_password_change = false      # 0.6.0: true lets must-change users through
+# group_dns_header = "semicolon"             # 0.7.0: or "json" / "repeated" (the X-Talaan-Group-Dns form)
 
 # [schema]
 # enforce = true                             # 0.3.0: required attributes and value syntax
@@ -265,16 +266,31 @@ Each change is POSTed as a [CloudEvents 1.0](https://cloudevents.io) JSON event:
 ```json
 {
   "specversion": "1.0", "type": "talaan.entry.modified", "source": "talaan://talaan-0",
-  "id": "5f0c...", "time": "2026-11-29T10:15:02.114Z", "subject": "uid=juan,ou=people,dc=example,dc=org",
+  "id": "42-1795947302114", "time": "2026-11-29T10:15:02.114Z", "subject": "uid=juan,ou=people,dc=example,dc=org",
   "talaanseq": 42,
   "data": { "seq": 42, "actor": "cn=admin,dc=example,dc=org", "dn": "...", "entry": { "...": "..." } }
 }
 ```
 
-With a `secret`, each request carries `X-Talaan-Signature: sha256=<hex>`, the HMAC-SHA256 of
-the body. Check it before trusting the event. Each delivery gets up to 4 attempts, with backoff;
-to never miss a change, also read the [change feed](time-travel.md).
+Every delivery carries an `X-Talaan-Timestamp` header (HTTP header names are not case-sensitive). With a
+`secret`, each request also carries `X-Talaan-Signature-256: t=<unix seconds>,v1=<hex>` (from 0.7.0). The `v1`
+value is the HMAC-SHA256, keyed with the secret, of `<t>.` followed by the raw request body. Check it before
+trusting the event:
 
-The signature covers the body only, with no timestamp, so a captured delivery can be sent again.
-Receivers should ignore an event `id` they have already processed (it is stable for a change).
-A signed timestamp is planned for 0.7.0.
+1. Require both headers; refuse a delivery without `X-Talaan-Signature-256`, and don't fall back to the old header.
+2. `X-Talaan-Signature-256` has exactly one `t=` and one `v1=`; `t` must be digits and equal `X-Talaan-Timestamp`.
+3. Refuse a `t` more than 300 seconds from your clock (the recommended tolerance; keep clocks in sync with NTP).
+4. Compute the HMAC over `<t>.` and the raw body, as received (not re-serialized JSON), and compare its lowercase hex
+   with `v1` in constant time.
+5. Ignore an event `id` you have already processed: within the tolerance, a captured delivery still verifies. The
+   `id` is stable for a change: a retry gets a new `t` and the same `id`.
+
+Rust receivers can use `talaan_webhook::verify`; the
+[talaan-webhook README](https://github.com/talaan-dev/talaan-webhook#verifying-deliveries) has a Python version.
+
+Each delivery gets up to 4 attempts, with backoff; to never miss a change, also read the
+[change feed](time-travel.md).
+
+The older `X-Talaan-Signature: sha256=<hex>` header is deprecated. It is the HMAC-SHA256 of the body only, with no
+timestamp, so a captured delivery can be sent again. It is still sent, unchanged, in 0.7.0, and a later release will
+remove it. Move receivers to `X-Talaan-Signature-256` now ([upgrading to 0.7.0](../install/upgrading-to-0.7.0.md)).

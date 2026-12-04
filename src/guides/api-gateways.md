@@ -48,15 +48,16 @@ the `gateway` feature: `cargo build --release --features gateway`.
 | `/gateway/auth/<original path>` | Envoy, Emissary, Istio `ext_authz` (HTTP) | the gateway, from `X-Talaan-Group-Dns`; the query is ignored so a client cannot choose its own policy |
 
 Name groups by DN: `?group=cn=admins,ou=groups,dc=example,dc=org`. A bare name (`?group=admins`)
-must be the `cn` of exactly one group in the directory (from 0.5.1). If none or several match, it
-matches nobody and Talaan logs an error naming the group on every request, so check the log after
-deploying a policy. (Before 0.5.1, a bare name matched any group with that name, so a user who may
+must be the `cn` of exactly one group in the directory (from 0.5.1). If none match, it matches nobody
+and Talaan logs an error naming the group. If several match, it also matches nobody, and from 0.7.0
+Talaan logs a warning with the count. Both are logged when the name is looked up, normally once per
+`cache_ttl` per name (0.7.0 caches bare names), so check the log after deploying a policy. (Before 0.5.1, a bare name matched any group with that name, so a user who may
 create groups somewhere could pass with a look-alike.)
 
 **Answers:**
 
-- **200** with `X-Talaan-User`, `X-Talaan-Dn`, `X-Talaan-Group-Dns` (the user's group DNs,
-  separated by `;`: authorize on these) and `X-Talaan-Groups` (comma-separated names, kept for
+- **200** with `X-Talaan-User`, `X-Talaan-Dn`, `X-Talaan-Group-Dns` (the user's group DNs: authorize on
+  these; the form is set by `group_dns_header`, [below](#the-group-dn-header-070)) and `X-Talaan-Groups` (comma-separated names, kept for
   compatibility only: two groups in different branches can share a name). Pass them on to your app.
 - **401** with `WWW-Authenticate: Basic`: no login, or a wrong one.
 - **403**: logged in, but not in a required group.
@@ -92,6 +93,24 @@ create groups somewhere could pass with a look-alike.)
 
 The `Authorization` header can be a Basic login (`ana` or a full DN, and the password) or
 `Bearer <api_token>`.
+
+## The group-DN header (0.7.0)
+
+By default, `X-Talaan-Group-Dns` is one header with the group DNs joined by `;`. Choose another form in the
+configuration:
+
+```toml
+[gateway]
+group_dns_header = "semicolon"   # the default: one header, DNs joined by ";"
+# group_dns_header = "json"      # one header holding a JSON array of DNs
+# group_dns_header = "repeated"  # one header per group
+```
+
+With Helm, set `gateway.groupDnsHeader` (chart 0.9.0 or later, image 0.7.0 or later: the chart refuses `json` or
+`repeated` for an older image). An unknown value stops the server at start-up.
+
+With `semicolon`, split the list only on a `;` that is not preceded by an unescaped `\`, because a DN can contain an escaped `\;`.
+The `json` and `repeated` forms don't need that split.
 
 ## Same protection as LDAP
 
