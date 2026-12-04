@@ -94,7 +94,7 @@ before you put a company's logins on it.
 | **0.5.1** (security) | your own password needs the current one on every path; bind timing; search limits (opt-in); a bounded password-check queue; a session key of at least 16 characters; `vendorVersion` gives the server's version; chart 0.6.1 refuses a cluster whose Raft would run in plain HTTP |
 | **0.6.0** (released) | an optional modern web UI (talaan-web-tailwind, chart `web.ui`) beside the classic one; search limits and admin-only account state on by default; logins counted by protocol and transport; password rules and a configurable Argon2id cost (stronger only, re-hashed at login); must change at next login; HSTS; short session keys and the 0.4 Raft layout refused; the security review's fixes |
 | **0.6.1** (released) | restore and replication drop values under the protected attributes' OIDs |
-| **0.7.0** | compaction for clusters (the leader proposes "compact before T" in the log, every member applies it at the same point); new pods join the cluster when `replicaCount` grows (opt-in); per-attribute matching rules from the schema; streamed snapshots; a paging cursor; signed webhook timestamps |
+| **0.7.0** | compaction for clusters (the leader proposes "compact before T" in the log, every member applies it at the same point); Talaan refuses to start with a CA certificate as the Raft certificate (0.6.3 warns); new pods join the cluster when `replicaCount` grows (opt-in); per-attribute matching rules from the schema; streamed snapshots; a paging cursor; signed webhook timestamps |
 | **Later** | a Kubernetes operator |
 
 Follow progress on [GitHub](https://github.com/talaan-dev).
