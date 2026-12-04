@@ -49,8 +49,3 @@ docker build --build-arg FEATURES="ldaps,metrics" .
 
 If a module is switched on in the config but was not built in, Talaan warns at startup and
 `config show` says *not compiled into this build*.
-
-## Planned
-
-`cluster` (automatic failover with Raft), `web` (a UI) and `mcp` (an MCP server). The CLI answers
-*planned but not available yet* when you ask for them.
