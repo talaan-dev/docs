@@ -14,6 +14,17 @@ with the full details, the affected packages and the fix. To be told about new o
 | [GHSA-qqxp-h5mp-r5qv](https://github.com/talaan-dev/talaan/security/advisories/GHSA-qqxp-h5mp-r5qv) | Medium | talaan before 0.5.1; talaan-core before 0.4.4; talaan-web before 0.4.2 | talaan **0.5.1**, talaan-core 0.4.4, talaan-web 0.4.2 | Changing your own password didn't require the current one. |
 | [GHSA-vrpw-gqj8-w9x3](https://github.com/talaan-dev/talaan-gateway/security/advisories/GHSA-vrpw-gqj8-w9x3) | Medium | talaan and talaan-gateway 0.3.0 to 0.5.0 | talaan-gateway **0.5.1**, talaan 0.5.1 | API gateway policies matched groups by name anywhere in the directory. |
 
+### Fixed without an advisory
+
+These fixes affected released versions but have no GitHub Security Advisory yet; advisories for them are being
+prepared. Each is in the release notes and the [changelog](changelog.md); the last column says what to do.
+
+| Fix | Severity | Affected | Fixed in | What to do |
+|---|---|---|---|---|
+| Protected attributes could be written by their numeric OID: `userPassword` written as `2.5.4.35` was stored in clear text, readable by anyone who could read the entry. Only the admin or a rule that writes every attribute could do it. | Medium | talaan 0.5.3 and earlier | talaan **0.6.0** ([notes](changelog.md#v060--2026-12-04)) | Find and delete such values, and change those users' passwords ([how](../install/upgrading-to-0.6.0.md#passwords-written-under-a-numeric-attribute-name-find-them-before-upgrading)). 0.6.0 hides them, but they stay in the log and in backups. |
+| A stored Argon2 hash could make logins use unbounded memory: a login checked an imported hash at whatever cost it named. Only the admin can import hashes. | Medium | talaan 0.5.3 and earlier | talaan **0.6.0** ([notes](changelog.md#v060--2026-12-04)) | Users whose imported hash is above the memory budget can't log in after upgrading: raise `[limits] max_concurrent_hashes` or `[password] argon2_memory_kib`, or reset their passwords ([how](../install/upgrading-to-0.6.0.md#imported-argon2-hashes-above-the-memory-budget-stop-logging-in)). |
+| `talaan restore`, or a replica copying its primary, could bring back a value written under `userPassword`'s numeric OID, from data written on 0.5.3 or earlier. | Low | talaan 0.6.0 | talaan **0.6.1** ([notes](changelog.md#v061--2026-12-04)) | A backup made earlier still holds such values: treat them as disclosed and change those users' passwords. |
+
 **What to run:** the latest release, which carries every fix above. Release notes say what to do after
 upgrading (for GHSA-g898-9h32-wpw2: change passwords, see the
 [0.5.2 notes](changelog.md#v052--2026-12-01)).
