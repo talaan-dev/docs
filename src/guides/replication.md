@@ -1,6 +1,16 @@
 # Replication: more than one server
 
-Since v0.2 Talaan runs as **one primary and any number of read replicas**.
+Talaan runs on more than one server in two ways:
+
+- **A Raft cluster** (3, 5 or 7 equal members): if the server taking writes dies, the others elect a
+  new one within about a second, and no acknowledged write is lost. **Choose this for high
+  availability.** See [A cluster with automatic failover](#a-cluster-with-automatic-failover-raft).
+- **One primary and any number of read replicas**: more servers for reads and logins, but if the
+  primary dies, you promote a replica by hand. This is the setup described first, below.
+
+The [comparison table](#a-cluster-with-automatic-failover-raft) shows the differences side by side.
+
+## Primary and read replicas
 
 ```
                  writes                       reads (LDAP, HTTP, SCIM)
