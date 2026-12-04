@@ -534,7 +534,7 @@ yet, and is ignored afterwards, so it can stay set.
 ### Not available in a cluster (yet)
 
 `talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. Cluster compaction is planned for 0.7.0 ([known issues](../about/where-we-are.md)).
+logs. Cluster compaction is planned for 0.8.0 ([known issues](../about/where-we-are.md)).
 
 > **Known issue up to 0.6.2, fixed in 0.6.3.** A replica of a compacted primary could answer time travel the primary
 > refuses, and a replica restarted behind a compacted primary stopped with "diverged". From 0.6.3 the primary sends
@@ -551,7 +551,7 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, wait for cluster compaction in 0.7.0: a compacted store can't
+To **shrink** a cluster's history, wait for cluster compaction in 0.8.0: a compacted store can't
 seed a cluster, because seeding replays the log and needs it without gaps.
 
 
