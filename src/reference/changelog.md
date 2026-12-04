@@ -11,8 +11,8 @@ before 1.0, a minor version may change behaviour.
   at 1, so `rate()` and `increase()` missed that event, and dashboard panels on it stayed empty until then. Every
   known label set now starts at 0; each LDAP error code still appears on its first occurrence
   ([monitoring](../guides/monitoring.md#the-alerts)).
-- **The modern web UI's time scrubber after `talaan compact`** starts at the compaction point, where the history
-  is whole, instead of at the oldest kept event.
+- **Time travel and the modern web UI's time scrubber start at the compaction point after `talaan compact`**,
+  where the history is whole, instead of at the oldest kept event.
 
 ## Helm chart 0.7.1 — 2026-12-04
 
