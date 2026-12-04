@@ -17,8 +17,9 @@ you* and loads nothing from the server.
 
 ![The sign-in page](images/web-ui-modern/login.png)
 
-If you type a wrong password too many times, the page asks you to wait before trying again. It
-says how long. If it keeps happening, ask an administrator.
+If you type a wrong password too many times, the page asks you to wait before trying again, and
+says how long. On a cluster, or after the server restarts, the lock may instead look like a wrong
+password, even with the right one, until it expires. If it keeps happening, ask an administrator.
 
 ## Find a person
 

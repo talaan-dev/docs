@@ -28,7 +28,9 @@ published fixes are in [Security advisories](security-advisories.md).
 
 - **Lockout** per account and per client address after repeated failures
   ([login lockout](../guides/security.md#login-lockout)). A **disabled** account fails exactly like a
-  wrong password, and the web UIs answer a locked account like too many attempts.
+  wrong password. A locked account is refused even with the right password until the lock expires:
+  as "busy" when this server counted the lock, and from 0.6.2 like a wrong password when the lock
+  came from another member or a restart.
 - **Rate limits, connection caps and search limits** bound what one client can make the server do
   ([throttling](../guides/security.md#throttling), [limits](../guides/configuration.md#limits-051)).
 - Every login is counted by protocol, result and transport, with alerts for password spraying and
