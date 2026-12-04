@@ -32,7 +32,7 @@ web:
   ui: tailwind               # chart 0.7.0 (Talaan 0.6.0); default: classic
   sessionSecretKey: web-session-secret
   uiImage:
-    tag: "0.1.0"             # required: the UI version to run
+    tag: "0.1.1"             # required: the UI version to run
     digest: "sha256:…"       # required: from that talaan-web-tailwind release
 ```
 
