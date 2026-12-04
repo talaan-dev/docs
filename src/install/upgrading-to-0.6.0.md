@@ -2,13 +2,14 @@
 
 <!-- e2e-page: needs=skip:upgrade-steps-for-a-real-installation -->
 
-Everything on this page ships in Talaan 0.6.0 (chart 0.7.0). Work through "Check these first" on your
-0.5.x server before you upgrade.
+Everything on this page ships in Talaan 0.6.0 (chart 0.7.0). Upgrade straight to the latest 0.6.x:
+it includes all of it, plus fixes. Work through "Check these first" on your 0.5.x server before you
+upgrade.
 
 Upgrade from **0.5.2**. If you are on an older version, upgrade to 0.5.2 first, fix its
 warnings (0.6.0 turns most of them into refusals) and follow its security steps.
 
-## Check these first: they can stop a server from starting
+## Check these first, before you upgrade
 
 ### Web session key under 32 bytes is refused
 
@@ -106,7 +107,7 @@ logins fail ("Authentication failure") until the password is changed in the web 
 If you are still migrating, `talaan-migrate` 0.4.1 lists marked entries in its report, and
 `--clear-pwd-reset` imports them without the mark.
 
-### Passwords written under a numeric attribute name: find them before upgrading · *done in talaan-core 0.4.13*
+### Passwords written under a numeric attribute name: find them before upgrading
 
 Up to 0.5.3, a client that wrote `userPassword` by its OID (`2.5.4.35`) instead of its name stored a
 separate value, **in clear text and readable** by anyone who could read the entry; the real password
@@ -193,7 +194,7 @@ Without that, LDAP clients get the first entries and `sizeLimitExceeded`, and SC
 refused with `400 tooMany`. To keep 0.5.1's behaviour, set the three limits to `0`.
 [Configuration: limits](../guides/configuration.md).
 
-### Coming from before 0.5.2: password hashes · *done in 0.5.2*
+### Coming from before 0.5.2: password hashes
 
 0.5.2 fixed a search filter that let any logged-in user read password hashes
 ([GHSA-g898-9h32-wpw2](https://github.com/talaan-dev/talaan/security/advisories/GHSA-g898-9h32-wpw2)),
@@ -295,13 +296,14 @@ memory limit of its container or systemd unit (`MemoryMax=`); the defaults need 
 
 ### A modern web UI
 
-An optional second web UI with an org chart and a page of your own with a password change; directory managers also get a time scrubber. It is one setting:
-`[web] ui = "tailwind"` (chart: `web.ui: tailwind`). The classic UI stays the default. A
-"Choosing a web UI" guide comes with 0.6.0.
+An optional second web UI with an org chart and a page of your own with a password change;
+directory managers also get a time scrubber. It is one setting: `[web] ui = "tailwind"` (chart:
+`web.ui: tailwind`). The classic UI stays the default. See
+[Choosing a web UI](../guides/choosing-a-web-ui.md).
 
 ## After upgrading
 
-- `talaan --version` and the root DSE's `vendorVersion` both say 0.6.0.
+- `talaan --version` and the root DSE's `vendorVersion` both say the 0.6.x version you installed.
 - `talaan config show` prints what the server runs with: check `data_dir`, `[limits]` and
   `[cluster]`.
 - In a cluster: `talaan cluster status` on any member shows a leader and every voter.
