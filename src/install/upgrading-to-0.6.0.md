@@ -139,7 +139,7 @@ secret and never had an effect, so deleting them is enough. Tested against 0.5.3
 (talaan-e2e#12).
 
 From 0.6.1, `talaan restore` and replicas drop such values when they replay old events, and restore
-logs how many it dropped. A backup file made before you deleted them still holds them, so keep
+logs how many attributes it dropped. A backup file made before you deleted them still holds them, so keep
 treating it as containing those passwords.
 
 ### Imported Argon2 hashes above the memory budget stop logging in
