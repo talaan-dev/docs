@@ -150,7 +150,8 @@ What stays and what goes:
 |---|---|
 | The directory as it is now | unchanged; every search and login works as before |
 | History and time travel from the cut-off on | unchanged |
-| Time travel and history before the cut-off | refused: `unwillingToPerform` (53) over LDAP, `400` over HTTP |
+| Time travel to a point before the cut-off | refused: `unwillingToPerform` (53) over LDAP, `400` over HTTP |
+| An entry's history | the kept events only: from the cut-off on, plus the entry's last event before it; the rest is gone |
 | Each entry's newest change, and the delete or move that ended a removed entry | kept, so the directory can still be rebuilt from the log |
 
 **With replicas.** Compact the primary while it is stopped. Replicas keep their own full
