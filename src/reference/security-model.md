@@ -26,8 +26,10 @@ published fixes are in [Security advisories](security-advisories.md).
 
 ## Logins and abuse
 
-- **Lockout** per account and per client address after repeated failures; a locked account and a
-  wrong password look the same from outside ([login lockout](../guides/security.md#login-lockout)).
+- **Lockout** per account and per client address after repeated failures
+  ([login lockout](../guides/security.md#login-lockout)). A **disabled** account fails exactly like a
+  wrong password, and the web UIs answer a locked account like too many attempts, so neither reveals
+  whether an account exists.
 - **Rate limits, connection caps and search limits** bound what one client can make the server do
   ([throttling](../guides/security.md#throttling), [limits](../guides/configuration.md#limits-051)).
 - Every login is counted by protocol, result and transport, with alerts for password spraying and
