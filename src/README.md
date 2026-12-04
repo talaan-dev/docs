@@ -34,5 +34,5 @@ docker run -p 3389:3389 -p 8080:8080 -e TALAAN_ADMIN_PASSWORD='a-long-admin-pass
 
 > **⚠️ Warning**
 >
-> Talaan is at **v0.2**: it works and is tested, but it is young. Read
+> Talaan is at **{{talaan_version}}**: it works and is tested, but it is young. Read
 > [where we are now](about/where-we-are.md) before you put your company's logins on it.
