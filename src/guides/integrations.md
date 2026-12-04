@@ -12,13 +12,26 @@ provisioning" work with it. The table says honestly how each was checked.
 | Grafana 11.3 | LDAP | ✅ **real Grafana**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: login, group → role mapping, roles follow group changes ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/grafana-test.sh)) |
 | Authentik 2024.12 | LDAP source | ✅ **real Authentik**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: users, groups and membership synced, login checks the password against Talaan ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/authentik-test.sh)) |
 | Nextcloud 30 | LDAP backend | ✅ **real Nextcloud**, Talaan 0.4.4 / chart 0.5.2 (30 Nov 2026), plain LDAP: login, groups from `member`, SCIM-disabled users refused ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/cluster/nextcloud-test.sh)) |
-| Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | see [API gateways](api-gateways.md); checked by hand against a running server |
+| Traefik, nginx, Caddy, Envoy, Emissary, Kong | forward auth (0.3.0) | ✅ **Traefik, nginx and Envoy in CI** from 0.6.0 ([test](https://github.com/talaan-dev/talaan-e2e/blob/main/.github/workflows/real-gateways.yml)); the others by hand. See [API gateways](api-gateways.md) |
 
 The examples use port 3389 (a host install). **On Kubernetes, use the Service**:
 `talaan.<namespace>.svc`, port **389** (636 for LDAPS).
 
 Found a tool that misbehaves? Please [open an issue](https://github.com/talaan-dev/talaan/issues)
 with the tool's version and its LDAP log.
+
+## On Talaan 0.6.0: three things to set first
+
+- **Search limits are on.** A tool that reads the whole directory (Keycloak's full sync, Authentik's
+  sync, SSSD with enumeration, a provisioning tool) stops at 5,000 entries, or 50,000 when paged,
+  unless its service account is in `[limits] exempt` ([configuration](configuration.md#limits-051)).
+- **New passwords must meet the [password rules](security.md#password-rules)** (8 characters or more
+  by default), including passwords a tool sets: Keycloak's registration and resets, SCIM provisioning.
+- **Only the admin disables accounts.** A tool that disables leavers (SCIM `active: false`,
+  `pwdAccountLockedTime`) must use the API token or the admin, not a directory login
+  (`[access] admin_only_account_state`).
+
+[Upgrading to 0.6.0](../install/upgrading-to-0.6.0.md) has the details.
 
 ## What tools rely on, and Talaan provides
 
