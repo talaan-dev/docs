@@ -3,6 +3,12 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.8.0 — 2026-12-04
+
+Talaan 0.6.2 by default, as in 0.7.2. **Unknown keys now fail the render, listing the key**, and types and ranges are
+checked (`values.schema.json`). Before upgrading, remove stale keys from your values file; with `--reuse-values`,
+keys carried over from older charts fail too ([how](../install/kubernetes.md#upgrading-to-chart-080-strict-values)).
+
 ## Helm chart 0.7.2 — 2026-12-04
 
 Talaan 0.6.2 by default; no value changes. Upgrading rolls the pods once (a new image). The `values.yaml`
