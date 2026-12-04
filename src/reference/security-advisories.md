@@ -24,6 +24,7 @@ release notes and the [changelog](changelog.md).
 
 | Fix | Kind | Affected | Fixed in | What to do |
 |---|---|---|---|---|
+| A cluster member that stopped while installing a snapshot could restart half-installed: some of the snapshot's events in and the old log position recorded. | correctness | talaan up to 0.6.3 (clusters) | talaan **0.6.4** (talaan-raft 0.5.2, talaan-store-redb 0.4.3) | Nothing beyond upgrading. Before upgrading, set `cluster.snapshot_every` to at least 1 if it's 0. |
 | `talaan compact` kept too little history: time travel between the cut-off and an entry's next change could leave that entry out or show it as it was earlier, and a replica of a compacted primary could answer before the primary's cut-off. The directory as it is now was never affected. | correctness | talaan 0.3.0 to 0.6.2 | talaan **0.6.3** | Nothing after upgrading. History lost by an earlier compaction is only in a backup taken before it ([known issue](../guides/backup-restore.md#compaction-dropping-old-history)). |
 | The API gateway's decision cache ignored a lock kept only in memory: on a member that can't reach the writer, or for the configured admin, a cached decision kept passing until its TTL (default 30 s) ran out after the account or address was locked. A cached decision exists only after a login with the right password. | hardening | talaan up to 0.6.2 (gateway module) | talaan **0.6.3** (talaan-gateway 0.6.1) | Nothing beyond upgrading. |
 
