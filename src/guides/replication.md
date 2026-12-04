@@ -472,7 +472,7 @@ A larger snapshot is refused: the leader logs an error naming the member, the si
 `cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
 the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
 snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
-never catch up. Streamed snapshots are planned for 0.7.0.
+never catch up. Streamed snapshots are planned, after cluster compaction (no release yet).
 
 ### Start a cluster from an existing server
 
