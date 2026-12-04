@@ -3,9 +3,9 @@
 Talaan runs on more than one server in two ways:
 
 - **A Raft cluster** (an odd number of equal members, typically 3, 5 or 7): if the server taking writes
-  dies, the others elect a
-  new one within about a second, and no acknowledged write is lost. **Choose this for high
-  availability.** See [A cluster with automatic failover](#a-cluster-with-automatic-failover-raft).
+  dies, the others elect a new one within about a second, and no acknowledged write is lost. **Choose
+  this for high availability.** See
+  [A cluster with automatic failover](#a-cluster-with-automatic-failover-raft).
 - **One primary and any number of read replicas**: more servers for reads and logins, but if the
   primary dies, you promote a replica by hand. This is the setup described first, below.
 
