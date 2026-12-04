@@ -38,7 +38,9 @@ EOF
 ldapadd -H ldap://localhost:3389 -D cn=admin,dc=example,dc=org -W -f juan.ldif
 ```
 
-Passwords are hashed with Argon2id as they are stored, and are never returned by a search.
+Passwords are hashed with Argon2id as they are stored, and are never returned by a search. New
+passwords must meet the server's [password rules](security.md#password-rules): 8 characters or more
+by default.
 
 ## Find them
 
@@ -69,7 +71,7 @@ ldappasswd -H ldap://localhost:3389 -D uid=juan,ou=people,dc=example,dc=org -W -
 On a server with a certificate ([security](security.md#encryption)), add `-ZZ` (StartTLS) or use
 `ldaps://localhost:3636`, so the passwords don't cross the network in clear.
 
-From 0.5.1 a user can't change their own password with a plain modify (`ldapmodify` with
+A user can't change their own password with a plain modify (`ldapmodify` with
 `replace: userPassword`, or SCIM): Talaan refuses it, because it can't check the current password
 that way. An administrator resets someone else's password without theirs:
 
@@ -99,7 +101,19 @@ Most applications ask for the same few settings:
 | Setting | Value |
 |---|---|
 | Server | `ldap://talaan:3389` (or `ldaps://talaan:3636`) |
-| Bind DN | a service account, or `cn=admin,dc=example,dc=org` |
+| Bind DN | a service account (an entry the [access rules](access-control.md) let read users and groups) |
 | Base DN for users | `ou=people,dc=example,dc=org` |
 | User filter | `(uid=%s)` or `(&(objectClass=inetOrgPerson)(uid=%s))` |
 | Group base | `ou=groups,dc=example,dc=org`, membership attribute `member` |
+
+Searches return at most 5,000 entries (50,000 when paged) for everyone but the admin. If an
+application reads the whole directory, such as Keycloak, Authentik or SSSD with enumeration, put its
+service account in `[limits] exempt` ([configuration](configuration.md#limits-051)).
+
+## Next
+
+- A browser view of the directory: the [web UI](web-ui.md), or the
+  [modern one](choosing-a-web-ui.md).
+- Before you rely on it: [backups](backup-restore.md) and [monitoring](monitoring.md).
+- More than one server: [replication](replication.md).
+- Coming from another LDAP server: [moving to Talaan](migration.md).
