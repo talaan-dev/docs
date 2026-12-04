@@ -63,6 +63,7 @@ mcp = false                                  # 0.4.0: MCP server at /mcp
 # trusted_proxies = ["10.42.0.0/16"]
 # change_password_url = "https://id.example.org/ui/change-password"   # 0.6.0: a 303 there for must-change users (unset: 403)
 # allow_pending_password_change = false      # 0.6.0: true lets must-change users through
+# group_dns_header = "semicolon"             # 0.7.0: or "json" / "repeated" (the X-Talaan-Group-Dns form)
 
 # [schema]
 # enforce = true                             # 0.3.0: required attributes and value syntax
@@ -277,12 +278,12 @@ value is the HMAC-SHA256, keyed with the secret, of `<t>.` followed by the raw r
 trusting the event:
 
 1. Require both headers; refuse a delivery without `X-Talaan-Signature-256`, and don't fall back to the old header.
-2. `t` must be digits and equal `X-Talaan-Timestamp`.
+2. `X-Talaan-Signature-256` has exactly one `t=` and one `v1=`; `t` must be digits and equal `X-Talaan-Timestamp`.
 3. Refuse a `t` more than 300 seconds from your clock (the recommended tolerance; keep clocks in sync with NTP).
-4. Compute the HMAC over `<t>.` and the raw body, as received (not re-serialized JSON), and compare it with `v1`
-   in constant time.
+4. Compute the HMAC over `<t>.` and the raw body, as received (not re-serialized JSON), and compare its lowercase hex
+   with `v1` in constant time.
 5. Ignore an event `id` you have already processed: within the tolerance, a captured delivery still verifies. The
-   `id` is stable for a change, so a resend has the same `id`.
+   `id` is stable for a change: a retry gets a new `t` and the same `id`.
 
 Rust receivers can use `talaan_webhook::verify`; the
 [talaan-webhook README](https://github.com/talaan-dev/talaan-webhook#verifying-deliveries) has a Python version.

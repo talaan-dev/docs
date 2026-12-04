@@ -24,7 +24,7 @@ member that joins later. It has two outcomes.
 The check uses this member's own `raft_ca_file`, not its peers'. With no `raft_ca_file`, peers use the platform's
 roots, and this check doesn't cover them.
 
-**Check each member before you upgrade.** Use the command from the changelog. Replace `<raft_ca_file>` with the
+**Check each member before you upgrade.** Use the command below. Replace `<raft_ca_file>` with the
 `[cluster] raft_ca_file` of that member, and `<raft cert>` with its Raft certificate (`raft_tls_cert`, which
 defaults to the HTTPS certificate). A certificate that verifies is reported as `OK`.
 
@@ -32,8 +32,9 @@ defaults to the HTTPS certificate). A certificate that verifies is reported as `
 openssl verify -CAfile <raft_ca_file> -untrusted <raft cert> -purpose sslserver <raft cert>
 ```
 
-If the certificate is issued through an intermediate, pass the file that holds the intermediate to
-`-untrusted` instead of the certificate.
+If the certificate is issued through an intermediate, put that intermediate in the same file as the member
+certificate, after it: Talaan reads intermediates only from there. The command above covers them, because
+`-untrusted` reads that file.
 
 If a member fails, fix its certificate or its CA file before you upgrade.
 
@@ -60,6 +61,7 @@ The talaan-core release notes list these limits:
 - An entry's current `modifyTimestamp`, if the rules let you read it, still shows when the entry last changed.
 - A search with `as_of` returns each past state's `modifyTimestamp`, so stepping through past positions can show
   when hidden-only changes happened.
+- The timeline (the time of every log position) is visible to any reader.
 - `seq` numbers in history are global, so gaps can hint at dropped events, weakly, since other entries' writes
   also make gaps.
 - After `talaan compact`, an entry's first kept event is always listed. If it changed only hidden attributes,

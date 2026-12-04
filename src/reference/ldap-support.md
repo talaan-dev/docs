@@ -30,7 +30,7 @@ when critical, as RFC 4511 requires.
 **Password Policy (0.7.0).** A bind that sends the Password Policy request control gets the response control when
 it succeeds. For a user whose password must change at the next login (`pwdReset: TRUE`), the response says
 `changeAfterReset`. For any other user the control has an empty value. A wrong password gets no control, whatever
-the account's state. Only `changeAfterReset` is sent: no expiry, lockout or quality warnings. SSSD 2.8.2 makes the
+the account's state, and neither does a bind whose must-change lookup fails. Only `changeAfterReset` is sent: no expiry, lockout or quality warnings. SSSD 2.8.2 makes the
 user change the password (tested end to end in talaan-e2e).
 
 ## Extended operations

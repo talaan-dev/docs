@@ -11,12 +11,15 @@ before 1.0, a minor version may change behaviour.
   (LDAP and HTTP too). Check each member first ([upgrading to 0.7.0](../install/upgrading-to-0.7.0.md)).
 - **Webhook receivers: move to `x-talaan-signature-256`.** `x-talaan-signature` is deprecated. It is still sent,
   unchanged, in 0.7.0.
+- **Auditing through history without being the admin:** changes only to attributes the access rules hide from you no
+  longer appear in an entry's history ([upgrade notes](../install/upgrading-to-0.7.0.md#history-hides-changes-to-attributes-you-cant-read)).
 
 ### Added
 - **Password Policy bind control** (talaan-ldap 0.5.0). A client that sends the draft password-policy control with its
   bind (SSSD, OpenLDAP's libldap) is told `changeAfterReset` when the user must change their password at the next
   login. SSSD 2.8.2 then makes the user change it (tested end to end in talaan-e2e). Only `changeAfterReset` is sent:
-  no expiry, lockout or quality warnings. A wrong password gets no control ([LDAP support](../reference/ldap-support.md#controls)).
+  no expiry, lockout or quality warnings. A wrong password gets no control, and neither does a bind whose must-change
+  lookup fails ([LDAP support](../reference/ldap-support.md#controls)).
 - **Webhook deliveries carry a timestamp** (talaan-webhook 0.5.0). Every delivery has `x-talaan-timestamp`. With a
   secret, it also has `x-talaan-signature-256: t=<unix seconds>,v1=<hex>`, an HMAC-SHA256 over `<t>.` and the raw
   body. A receiver can refuse old deliveries and dedupe on the CloudEvents `id` ([webhooks](../guides/configuration.md#webhooks)).
@@ -41,6 +44,9 @@ before 1.0, a minor version may change behaviour.
   entry's history leaves out a change that touched only attributes the access rules hide from them. Additions,
   renames and deletions are always listed. The known limits are in the
   [upgrade notes](../install/upgrading-to-0.7.0.md#history-hides-changes-to-attributes-you-cant-read).
+- **Bare policy group names are cached** (talaan-gateway 0.7.0): `?group=<name>` is resolved once per cache TTL, not
+  on every request (at most 1,024 names; any group change clears them). A name that matches several groups is logged
+  as a warning (with the count) instead of an error, and still matches nobody.
 - **A Raft append may wait up to 400 ms for a follower** (talaan-raft 0.6.0; it waited 100 ms). Heartbeats stay at
   100 ms, so a dead member is noticed as fast as before.
 - **The Raft certificate is checked at start, also on a member that joins later.** A certificate that doesn't verify
@@ -64,6 +70,12 @@ before 1.0, a minor version may change behaviour.
   downgrade a member that stopped in the middle of an install before it has started once on 0.6.4.
 - `cluster.snapshot_every = 0` is refused at start instead of snapshotting the whole log at every commit.
   **Before upgrading**, set it to at least 1 or remove it, or the member won't start.
+
+## Helm chart 0.9.0 — 2026-12-05
+
+Talaan 0.7.0 by default. New value: **`gateway.groupDnsHeader`** (`semicolon`, `json` or `repeated`); with the
+gateway on, `json` or `repeated` needs image 0.7.0 or later, and the chart refuses them for an older image.
+Upgrading rolls the pods once (a new image).
 
 ## Helm chart 0.8.2 — 2026-12-05
 
@@ -230,7 +242,7 @@ A security release. Upgrade from any earlier version; nothing in your configurat
 - **New: `[access] admin_only_account_state`** (off by default in 0.5.x, so nothing changes on upgrade). On, only the
   configured admin (or the API token) locks, unlocks or disables accounts (`talaanLockedUntil`,
   `pwdAccountLockedTime`, SCIM `active`), whatever the access rules say; turn it on unless you delegate unlocks to a
-  helpdesk. 0.6.0 turns it on by default, and a delegated unlock right is planned for 0.7.0. If a rule lets
+  helpdesk. 0.6.0 turns it on by default, and a delegated unlock right is planned for 0.7.0 (later moved: no release yet). If a rule lets
   non-admins write those attributes, 0.5.2 logs a warning at start-up naming the key.
 - **If non-admins had write-everything rules,** a stored `userPassword;x` (an attribute option) may hold a plain-text
   value. It's hidden from now on; to remove it, take a backup (`talaan backup -o backup.jsonl`), run
@@ -311,7 +323,7 @@ alone; recommended unless a helpdesk unlocks accounts. Talaan 0.6.0 turns it on.
 
 ### Fixed
 - The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
-- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0.
+- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0 (since moved to 0.8.0).
 - README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
 
 ### Added
