@@ -57,6 +57,23 @@ helm upgrade talaan oci://ghcr.io/talaan-dev/charts/talaan -n talaan --version {
 `--reuse-values` keeps the values of the chart the release runs now, so use it on a release already at
 {{chart_version}}; to move to a newer chart, follow its upgrade notes or pass your values with `-f values.yaml`.
 
+## Upgrading to chart 0.8.0: strict values
+
+From chart 0.8.0, `helm install` and `helm upgrade` refuse a value the chart doesn't know, and name
+it: a misspelt setting such as `password.minLenght` used to be ignored, so a security setting you
+thought was on stayed off. Types and ranges are checked too; for example, `logFormat` must be
+exactly `json` or `text`. Check your values file against the new chart before upgrading, and remove
+or fix what it reports:
+
+<!-- e2e: id=k8s-strict-values needs=skip:needs-values-file -->
+```sh
+helm template talaan oci://ghcr.io/talaan-dev/charts/talaan --version {{chart_version}} \
+  -f my-values.yaml > /dev/null
+```
+
+Then upgrade with `-f my-values.yaml`, not `--reuse-values`, which carries over keys from the older
+chart, and those fail too.
+
 ## Common values
 
 | Value | Default | Meaning |
