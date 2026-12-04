@@ -11,6 +11,16 @@ before 1.0, a minor version may change behaviour.
   compacted primary could answer before the primary's cut-off. The directory as it is now was never affected.
   History an earlier compaction lost is only in a backup taken before it ([known
   issue](../guides/backup-restore.md#compaction-dropping-old-history)).
+- **A replica restarted behind a compacted primary no longer stops with "diverged"**, and a replica refuses time
+  travel below its primary's cut-off (talaan-replica 0.4.1, with the primary's new `x-talaan-compacted-before`
+  header).
+- **The API gateway's decision cache honours a lock kept only in memory.** On a member that can't reach the writer,
+  or for the configured admin, a cached "yes" kept passing until its TTL ran out after the account or address was
+  locked; it now answers 429 while the lock lasts (talaan-gateway 0.6.1).
+
+### Changed
+- A warning at start when the Raft certificate is a CA certificate (the other members refuse it, and every member
+  would hold the CA's private key); 0.7.0 refuses to start with one.
 
 ## Helm chart 0.8.0 — 2026-12-04
 
