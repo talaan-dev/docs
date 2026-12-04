@@ -6,7 +6,7 @@
 |---|---|
 | **LDAPS** (TLS from the first byte, port 3636) | set `ldap.tls_cert`, `ldap.tls_key`, `ldap.ldaps_listen` |
 | **StartTLS** (upgrade a plain connection, port 3389) | available whenever `tls_cert` and `tls_key` are set; `ldapsearch -ZZ ...` |
-| **Require TLS for passwords** | `security.require_tls_for_bind = true`: password binds on plain connections get `confidentialityRequired` (13) |
+| **Require TLS for passwords** | `security.require_tls_for_bind = true`: password binds on plain connections get `confidentialityRequired` (13). Before turning it on, find the clients still binding in clear text with `talaan_logins_total{transport="plain"}` or the opt-in `TalaanPlainLdapBinds` alert ([monitoring](monitoring.md)) |
 
 TLS uses rustls (no OpenSSL). Certificates are PEM files; on Kubernetes use a
 `kubernetes.io/tls` secret, for example from cert-manager.
