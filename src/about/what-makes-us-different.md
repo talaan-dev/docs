@@ -211,7 +211,7 @@ with).
 - **Several writable masters:** not planned. Talaan has one leader at a time, and any member
   accepts writes and forwards them ([where we are](where-we-are.md)).
 - **Password history and the `ppolicy` controls:** not planned yet. 0.6.0 has [password rules](../guides/security.md#password-rules) (length, character classes, not the user's own name), must change at next login, and a configurable hash cost.
-- **Case-exact matching** for the few attributes that need it: planned for 0.7.0.
+- **Case-exact matching** for the few attributes that need it: planned, no release yet.
 - **Compacting a cluster's history:** planned for 0.7.0; restore-and-seed works today.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or
   Authentik ([integrations](../guides/integrations.md)), or look at Kanidm.
