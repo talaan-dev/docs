@@ -19,6 +19,10 @@ before 1.0, a minor version may change behaviour.
 - `cluster.snapshot_every = 0` is refused at start instead of snapshotting the whole log at every commit.
   **Before upgrading**, set it to at least 1 or remove it, or the member won't start.
 
+## Helm chart 0.8.2 — 2026-12-05
+
+Talaan 0.6.4 by default; no value changes. Upgrading rolls the pods once (a new image).
+
 ## v0.6.3 — 2026-12-04
 
 ### Fixed
