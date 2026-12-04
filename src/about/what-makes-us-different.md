@@ -39,7 +39,7 @@ linked under [Sources](#sources). "—" means we did not find it in that project
 it does **not** mean "impossible". Talaan's column covers **0.7.x**.
 [Tell us](https://github.com/talaan-dev/docs/issues) if we got something wrong.
 
-| | Talaan 0.6 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
+| | Talaan 0.7 | OpenLDAP 2.6 | 389 DS / FreeIPA | Active Directory | lldap | Kanidm | glauth | ApacheDS |
 |---|---|---|---|---|---|---|---|---|
 | Language | Rust | C | C | closed source | Rust | Rust | Go | Java |
 | Configuration | one TOML file (+ env) | `cn=config` in LDIF (`slapd.conf` deprecated) | `cn=config`, `dsconf` CLI / `ipa` CLI | Windows Server roles, GUI and PowerShell | TOML (+ env) | `server.toml` (+ env) | TOML-style file | LDIF in `ou=config` |
