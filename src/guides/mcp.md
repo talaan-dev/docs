@@ -61,7 +61,7 @@ Results are capped at 50 by default, 500 at most.
   is recorded with the caller as the actor, so you can see in the history what the assistant did.
 - **Must change at next login** (0.6.0): a user whose password was reset with that option gets
   "change your password first" from the tools that read or change the directory until they change
-  it, in the web UI for example.
+  it, in the web UI for example (`whoami` still answers).
 - **Read-only by default.** The write tools aren't even listed until `allow_writes` is set, and they
   carry MCP's destructive hints, so clients ask before running them.
 - **Passwords are never returned.**
