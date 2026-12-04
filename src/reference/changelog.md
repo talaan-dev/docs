@@ -13,9 +13,11 @@ before 1.0, a minor version may change behaviour.
   `talaan cluster remove <id>` on a healthy member and start it again with an empty data directory and a new id
   ([a member lost its data](../guides/replication.md#a-member-lost-its-data)). A snapshot whose events don't continue
   the member's log exactly to its head is refused before anything is written (talaan-raft 0.5.2,
-  talaan-store-redb 0.4.3). Tested by injecting a stop inside the process at each step; a real process kill during an
-  install hasn't been tested yet.
+  talaan-store-redb 0.4.3). Tested by injecting a stop inside the process after the import, a store that refuses the
+  batch, and each restart state built by hand; a real process kill during an install hasn't been tested yet. Don't
+  downgrade a member that stopped in the middle of an install before it has started once on 0.6.4.
 - `cluster.snapshot_every = 0` is refused at start instead of snapshotting the whole log at every commit.
+  **Before upgrading**, set it to at least 1 or remove it, or the member won't start.
 
 ## v0.6.3 — 2026-12-04
 
