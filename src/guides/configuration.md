@@ -256,7 +256,7 @@ password under 12 characters or an API token under 32.
 - **`[cluster] secret_file`** is worth the admin password: whoever holds it can commit any change
   through Raft. Keep it in a secret store, give it only to members, and
   [rotate it](replication.md#rotating-the-cluster-secret) if it may have leaked. Per-member
-  certificates replacing it are planned for 0.7.0.
+  certificates replacing it are planned (being designed).
 
 ## Webhooks
 
