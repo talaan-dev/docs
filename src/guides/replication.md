@@ -205,9 +205,9 @@ kubectl -n talaan exec talaan-0 -- talaan --config /etc/talaan/talaan.toml clust
 
 Keep an odd number of voters (3 or 5).
 
-Writes through the `talaan` Service land on any member, usually a follower. LDAP clients get
-a referral to the leader (use clients that follow referrals); HTTP and SCIM writes get `503`
-and must be sent to the leader. See the known issues.
+Writes through the `talaan` Service land on any member, usually a follower, which forwards them
+to the leader and returns its answer (the default since 0.5.0; see
+[what clients see](#what-clients-see)).
 
 ### Anywhere else
 
