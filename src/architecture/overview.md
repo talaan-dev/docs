@@ -89,8 +89,8 @@ Talaan follows **domain-driven design** with a **hexagonal** (ports and adapters
 
 * **Passwords:** Argon2id, with only a few password checks at once (`[limits]
   max_concurrent_hashes`, by default the CPUs, at most 4) within a memory budget the server checks
-  at start, so a login flood cannot exhaust memory. Hashes never leave the server except to the other members and replicas of the same
-  directory, and in admin-only backups.
+  at start, so a login flood cannot exhaust memory. Hashes never leave the server except to the
+  other members and replicas of the same directory, and in admin-only backups.
 * **Memory safety:** Rust throughout; TLS by rustls (no OpenSSL).
 * **Least privilege:** distroless non-root image; read-only root filesystem and no
   capabilities in the Helm chart; a sandboxed dynamic user under systemd.
