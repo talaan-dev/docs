@@ -3,6 +3,19 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.7.1 — 2026-12-05
+
+### Security
+- **API gateways (talaan-gateway 0.7.1):** a user or DN that a header can't carry (a control character or DEL) is
+  refused (403) instead of being answered 200 without that header. `X-Talaan-User`, `X-Talaan-Dn`,
+  `X-Talaan-Groups` and `X-Talaan-Group-Dns` are always sent, so a proxy replaces a copy the client sent. A group
+  name or group DN a header can't carry is left out on its own (the default semicolon form used to drop the whole
+  `X-Talaan-Group-Dns` header), and the JSON form escapes DEL ([API gateways](../guides/api-gateways.md)).
+
+### Fixed
+- **Cluster start-up check:** a Raft certificate without `serverAuth` now stops the start even when it is also
+  expired or not valid yet; the time error used to hide it, so it was only logged.
+
 ## v0.7.0 — 2026-12-05
 
 ### Upgrade notes
