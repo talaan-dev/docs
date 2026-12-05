@@ -15,7 +15,8 @@ member that joins later. It has two outcomes.
 - **Refused: the server doesn't start** (LDAP and HTTP too). The certificate is a CA certificate (basic
   constraints `CA:TRUE`), or, when `[cluster] raft_ca_file` is set, it has no `serverAuth` in its extended key
   usage. The other members refuse these in the handshake, whatever the date. Talaan 0.6.3 only warned about a CA
-  certificate.
+  certificate. In 0.7.0 a certificate without `serverAuth` that was also expired or not yet valid was only logged
+  (the time problem was reported first); from 0.7.1 it is refused too.
 - **Logged as an error, and the server starts.** The certificate doesn't verify against this member's
   `raft_ca_file`: it was issued by another CA, an intermediate certificate is missing from the file after it, it
   has expired, or it isn't valid yet. Some of these can pass (a clock behind a fresh certificate, a CA bundle in
