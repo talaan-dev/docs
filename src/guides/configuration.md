@@ -212,6 +212,13 @@ Rules checked at start:
   headless name of every pod: with cert-manager, `dnsNames: ["*.<release>-headless.<namespace>.svc"]`.
 - `talaan cluster ...` talks to the member's own `raft_url` and trusts `raft_ca_file`.
 
+Not checked at start: a `raft_url` host must resolve first to the address the member's
+`raft_listen` is bound to. Otherwise each new connection waits out the client's IPv6/IPv4 fallback
+(about 300 ms) before it reaches the listener, and vote requests time out, so elections can keep
+failing. A common case is `localhost` resolving to `::1` first (as on Windows) while `raft_listen`
+is `127.0.0.1:7946`. Bind `raft_listen` to the address the name resolves to first, or use a name
+that resolves only to the listening address.
+
 ## Limits (0.5.1)
 
 | Setting | Meaning |
