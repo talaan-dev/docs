@@ -5,8 +5,8 @@ before 1.0, a minor version may change behaviour.
 
 ## Libraries: talaan-core 0.4.22, talaan-ldap 0.4.3 and talaan-ldap 0.5.1 — 2026-12-07
 
-These reach every Talaan release from 0.4.4 on when it is built without its lockfile (`cargo install talaan` without
-`--locked`): Talaan 0.4.4 to 0.6.x take talaan-core 0.4.22 and talaan-ldap 0.4.3, and Talaan 0.7.x takes talaan-core
+These reach every Talaan release from 0.4.1 on when it is built without its lockfile (`cargo install talaan` without
+`--locked`): Talaan 0.4.1 to 0.6.x take talaan-core 0.4.22 and talaan-ldap 0.4.3, and Talaan 0.7.x takes talaan-core
 0.4.22 and talaan-ldap 0.5.1. Docker images, the Helm chart and `--locked` builds are unchanged until the next Talaan
 release.
 
@@ -15,12 +15,16 @@ over an extensible match, such as the "enabled users" filter below, matches noth
 `--locked` takes the newest of both, so it is fine; an existing lockfile updated with `cargo update -p talaan-core` alone
 is not.
 
+The same filter rules apply to the HTTP API's search (`?filter=`), which uses talaan-core's filter parser.
+
 ### Added
 - **Active Directory bitwise rules in filters** (talaan-core 0.4.22 with talaan-ldap 0.4.3 or 0.5.1): `1.2.840.113556.1.4.803`
   (every bit of the value is set) and `1.2.840.113556.1.4.804` (any bit is set), on integer attributes. The "enabled
   users" filter `(!(userAccountControl:1.2.840.113556.1.4.803:=2))` selects entries whose userAccountControl does not
   have bit 2 set, including entries with no userAccountControl. Values are 32-bit flag words, as AD stores them: -2 and
-  4294967294 are the same bits, and a value outside the 32-bit range never matches ([LDAP support](ldap-support.md)).
+  4294967294 are the same bits. A stored value that is not a 32-bit integer is undefined for the rule, so neither the
+  test nor its NOT selects an entry with only such values: a corrupt userAccountControl never counts as enabled. A mask
+  outside the 32-bit range makes the filter undefined ([LDAP support](ldap-support.md)).
 
 ### Fixed
 - **A NOT over a filter Talaan cannot evaluate matches nothing**, as RFC 4511 requires. Before, it matched every entry.
