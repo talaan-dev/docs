@@ -13,7 +13,7 @@
 | Add, Modify, Delete | ✅ |
 | Modify DN (rename, move) | ✅ entries and whole subtrees |
 | Abandon, Unbind | ✅ |
-| Extensible-match filters | ❌ evaluated as *undefined* (match nothing) |
+| Extensible-match filters | ✅ talaan-ldap 0.4.3 and 0.5.1 (with talaan-core 0.4.22): the AD bitwise rules `1.2.840.113556.1.4.803` (all bits) and `1.2.840.113556.1.4.804` (any bit) on integer attributes (32-bit flag words), and `(attr:=value)` with no rule (equality). ❌ every other rule is *undefined*: it matches nothing, and so does a NOT over it |
 
 ## Controls
 

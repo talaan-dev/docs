@@ -3,6 +3,43 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Libraries: talaan-core 0.4.22, talaan-ldap 0.4.3 and talaan-ldap 0.5.1 — 2026-12-07
+
+These reach every Talaan release from 0.4.1 on when it is built without its lockfile (`cargo install talaan` without
+`--locked`): Talaan 0.4.1 to 0.6.x take talaan-core 0.4.22 and talaan-ldap 0.4.3, and Talaan 0.7.x takes talaan-core
+0.4.22 and talaan-ldap 0.5.1. Docker images, the Helm chart and `--locked` builds are unchanged until the next Talaan
+release.
+
+Update talaan-core and talaan-ldap together. With talaan-core 0.4.22 and an older talaan-ldap (0.4.2 or 0.5.0), a NOT
+over an extensible match, such as the "enabled users" filter below, matches nothing. A fresh `cargo install` without
+`--locked` takes the newest of both, so it is fine; an existing lockfile updated with `cargo update -p talaan-core` alone
+is not.
+
+The same filter rules apply to the HTTP API's search (`?filter=`), which uses talaan-core's filter parser.
+
+### Added
+- **Active Directory bitwise rules in filters** (talaan-core 0.4.22 with talaan-ldap 0.4.3 or 0.5.1): `1.2.840.113556.1.4.803`
+  (every bit of the value is set) and `1.2.840.113556.1.4.804` (any bit is set), on integer attributes. The "enabled
+  users" filter `(!(userAccountControl:1.2.840.113556.1.4.803:=2))` selects entries whose userAccountControl does not
+  have bit 2 set, including entries with no userAccountControl. Values are 32-bit flag words, as AD stores them: -2 and
+  4294967294 are the same bits. A stored value that is not a 32-bit integer is undefined for the rule, so neither the
+  test nor its NOT selects an entry with only such values: a corrupt userAccountControl never counts as enabled. A mask
+  outside the 32-bit range makes the filter undefined ([LDAP support](ldap-support.md)).
+
+### Fixed
+- **A NOT over a filter Talaan cannot evaluate matches nothing**, as RFC 4511 requires. Before, it matched every entry.
+  A filter Talaan cannot evaluate is an extensible match with a rule other than the two above, or a malformed one, and
+  an AND or OR that contains one and is not settled by its other parts. AND and OR now use RFC 4511's three-valued
+  rules: an AND with a false part is false, and an OR with a true part is true. Searches still return only entries the
+  caller may read.
+- **An extensible match with no rule**, such as `(cn:=x)`, is an equality match with the attribute's own rule. Before,
+  it matched nothing.
+- **A capped search returns the first entries in DN order**: the shortest DNs first, then by DN, as an unlimited search
+  lists them. Before, the entries were whichever the store yielded first, so paged results over a capped search could
+  change from one page to the next.
+- **Entries under a referral no longer use up the size limit.** They are left out before the limit is applied, so a
+  capped search returns the full number of local entries when there are more of them.
+
 ## Helm chart 0.9.1 — 2026-12-05
 
 Talaan 0.7.1 by default (a patch release; see v0.7.1 below). Upgrading rolls the pods once (a new image). No value
