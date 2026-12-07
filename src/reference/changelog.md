@@ -3,17 +3,20 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## Libraries: talaan-core 0.4.22 and talaan-ldap 0.5.1 — 2026-12-07
+## Libraries: talaan-core 0.4.22, talaan-ldap 0.4.3 and talaan-ldap 0.5.1 — 2026-12-07
 
-Talaan 0.7.x installs built without `--locked` (`cargo install talaan` without `--locked`) take the newest talaan-core
-and talaan-ldap, so they get these changes when rebuilt. Docker images, the Helm chart and `--locked` builds are
-unchanged until the next Talaan release.
+These reach every Talaan release from 0.4.4 on when it is built without its lockfile (`cargo install talaan` without
+`--locked`): Talaan 0.4.4 to 0.6.x take talaan-core 0.4.22 and talaan-ldap 0.4.3, and Talaan 0.7.x takes talaan-core
+0.4.22 and talaan-ldap 0.5.1. Docker images, the Helm chart and `--locked` builds are unchanged until the next Talaan
+release.
 
-Update talaan-core and talaan-ldap together. With talaan-core 0.4.22 and talaan-ldap 0.5.0, the "enabled users" filter
-below matches nothing. A fresh `cargo install` without `--locked` takes both newest versions, so it is fine.
+Update talaan-core and talaan-ldap together. With talaan-core 0.4.22 and an older talaan-ldap (0.4.2 or 0.5.0), a NOT
+over an extensible match, such as the "enabled users" filter below, matches nothing. A fresh `cargo install` without
+`--locked` takes the newest of both, so it is fine; an existing lockfile updated with `cargo update -p talaan-core` alone
+is not.
 
 ### Added
-- **Active Directory bitwise rules in filters** (talaan-ldap 0.5.1, talaan-core 0.4.22): `1.2.840.113556.1.4.803`
+- **Active Directory bitwise rules in filters** (talaan-core 0.4.22 with talaan-ldap 0.4.3 or 0.5.1): `1.2.840.113556.1.4.803`
   (every bit of the value is set) and `1.2.840.113556.1.4.804` (any bit is set), on integer attributes. The "enabled
   users" filter `(!(userAccountControl:1.2.840.113556.1.4.803:=2))` selects entries whose userAccountControl does not
   have bit 2 set, including entries with no userAccountControl. Values are 32-bit flag words, as AD stores them: -2 and
