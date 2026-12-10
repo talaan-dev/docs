@@ -3,6 +3,19 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Helm chart 0.9.2 — 2026-12-11
+
+Talaan 0.7.2 by default (a security patch release; see v0.7.2 below). Upgrading rolls the pods once (a new image).
+No value changes.
+
+## v0.7.2 — 2026-12-11
+
+### Security
+- **serde_json 1.0.157** ([RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649),
+  [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)). A crafted JSON request body could exhaust
+  the stack while it was parsed, because the nesting limit did not apply to it, and stop the server. Talaan 0.7.1
+  and earlier are affected. Upgrade to 0.7.2 (chart 0.9.2). There are no other changes.
+
 ## Libraries: talaan-core 0.4.22, talaan-ldap 0.4.3 and talaan-ldap 0.5.1 — 2026-12-07
 
 These reach every Talaan release from 0.4.1 on when it is built without its lockfile (`cargo install talaan` without
