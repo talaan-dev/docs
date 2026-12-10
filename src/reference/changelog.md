@@ -15,7 +15,8 @@ No value changes.
   [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)). A crafted JSON request body could exhaust
   the stack while it was parsed, because the nesting limit did not apply to it, and stop the server. This affects
   Talaan 0.7.1 and earlier built with the default features (every release binary and Docker image except
-  talaan-minimal). RUSTSEC-2026-0649 is patched too; no use of it in Talaan was found. Upgrade to 0.7.2 (chart
+  talaan-minimal). With the MCP endpoint (`[mcp]`) enabled, no credentials were needed to send such a body.
+  RUSTSEC-2026-0649 is patched too; no use of it in Talaan was found. Upgrade to 0.7.2 (chart
   0.9.2). There are no other changes.
 
 ## Libraries: talaan-core 0.4.22, talaan-ldap 0.4.3 and talaan-ldap 0.5.1 — 2026-12-07
