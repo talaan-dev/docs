@@ -51,7 +51,7 @@ The root DSE lists the control under `supportedControl`, so clients can detect i
 In a [paged search](../reference/ldap-support.md#paged-results), send the same as-of value on every page; a
 different value on a later page is refused (protocolError, 2). From 0.8.0, the search time limit
 (`[limits] search_time_limit_ms`) also covers the replay of history: an as-of search that runs past it stops
-at the limit.
+at the limit: the search returns timeLimitExceeded (LDAP result 3), the same as a search past its time limit.
 
 ## 2. An entry's story
 

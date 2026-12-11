@@ -567,3 +567,4 @@ cluster, because seeding replays the log and needs it without gaps.
 | Replicas poll (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming (long-poll) |
 | Lockout counters are per server | **Fixed in 0.3.0** for accounts: a lock applies on every server. Per-address locks and rate limits stay per server on purpose: each protects the server it runs on. Limit a whole cluster at your load balancer or [API gateway](api-gateways.md) |
 | Webhooks fire only on the primary | by design: each change is announced once |
+| Cluster compaction (`talaan compact` on a member) | **Ships in 0.8.0**: the leader cuts the same history on every member. See [backup and restore](backup-restore.md#compaction-dropping-old-history) |

@@ -29,7 +29,8 @@ when critical, as RFC 4511 requires.
 
 **As-of (time travel), 0.8.0.** The as-of value must be sent the same way on every page of one paged search
 (protocolError, 2, otherwise). The search time limit (`[limits] search_time_limit_ms`) also bounds the replay of
-history for an as-of search: past it, the search stops at the limit.
+history for an as-of search: past it, the search is cut and returns timeLimitExceeded (3), as for any search past
+the limit.
 
 ## Paged results
 

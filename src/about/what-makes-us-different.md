@@ -212,7 +212,7 @@ with).
   accepts writes and forwards them ([where we are](where-we-are.md)).
 - **Password history, and most `ppolicy` responses:** not planned yet. 0.6.0 has [password rules](../guides/security.md#password-rules) (length, character classes, not the user's own name), must change at next login, and a configurable hash cost. 0.7.0 sends only the Password Policy bind control's `changeAfterReset`.
 - **Case-exact matching** for the few attributes that need it: planned, no release yet.
-- **Compacting a cluster's history:** planned for 0.8.0; restore-and-seed works today.
+- **Compacting a cluster's history:** ships in 0.8.0 (`talaan compact` on a member); before that, restore-and-seed was the way.
 - **A full identity provider** (OIDC, passkeys): Talaan is a directory. Pair it with Keycloak or
   Authentik ([integrations](../guides/integrations.md)), or look at Kanidm.
 - **Maturity:** Talaan is young (first release on 29 November 2026) and has a small team and a small

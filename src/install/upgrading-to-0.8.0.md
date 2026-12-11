@@ -43,6 +43,16 @@ A `[cluster.members]` key must be the plain decimal member id: `8`, not `08`, `+
 releases accepted them. Before you upgrade, change each such key to its plain id in the config of every member. A
 member that still has one does not start.
 
+### Check the web session key file
+
+From 0.8.0, `[web] session_secret_file` gets the same checks as `[ldap] paging_key_file`: it must be owner-only (mode
+0400 or 0600: no access for group or other users), at most 4 KiB, and at least 32 bytes once trimmed. A session key
+file that is readable by its group or other users now stops the start. A Kubernetes secret mounted with `fsGroup`
+(group-readable, 0440) must be mounted with `defaultMode: 0400` instead.
+
+The session key and the paging key must differ: startup refuses identical keys in
+`[web] session_secret_file` and `[ldap] paging_key_file`. Check both files before you upgrade.
+
 ## Paged LDAP searches
 
 ### Clients that were paging restart the search

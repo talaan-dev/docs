@@ -46,7 +46,7 @@ web = false                                  # 0.4.0: web UI at /ui
 mcp = false                                  # 0.4.0: MCP server at /mcp
 
 # [web]
-# session_secret_file = "/etc/talaan/web-session.key"   # the same on every server; 32+ characters (0.5.1: under 16 refused)
+# session_secret_file = "/etc/talaan/web-session.key"   # the same on every server; 32+ characters (0.5.1: under 16 refused); 0.8.0: owner-only (0400/0600), not the paging key
 # secure_cookie = true                       # default: on when this server serves HTTPS
 # ui = "classic"                             # 0.6.0: "classic" (the default) or "tailwind", the modern UI
 # assets_dir = "/srv/talaan-ui"              # 0.6.0, with ui = "tailwind": its built files; mount read-only
@@ -267,7 +267,10 @@ password under 12 characters or an API token under 32.
 - **`[web] session_secret_file`** signs web logins. It is read as bytes and trimmed. From 0.5.1,
   a key under 16 characters (empty included) refuses to start, and 16 to 31 characters log a
   warning; 0.6.0 refuses keys under 32. Use `openssl rand -base64 48`. Unset: a random key per
-  start (single server only: logins end at restart).
+  start (single server only: logins end at restart). From 0.8.0 the file must be owner-only (mode 0400 or
+  0600: no access for group or other users) and at most 4 KiB, or the start is refused. It must also hold a different
+  key from `[ldap] paging_key_file`: startup refuses identical keys. A Kubernetes secret mounted with `fsGroup`
+  (group-readable, 0440) must be mounted with `defaultMode: 0400` instead.
 - **`[cluster] secret_file`** is worth the admin password: whoever holds it can commit any change
   through Raft. Keep it in a secret store, give it only to members, and
   [rotate it](replication.md#rotating-the-cluster-secret) if it may have leaked. Per-member
