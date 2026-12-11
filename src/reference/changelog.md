@@ -3,6 +3,30 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## Libraries: talaan-core 0.4.24, talaan-store-redb 0.4.5 and talaan-ldap 0.6.0 — 2026-12-12
+
+Talaan release images, the Helm chart and `--locked` builds are unchanged until the next Talaan release. Update
+talaan-core, talaan-store-redb and talaan-ldap together: talaan-ldap 0.6.0 needs talaan-core 0.4.24, and the as-of
+time limit needs talaan-store-redb 0.4.5 or later.
+
+### Added
+- `Paging::fallbacks()` in talaan-ldap counts the paged-results pages read from history instead of the live index (a
+  write landed during the page, or the walk's snapshot is behind the head). Each such page logs one debug line.
+
+### Changed
+- **Paged results** (talaan-ldap 0.6.0): one snapshot per search. Page 1 pins the directory position into the cookie,
+  so writes between pages no longer skip or repeat entries. Cookies are signed and bound to the request and the
+  principal. A cookie from an older version is refused with unwillingToPerform (53). Cookies expire 15 minutes after
+  page 1. A page size above 500 is served as 500, and the as-of control must be the same on every page. A page that
+  waits for a snapshot gives up after 2 s with busy (51). `Options` has a new `paging` field: code that builds
+  `Options` with a struct literal must set it. The cookie key comes from `Paging::with_key`.
+- **Search limits** (talaan-core 0.4.24): the search time limit and the paged entry cap apply to every paged search,
+  exempt principals included. Unpaged searches by exempt principals are unchanged. The time limit also covers the
+  replay of a past state (as-of). `EntryStore` gains `candidates_at_until` and `entries_at_until`, which return `None`
+  when the read was cut short. A store that keeps the default implementations is bounded only at the start of each read.
+- **As-of reads** (talaan-store-redb 0.4.5): a replay stops once its deadline has passed, not only after it finishes.
+  `candidates_at_until` and `entries_at_until` take the deadline.
+
 ## Helm chart 0.9.2 — 2026-12-11
 
 Talaan 0.7.2 by default (a security patch release; see v0.7.2 below). Upgrading rolls the pods once (a new image).

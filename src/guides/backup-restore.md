@@ -168,3 +168,18 @@ move, so it ends up with the same directory. A new replica, or a restore of a co
 gets the compacted log and refuses time travel before the cut-off, just like the primary. To
 shrink a replica too, stop it and compact it the same way.
 
+**On a cluster (0.8.0).** Run `talaan compact` on a cluster member instead of stopping a single server. It needs
+`cluster.auth = "secret"`: the cluster secret is the only credential it accepts, and the certificate listener
+(`cluster.auth = "both"` or `"certs"`) refuses it. The leader cuts the history in windows, the same cut on every
+member, and the command prints its progress until the cut is done. A member that is not the leader answers 409 with
+the leader's address, and the command retries there. A cluster in certificate mode switches to `"secret"` to compact:
+stop every member, change the setting on all of them, start them, compact, then switch back the same way.
+
+```sh
+talaan backup -o backup.jsonl                        # first, as above
+talaan compact --before 2026-11-29T10:00:00Z --yes   # on a cluster member
+```
+
+`talaan restore` still refuses to run on a member: restore into a single server, then start a new cluster from it
+([replication](replication.md#not-available-in-a-cluster-yet)).
+

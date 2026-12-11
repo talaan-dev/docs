@@ -31,7 +31,8 @@
 **As-of control**
 : The LDAP control (`2.25.203361157072571637504597907948600948491`) that asks for time travel.
   The `2.25` prefix is the standard arc for identifiers made from a UUID, so it needs no
-  registration.
+  registration. In a paged search it must be the same on every page, and from 0.8.0 the search
+  time limit also bounds reading the history it asks for.
 
 **Point-in-time restore**
 : Rebuilding a directory from a backup, stopping at a chosen moment.
@@ -116,7 +117,9 @@
 : A tree the server holds, with its own root (suffix). A server can hold several.
 
 **Paged results**
-: Asking for a large search result in pages (RFC 2696).
+: Asking for a large search result in pages (RFC 2696). From 0.8.0 each walk reads one snapshot of the
+  directory, so writes made between pages neither skip nor repeat entries. The cookie that links the pages
+  expires 15 minutes after page 1 and is signed with the key in `paging_key_file`.
 
 **memberOf**
 : The groups a user belongs to, computed from the groups' `member` values.

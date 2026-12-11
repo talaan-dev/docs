@@ -25,6 +25,7 @@ listen = "0.0.0.0:3389"
 # tls_cert = "/etc/talaan/tls.crt"
 # tls_key = "/etc/talaan/tls.key"
 # client_ca = "/etc/talaan/client-ca.crt"    # 0.3.0: accept client certificates (SASL EXTERNAL)
+# paging_key_file = "/etc/talaan/paging.key" # 0.8.0 (new): signs paged-results cookies; required in cluster mode, the same file on every member
 
 [http]
 listen = "0.0.0.0:8080"
@@ -89,9 +90,9 @@ burst = 0
 max_connections = 4096
 max_connections_per_ip = 0
 max_search_entries = 0                       # 0.5.1: per search, for anyone but the admin and `exempt`; 0 = off (recommended: 5000)
-max_paged_entries = 0                        # 0.5.1: a paged search in all (recommended: 50000)
-search_time_limit_ms = 0                     # 0.5.1: (recommended: 10000)
-exempt = []                                  # 0.5.1: DNs or groups, e.g. ["cn=sync-accounts,ou=groups,dc=example,dc=org"]
+max_paged_entries = 0                        # 0.5.1: a paged search in all, exempt ones included from 0.8.0 (recommended: 50000)
+search_time_limit_ms = 0                     # 0.5.1: also bounds an as-of read's history replay from 0.8.0 (recommended: 10000)
+exempt = []                                  # 0.5.1: DNs or groups, e.g. ["cn=sync-accounts,ou=groups,dc=example,dc=org"]; not for paged searches
 max_concurrent_hashes = 0                    # 0.5.1: password checks at once; 0 = the CPUs, at most 4
 hash_wait_ms = 2000                          # 0.5.1: then "busy" (LDAP 51, HTTP 429)
 
@@ -224,11 +225,17 @@ that resolves only to the listening address.
 | Setting | Meaning |
 |---|---|
 | `max_search_entries` | entries one search returns to anyone but the admin and `exempt`; 0 = unlimited, the default in 0.5.x (0.6.0 turns it on). Recommended: 5000. Past it, LDAP answers with the first ones and `sizeLimitExceeded`; the HTTP API returns the entries found with the header `X-Talaan-Search-Limit: size`; a SCIM list is refused with `400` `tooMany` (RFC 7644), so a provisioning tool never syncs a partial directory |
-| `max_paged_entries` | the same for a paged search (and SCIM lists), in all. A SCIM list over it gets `400` (`scimType: tooMany`); narrow the filter, or put the client's account in `exempt`. Recommended: 50000 |
-| `search_time_limit_ms` | how long one search may run. Recommended: 10000. Past it, LDAP answers with what was found and `timeLimitExceeded` (HTTP: `X-Talaan-Search-Limit: time`) |
-| `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start |
+| `max_paged_entries` | the same for a paged search (and SCIM lists). From 0.8.0 it applies to every paged search, including one by an `exempt` principal. A SCIM list over it gets `400` (`scimType: tooMany`); narrow the filter. Recommended: 50000 |
+| `search_time_limit_ms` | how long one search may run. Recommended: 10000. Past it, LDAP answers with what was found and `timeLimitExceeded` (HTTP: `X-Talaan-Search-Limit: time`). From 0.8.0 it also bounds the history replay of an [as-of](time-travel.md) search, and it applies to every paged search, including one by an `exempt` principal |
+| `exempt` | DNs, and groups whose members, the search limits don't apply to: sync accounts such as Keycloak, Authentik or SSSD enumerating users. Limits only: access rules still apply, so keep an exempt group admin-managed. Each must be a DN, or the server refuses to start. From 0.8.0, exempt principals are still limited on paged searches (`max_paged_entries`, `search_time_limit_ms`); unpaged searches are unchanged |
 | `max_concurrent_hashes` | password checks (Argon2id, 19 MiB each) running at once; 0 = the CPUs, at most 4. Size memory as about 35 MiB plus 19 MiB times this |
 | `hash_wait_ms` | how long a check waits for a free slot (default 2000); up to 64 wait, the rest and those that time out get "busy" (LDAP 51, HTTP 429) |
+
+## Paged results key (0.8.0)
+
+| Setting | Meaning |
+|---|---|
+| `[ldap] paging_key_file` | new in 0.8.0. A file holding the key (at least 32 bytes) that signs the cookies of [paged LDAP searches](../reference/ldap-support.md#paged-results). Required in cluster mode, and the same file on every member. Unset on a single server: a random key per process, so paged searches end at a restart. On Unix the file must be owner-only (mode 0400 or 0600), at most 4 KiB, and is read once at start. The key is not derived from the cluster secret, and is never logged |
 
 ## Password rules (0.6.0)
 

@@ -27,6 +27,35 @@
 Other controls are ignored when not critical and refused (`unavailableCriticalExtension`)
 when critical, as RFC 4511 requires.
 
+**As-of (time travel), 0.8.0.** The as-of value must be sent the same way on every page of one paged search
+(protocolError, 2, otherwise). The search time limit (`[limits] search_time_limit_ms`) also bounds the replay of
+history for an as-of search: past it, the search stops at the limit.
+
+## Paged results
+
+Paged results (RFC 2696) read one directory snapshot for the whole search, so a write made between pages does not
+skip or repeat an entry. Page 1 pins the position into the cookie, and each later page reads that position. A page
+whose snapshot is the current state reads the live index; a page after a write reads the pinned snapshot from
+history, so its cost grows with the history it has to replay.
+
+- **Cookies** are signed (HMAC-SHA256) and bound to the request and the bound principal. A cookie can name a DN of
+  about 1900 bytes. It expires 15 minutes after page 1, and a cookie issued more than 5 minutes ahead of the server's
+  clock is refused. An expired cookie gets unwillingToPerform (53): the client must start the search again.
+- **Cookies from earlier versions** (the decimal offset) are refused with 53. Across a rolling upgrade, a paged
+  search that moves between old and new cluster members is restarted the same way.
+- **Page size.** A size above 500 is served as 500. A size of 0 abandons the paged result without running the search.
+  A negative size is a protocolError (2).
+- **Limits.** The client's size limit applies as it does to an unpaged search, and its sizeLimitExceeded is reported
+  on the last page. Continuation references come on the first page only. `[limits] max_paged_entries` and
+  `search_time_limit_ms` apply to every paged search, including one by an `exempt` principal.
+- **Busy pages.** A page that needs a snapshot the server has not applied yet waits up to 2 s for it, then returns
+  busy (51). At most 64 pages wait at once.
+- **Compaction during a walk.** History that `talaan compact` removes during a paged walk makes the next page
+  unwillingToPerform (53); start the search again.
+- **Cluster key.** Cookies are signed with the key in `[ldap] paging_key_file` (0.8.0), which must be the same file on
+  every member. See [Configuration](../guides/configuration.md#paged-results-key-080). Without it the key is random for
+  each process, so cookies end at a restart.
+
 **Password Policy (0.7.0).** A bind that sends the Password Policy request control gets the response control when
 it succeeds. For a user whose password must change at the next login (`pwdReset: TRUE`), the response says
 `changeAfterReset`. For any other user the control has an empty value. A wrong password gets no control, whatever
@@ -57,8 +86,9 @@ and the computed `memberOf`. Ask for them by name or with `+`.
 | 19 constraintViolation | 0.6.0: a new password breaks the [password rules](../guides/security.md#password-rules) (the message names the rule), or, after a reset that asks for a change, the user tries to keep the password they were given |
 | 49 invalidCredentials | wrong password, unknown user, or a disabled account |
 | 50 insufficientAccessRights | an access rule does not allow it |
-| 51 busy | rate-limited, a locked account or address, or (0.5.1) too many password checks at once |
-| 53 unwillingToPerform | e.g. removing an entry's RDN value, changing your own `userPassword` with Modify instead of Password Modify (0.5.1), Password Modify of your own password without the current one (0.5.1), time travel to before a [compaction](../guides/backup-restore.md#compaction-dropping-old-history), or (0.6.0) any operation but bind, reading the root DSE and changing their own password, by a user whose password must change at the next login ("change your password first") |
+| 2 protocolError | 0.8.0: a negative page size, or an as-of control that differs between pages of one paged search |
+| 51 busy | rate-limited, a locked account or address, too many password checks at once (0.5.1), or (0.8.0) a paged page whose snapshot is not applied yet after 2 s |
+| 53 unwillingToPerform | e.g. removing an entry's RDN value, changing your own `userPassword` with Modify instead of Password Modify (0.5.1), Password Modify of your own password without the current one (0.5.1), time travel to before a [compaction](../guides/backup-restore.md#compaction-dropping-old-history), (0.8.0) a paged-results cookie that has expired, is from an earlier version or was cut by compaction, or any operation but bind, reading the root DSE and changing their own password, by a user whose password must change at the next login ("change your password first") |
 | 65 objectClassViolation | 0.3.0 schema check: a required attribute is missing, or a value has the wrong syntax |
 
 ## Binary values (0.3.0)

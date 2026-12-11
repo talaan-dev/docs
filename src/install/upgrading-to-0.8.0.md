@@ -36,6 +36,36 @@ store, that rebuild peaked at about 305 MB, above the 256Mi default. Before you 
 - **Or restore a backup written by the earlier release** (a LAYOUT 3 file) and start from that. See
   [Backup and restore](../guides/backup-restore.md).
 
+### Member keys must be plain decimal ids
+
+A `[cluster.members]` key must be the plain decimal member id: `8`, not `08`, `+8` or any other spelling of it. From
+0.8.0 a key with a sign or leading zeros, or two keys for the same id (`8` and `+8`), stops the member at start. Earlier
+releases accepted them. Before you upgrade, change each such key to its plain id in the config of every member. A
+member that still has one does not start.
+
+## Paged LDAP searches
+
+### Clients that were paging restart the search
+
+0.8.0 changes the paged-results cookie (talaan-ldap 0.6.0): a walk reads one snapshot, and the cookie is signed. A
+cookie from an earlier version is refused with unwillingToPerform (53). A client that was paging when the server
+was upgraded must start its search again. Across a rolling upgrade, a paged search that moves between old and new
+members is refused the same way, so it restarts too.
+
+### Set `paging_key_file` on every member
+
+0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes, be
+owner-only (mode 0400 or 0600) and be at most 4 KiB. In cluster mode the setting is required: a member without it does
+not start. Use the same file on every member, so a cookie made by one member is accepted by the others. Without the
+setting, a single server uses a random key that is lost at a restart. The
+[configuration](../guides/configuration.md#paged-results-key-080) page has the details.
+
+## Cluster compaction
+
+0.8.0 lets `talaan compact` run on a cluster member, so the history of a cluster can be shrunk as well as a single
+server's. Nothing changes until you run it. It is one-way, so take a backup first, and it needs `cluster.auth = "secret"`.
+See [backup and restore](../guides/backup-restore.md#compaction-dropping-old-history).
+
 ## Certificate mode and member pins
 
 Certificate mode (`cluster.auth = "both"` or `"certs"`) needs a pin for each member. Do these steps in this order.
