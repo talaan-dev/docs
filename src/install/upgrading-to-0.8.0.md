@@ -45,10 +45,9 @@ member that still has one does not start.
 
 ### Check the web session key file
 
-From 0.8.0, `[web] session_secret_file` gets the same checks as `[ldap] paging_key_file`: it must be owner-only (mode
-0400 or 0600: no access for group or other users), at most 4 KiB, and at least 32 bytes once trimmed. A session key
-file that is readable by its group or other users now stops the start. A Kubernetes secret mounted with `fsGroup`
-(group-readable, 0440) must be mounted with `defaultMode: 0400` instead.
+From 0.8.0, `[web] session_secret_file` gets the same checks as `[ldap] paging_key_file`: it must be
+not readable by other users and not writable by its group (0400, 0600, or 0440 as a Kubernetes `fsGroup` mount gives), at most 4 KiB, and at least 32 bytes once trimmed. A session key file readable by
+other users or writable by its group now stops the start. The Helm chart's secret mounts already pass.
 
 The session key and the paging key must differ: startup refuses identical keys in
 `[web] session_secret_file` and `[ldap] paging_key_file`. Check both files before you upgrade.
@@ -65,7 +64,7 @@ members is refused the same way, so it restarts too.
 ### Set `paging_key_file` on every member
 
 0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes, be
-owner-only (mode 0400 or 0600) and be at most 4 KiB. In cluster mode the setting is required: a member without it does
+not readable by other users and not writable by its group (0400, 0600, or 0440 as a Kubernetes `fsGroup` mount gives), and be at most 4 KiB. In cluster mode the setting is required: a member without it does
 not start. Use the same file on every member, so a cookie made by one member is accepted by the others. Without the
 setting, a single server uses a random key that is lost at a restart. The
 [configuration](../guides/configuration.md#paged-results-key-080) page has the details.
