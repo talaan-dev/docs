@@ -18,6 +18,7 @@
 - [From source](install/from-source.md)
 - [Upgrading to 0.6.0](install/upgrading-to-0.6.0.md)
 - [Upgrading to 0.7.0](install/upgrading-to-0.7.0.md)
+- [Upgrading to 0.8.0](install/upgrading-to-0.8.0.md)
 
 # Use
 
