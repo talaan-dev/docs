@@ -20,6 +20,11 @@ store size, so allow more time for a larger store.
 While the rebuild runs, the HTTP listener is not open and `/readyz` does not answer. A readiness probe fails for that
 time, which is expected. Wait until the server answers again before you upgrade the next member.
 
+On a cluster member, `/readyz` also waits for Raft. It answers 503, with the reason, until the member knows a
+leader. The leader is ready once it has applied an entry of its own term. A follower is ready once it is within 16
+entries of the commit index the leader last sent it, so a member that is still catching up after a restart or a
+snapshot stays out of rotation. A server without a `[cluster]` section only checks its store, as before.
+
 ### A rollback needs more memory on its first start
 
 An earlier release rebuilds the index with its own layout (LAYOUT 3). Measured once on WSL, on the same 50 000-entry
