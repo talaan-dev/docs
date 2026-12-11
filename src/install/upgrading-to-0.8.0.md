@@ -46,7 +46,7 @@ member that still has one does not start.
 ### Check the web session key file
 
 From 0.8.0, `[web] session_secret_file` gets the same checks as `[ldap] paging_key_file`: it must be
-not readable by other users and not writable by its group (0400, 0600, or 0440 as a Kubernetes `fsGroup` mount gives), at most 4 KiB, and at least 32 bytes once trimmed. A session key file readable by
+not readable by other users and not writable by its group (`mode & 0o027 == 0`: for example 0400, 0600, or 0440, which a Kubernetes `fsGroup` mount gives), at most 4 KiB, and at least 32 bytes once trimmed. A session key file readable by
 other users or writable by its group now stops the start. The Helm chart's secret mounts already pass.
 
 The session key and the paging key must differ: startup refuses identical keys in
@@ -64,10 +64,12 @@ members is refused the same way, so it restarts too.
 ### Set `paging_key_file` on every member
 
 0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes, be
-not readable by other users and not writable by its group (0400, 0600, or 0440 as a Kubernetes `fsGroup` mount gives), and be at most 4 KiB. In cluster mode the setting is required: a member without it does
+not readable by other users and not writable by its group (`mode & 0o027 == 0`: for example 0400, 0600, or 0440, which a Kubernetes `fsGroup` mount gives), and be at most 4 KiB. In cluster mode the setting is required: a member without it does
 not start. Use the same file on every member, so a cookie made by one member is accepted by the others. Without the
 setting, a single server uses a random key that is lost at a restart. The
 [configuration](../guides/configuration.md#paged-results-key-080) page has the details.
+
+With the Helm chart, chart 0.10.0 or later creates the Secret `<release>-talaan-paging` for appVersion 0.8.0. GitOps tools must set `ldap.paging.existingSecret` to a Secret they create, or each render makes a new key and rolls the pods. Chart 0.9.x renders no key.
 
 ## Cluster compaction
 
@@ -75,9 +77,11 @@ setting, a single server uses a random key that is lost at a restart. The
 server's. Nothing changes until you run it. It is one-way, so take a backup first, and it needs `cluster.auth = "secret"`.
 See [backup and restore](../guides/backup-restore.md#compaction-dropping-old-history).
 
+Until every member runs 0.8.0, the leader refuses each window with `422` (the version gate). `talaan compact` retries that for 30 s and then fails, so run it after the last member is upgraded.
+
 ## Certificate mode and member pins
 
-Certificate mode (`cluster.auth = "both"` or `"certs"`) needs a pin for each member. Do these steps in this order.
+Enter certificate mode (`cluster.auth = "both"` or `"certs"`) with a pin for each member. The config check does not require pins: a member without one is admitted by its id alone (any certificate from the member intermediates that names the id), and the log warns until it is rebound. Do these steps in this order.
 
 ### 1. Upgrade every member with `cluster.auth = "secret"`
 
@@ -102,7 +106,7 @@ openssl x509 -in <raft cert> -noout -pubkey \
   | sed 's/^/sha256\//'
 ```
 
-Rebind works only with `cluster.auth = "secret"`.
+Rebind works only with `cluster.auth = "secret"`. In `"secret"` mode, `talaan cluster add <id> ... --spki <pin>` sets a joining member's pin. Membership changes are refused in certificate mode.
 
 ### 3. Switch every member to `both` or `certs`
 
@@ -131,3 +135,9 @@ talaan-core 0.4.23 changes how some attributes match. Clients may notice these c
   non-integer value to them is refused.
 - `-0` is no longer an integer. A write of `-0` to an integer attribute is refused, and a stored `-0` no longer
   matches `0`. Write `0` instead.
+- A filter the matching rules cannot evaluate is Undefined, so a NOT over it matches nothing. That covers a value that is not valid for its attribute's rule, such as `(uidNumber=abc)`, and out-of-range dates such as `20261305120000Z`. Before, NOT of these matched every entry.
+- Substring filters follow each attribute's matching rule: `(cn=john *)` no longer matches `johnny`, and `(cn=*smith )` matches `John Smith`. A substring filter on an attribute with no text matching rule, including every DN-valued attribute (such as `member`, `uniqueMember`, `memberOf`, `owner`, `manager`), is Undefined.
+- DN values compare as normalised DNs: spacing, case, escapes and the order of the parts of a multi-valued RDN do not matter.
+- `createTimestamp` and `modifyTimestamp` compare as times, whatever their zone and fraction.
+- `uniqueMember` is advertised in `cn=Subschema` with the NameAndOptionalUID syntax (`1.3.6.1.4.1.1466.115.121.1.34`) in place of DN. Clients that read the schema will see the new syntax.
+- talaan-core 0.4.23 ships with talaan-store-redb 0.4.4 (index LAYOUT 4): the first start rebuilds the index, as above.

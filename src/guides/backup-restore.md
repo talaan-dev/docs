@@ -172,7 +172,7 @@ shrink a replica too, stop it and compact it the same way.
 `cluster.auth = "secret"`: the cluster secret is the only credential it accepts, and the certificate listener
 (`cluster.auth = "both"` or `"certs"`) refuses it. The leader cuts the history in windows, the same cut on every
 member, and the command prints its progress until the cut is done. A member that is not the leader answers 409 with
-the leader's address, and the command retries there. A cluster in certificate mode switches to `"secret"` to compact:
+the leader's address. The command follows that address once, and only when it is a configured or committed member's `raft_url` that does not drop `https`; otherwise it stops. A cluster in certificate mode switches to `"secret"` to compact:
 stop every member, change the setting on all of them, start them, compact, then switch back the same way.
 
 ```sh

@@ -91,6 +91,7 @@ starts every known label set at 0; each LDAP error code still appears on its fir
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
+| `talaan_ldap_paged_history_pages_total` | counter | | paged LDAP search pages read from history instead of the live index (0.8.0) |
 | `talaan_ldap_operations_total` | counter | `op`, `result` | LDAP operations by type and result code |
 | `talaan_ldap_operation_duration_seconds` | histogram | `op` | time per operation (0.5 ms to 4 s buckets) |
 | `talaan_ldap_connections` | gauge | | open LDAP connections |

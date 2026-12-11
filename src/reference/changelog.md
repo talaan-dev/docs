@@ -3,17 +3,35 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## Libraries: talaan-core 0.4.24, talaan-store-redb 0.4.5 and talaan-ldap 0.6.0 — 2026-12-12
+## Libraries: talaan-core 0.4.23, 0.4.24, talaan-store-redb 0.4.4, 0.4.5 and talaan-ldap 0.6.0 — 2026-12-12
 
-Talaan release images, the Helm chart and `--locked` builds are unchanged until the next Talaan release. Update
-talaan-core, talaan-store-redb and talaan-ldap together: talaan-ldap 0.6.0 needs talaan-core 0.4.24, and the as-of
-time limit needs talaan-store-redb 0.4.5 or later.
+Release images, the Helm chart and `--locked` builds arrive with talaan 0.8.0. Update talaan-core, talaan-store-redb and talaan-ldap together: talaan-ldap 0.6.0 needs talaan-core 0.4.24, the as-of time limit needs talaan-store-redb 0.4.5 or later, and talaan-core 0.4.23 must ship with talaan-store-redb 0.4.4 (index LAYOUT 4).
 
-### Added
+### talaan-core 0.4.23 (2026-12-12)
+
+- Integer attributes (`userAccountControl`, `primaryGroupID`, `sAMAccountType`, `groupType`) use the INTEGER syntax and matching: `0512` matches `512`. Writes of non-integer values are refused, and `-0` is no longer an integer.
+- Filters follow each attribute's matching rule (RFC 4517, RFC 4518): integers compare by value, DNs as normalised DNs, `createTimestamp` and `modifyTimestamp` as times, and text folds every letter. `(cn=john *)` no longer matches `johnny`.
+- A filter the rules cannot evaluate (such as `(uidNumber=abc)`) is Undefined, so a NOT over it matches nothing. Substring filters on attributes with no text matching rule, including DN-valued ones, are Undefined.
+- `compare` returns FALSE for an assertion its attribute's rule cannot read.
+- `uniqueMember` uses the NameAndOptionalUID syntax (`1.3.6.1.4.1.1466.115.121.1.34`) in `cn=Subschema`, in place of DN.
+
+### talaan-store-redb 0.4.4 (2026-12-12)
+
+- LAYOUT 4: index keys are the canonical form of each value under its attribute's matching rule. The first start rebuilds the index in one write transaction, before the listener opens. Stored entries and events are not changed.
+- `compact(before)` is incremental: it scans only the events since the previous compaction and deletes only the removed rows. A `before` at or below the scanned point changes nothing and returns 0. A `before` above head + 1 is clamped to head + 1.
+- `RedbStore::compacted_scanned()` returns the sequence the last compaction scanned to.
+- The index signature includes a fingerprint of the matching rules, so a talaan-core rule change rebuilds the index.
+
+### talaan-core 0.4.24, talaan-store-redb 0.4.5 and talaan-ldap 0.6.0 (2026-12-12)
+
+Update talaan-core, talaan-store-redb and talaan-ldap together, as above.
+
+
+#### Added
 - `Paging::fallbacks()` in talaan-ldap counts the paged-results pages read from history instead of the live index (a
   write landed during the page, or the walk's snapshot is behind the head). Each such page logs one debug line.
 
-### Changed
+#### Changed
 - **Paged results** (talaan-ldap 0.6.0): one snapshot per search. Page 1 pins the directory position into the cookie,
   so writes between pages no longer skip or repeat entries. Cookies are signed and bound to the request and the
   principal. A cookie from an older version is refused with unwillingToPerform (53). Cookies expire 15 minutes after
