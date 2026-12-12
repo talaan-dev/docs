@@ -45,7 +45,9 @@ history, so its cost grows with the history it has to replay.
 - **Cookies from earlier versions** (the decimal offset) are refused with 53. Across a rolling upgrade, a paged
   search that moves between old and new cluster members is restarted the same way.
 - **Page size.** A size above 500 is served as 500. A size of 0 abandons the paged result without running the search.
-  A negative size is a protocolError (2).
+  A negative size is a protocolError (2). A search with more than one paged-results control is a protocolError.
+- **Malformed requests.** A request frame that cannot be decoded exactly gets a Notice of Disconnection
+  (protocolError), and the connection is closed.
 - **Limits.** The client's size limit applies as it does to an unpaged search, and its sizeLimitExceeded is reported
   on the last page. Continuation references come on the first page only. `[limits] max_paged_entries` and
   `search_time_limit_ms` apply to every paged search, including one by an `exempt` principal.

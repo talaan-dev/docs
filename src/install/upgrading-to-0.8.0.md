@@ -56,10 +56,13 @@ The session key and the paging key must differ: startup refuses identical keys i
 
 ### Clients that were paging restart the search
 
-0.8.0 changes the paged-results cookie (talaan-ldap 0.6.0): a walk reads one snapshot, and the cookie is signed. A
+0.8.0 changes the paged-results cookie (talaan-ldap 0.6.1): a walk reads one snapshot, and the cookie is signed. A
 cookie from an earlier version is refused with unwillingToPerform (53). A client that was paging when the server
 was upgraded must start its search again. Across a rolling upgrade, a paged search that moves between old and new
 members is refused the same way, so it restarts too.
+
+A search with a negative page size, or with more than one paged-results control, now gets protocolError (2). Earlier
+releases read a negative size as a large positive one.
 
 ### Set `paging_key_file` on every member
 
