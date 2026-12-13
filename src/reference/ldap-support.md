@@ -25,7 +25,10 @@
 | Password Policy (draft-behera-ldap-password-policy-10 §6), 0.7.0 | `1.3.6.1.4.1.42.2.27.8.5.1` |
 
 Other controls are ignored when not critical and refused (`unavailableCriticalExtension`)
-when critical, as RFC 4511 requires.
+when critical, as RFC 4511 requires. From 0.8.0 (talaan-ldap 0.7.0) this holds on every operation that
+sends a response, not only search: a critical control the operation does not act on is refused.
+ManageDsaIT and the password policy control are accepted on every operation. A search's size or time
+limit that is negative is a protocolError (2).
 
 **As-of (time travel), 0.8.0.** The as-of value must be sent the same way on every page of one paged search
 (protocolError, 2, otherwise). The search time limit (`[limits] search_time_limit_ms`) also bounds the replay of

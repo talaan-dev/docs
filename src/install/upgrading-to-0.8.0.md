@@ -64,6 +64,14 @@ members is refused the same way, so it restarts too.
 A search with a negative page size, or with more than one paged-results control, now gets protocolError (2). Earlier
 releases read a negative size as a large positive one.
 
+### Critical controls are checked on every operation
+
+0.8.0 (talaan-ldap 0.7.0) refuses a critical request control that the operation does not act on with
+unavailableCriticalExtension (12) on every operation, as RFC 4511 requires; earlier releases checked only
+search and ignored the rest. ManageDsaIT and the password policy control are accepted everywhere. A client that
+marks another control critical on a write (for example server-side sort) now gets 12: send it non-critical. A
+negative search size or time limit is a protocolError (2).
+
 ### Set `paging_key_file` on every member
 
 0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes, be
