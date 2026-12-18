@@ -3,7 +3,12 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
-## v0.8.0 — unreleased
+## Helm chart 0.10.0 — 2026-12-19
+
+Talaan 0.8.0 by default. Upgrading rolls the pods once (a new image); read [upgrading to 0.8.0](../install/upgrading-to-0.8.0.md)
+first. The chart creates the LDAP paged-results key Secret `<fullname>-paging`, or uses `ldap.paging.existingSecret`.
+
+## v0.8.0 — 2026-12-19
 
 Read [Upgrading to 0.8.0](../install/upgrading-to-0.8.0.md) before you upgrade: certificate mode, the paged-results
 cookie, the LDAP control checks and the member key format can each stop a member or change what clients get.
