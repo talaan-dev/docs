@@ -32,8 +32,8 @@ A file-level copy of the data directory, for a backup or a restore, must include
 after the upgrade builds a snapshot when the server opens, and while a new snapshot is being written the disk holds
 about two snapshot bodies at once.
 
-Rolling back below talaan-raft 0.7.2 is only safe before any cluster compaction cut. 0.8.0 makes none: cluster
-compaction is not in this release.
+To roll back a cluster member, restore the backup you took before the upgrade: running an earlier
+release on a data directory that 0.8.0 has opened is not tested.
 
 ### A rollback needs more memory on its first start
 
