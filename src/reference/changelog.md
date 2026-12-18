@@ -3,6 +3,128 @@
 All notable changes to Talaan. Versions follow [Semantic Versioning](https://semver.org);
 before 1.0, a minor version may change behaviour.
 
+## v0.8.0 — unreleased
+
+Read [Upgrading to 0.8.0](../install/upgrading-to-0.8.0.md) before you upgrade: certificate mode, the paged-results
+cookie, the LDAP control checks and the member key format can each stop a member or change what clients get.
+
+### Upgrade notes
+- Order for certificate mode: upgrade every member with `cluster.auth = "secret"`; once all run 0.8.0, set each member's
+  pin with `talaan cluster rebind <id> --spki <pin>`; then switch to `"both"` or `"certs"`. The switch is not rolling:
+  members in `"secret"` and in certificate mode do not replicate with each other, so stop every member, change
+  `cluster.auth` on all of them, then start them again. Writes are unavailable while they are stopped. Membership
+  changes, rebind included, are refused on the certificate listener, so a cluster already in `both` or `certs` goes back
+  to `"secret"` to rebind. The unpinned-admission warning stops growing once every member is pinned.
+- A downgrade drops the pins (an earlier release does not keep the field when it rewrites a record): rebind after
+  upgrading again.
+- talaan-store-redb 0.4.4 (LAYOUT 4) rebuilds the index on the first start. For 50k entries that is about 34 s and 204 MB
+  peak RSS. A rollback to an earlier layout rebuilds again, peaking at about 305 MB, so the first start after a rollback
+  needs a 384Mi memory limit.
+- A `[cluster.members]` key must be the plain decimal member id. A key with a sign or leading zeros (`08`, `+8`), or two
+  keys for the same id (`8` and `+8`), is now refused at start; earlier releases accepted them. Before upgrading, change
+  each such key to its plain id (`8`) in the config of every member: a member that still has one does not start.
+
+### Added
+- `[ldap] paging_key_file`: a random key (at least 32 bytes) that signs LDAP paged-results cookies. Required in cluster
+  mode, the same file on every member. On a single server, unset means a random key per process, so paged searches end
+  at restart. On Unix the file must not be readable by other users or writable by its group (0400, 0600, or 0440 as a
+  Kubernetes `fsGroup` mount gives), and is at most 4 KiB; startup reads it once and refuses a key under 32 bytes. The
+  key is not derived from the cluster secret: cookies are readable by every LDAP reader, so a key derived from a shared
+  secret would be checkable offline. The key is never printed.
+- `/metrics` exports `talaan_ldap_paged_history_pages_total`: paged LDAP search pages read from history instead of the
+  live index (a page after a write, or from a member that lags).
+- Certificate mode for Raft (`cluster.auth = "both"` or `"certs"`, talaan-raft 0.7.0): the Raft listener accepts TLS
+  only and requires a member certificate chained to a pinned intermediate (`cluster.member_intermediates`,
+  `cluster.cluster_id`). Raft is refused on plain HTTP in this mode, and `/raft/status` reports `mode`,
+  `accepted_member_spki` and `cert_issuer_spki`.
+- Every member polls the others' release every 10 s, for the version gate (minimum release 0.8.0).
+- In `certs` and `both` the binary serves talaan-raft's certificate-aware routers (`router_with_auth`, with the member
+  certificate as the admission) and presents the member certificate on outbound Raft traffic and forwarded writes.
+- A `cluster.raft_ca_file` that is the committed test root is refused at start.
+- `talaan cluster add --spki <pin>` sets the joiner's certificate pin on its member record (`sha256/<base64>`).
+- `talaan cluster rebind <id> --spki <pin>` sets the pin a member's record is bound to (talaan-raft `rebind_member`), to
+  renew a member's key. Both work only with `cluster.auth = "secret"`: in `both` and `certs` the certificate listener
+  refuses membership changes (403).
+- The release poll logs a warning when a certificate admission is made without a bound key (a record with no pin). The
+  count is `Access::unbound_admissions()`; it is in the log only, not in `/metrics`.
+- `/metrics` exports the Raft timings: `talaan_raft_apply_seconds{kind}`, `talaan_raft_lock_wait_seconds{op}`,
+  `talaan_raft_lock_hold_seconds{section}`, `talaan_raft_snapshot_build_seconds` and
+  `talaan_raft_snapshot_body_bytes` (talaan-metrics 0.4.6, fed by talaan-raft's observer in a cluster).
+
+### Changed
+- LDAP (talaan-ldap 0.7.0): a critical request control that the operation does not act on is refused with
+  unavailableCriticalExtension (12); ManageDsaIT and the password policy control are accepted on every operation, and
+  non-critical controls are still ignored. A search limit that is empty or outside 32-bit range closes the connection
+  after a Notice of Disconnection. Refused requests are counted under `op="refused"` in the LDAP operation metrics.
+- LDAP paged results pin the search to one directory snapshot (talaan-ldap). Cookies from earlier versions are refused
+  with unwillingToPerform (53), so a client that was paging when the server was upgraded starts the search again. Across
+  a rolling upgrade, a paged search that moves between old and new members also restarts.
+- Cluster deployments need `paging_key_file` (startup fails without it). The Helm chart mounts it from chart version
+  0.10.0; a cluster deployed with an older chart must add the file before upgrading.
+- `[web] session_secret_file` gets the same checks as `ldap.paging_key_file`: not readable by other users and not
+  writable by its group (0400, 0600 or 0440), at most 4 KiB, at least 32 bytes once trimmed. A session key file readable
+  by other users or writable by its group now stops the start.
+- The search time limit (`[limits] search_time_limit_ms`) also bounds the history replay of an as-of search
+  (talaan-core 0.4.24, talaan-store-redb 0.4.5): past it, the search ends with timeLimitExceeded.
+- `[web] session_secret_file` and `[ldap] paging_key_file` must hold different keys; startup refuses identical keys. Both
+  files are read through one open handle, so the mode and size checks apply to the bytes that are read.
+- Depends on talaan-raft 0.7.3 (crates.io, no git revision). Snapshot writes no longer stall applies: applies wait only
+  for the short final step that records a snapshot. Snapshot bodies are stored in a new `snapshots.redb` next to
+  `raft.redb` in the data directory; a file-level copy (backup or restore) must include both files together. The first
+  start after the upgrade builds a snapshot at open, and while a new snapshot is staged the disk holds about two snapshot
+  bodies at once. After a compaction cut or a Revoke, routine snapshots continue while a member is down. To roll back a
+  cluster member, restore the backup taken before the upgrade.
+- Founding members start unbound: a `[cluster.members]` or `--seed-from` record has no certificate pin, so its
+  admissions are by id alone (any certificate from the member intermediates that names the id) and count as unbound
+  until it is rebound.
+- The package version is 0.8.0 (the version gate needs it to pass for this build).
+- The CLI's cluster commands send no cluster secret in `certs` mode and refuse a leader redirect from https to plain
+  HTTP.
+- `/readyz` on a clustered member returns 503 until it knows a leader and has applied up to the commit index it last
+  learned from the leader (within 16 entries); the leader is ready once it has applied an entry of its own term. A
+  non-clustered server answers as before.
+
+### Limits
+- Cluster compaction is not in 0.8.0. `talaan compact` on a cluster member and `POST /raft/compact` are refused with a
+  message, and no member runs a compactor. Each removed event is a write, and on slow storage that write can take about
+  100 ms, which stalls a cluster; cluster compaction returns after a store change. Standalone offline compaction
+  (`talaan compact` on a stopped standalone server) is in this release.
+- Mutual member authentication is not complete, including that the outbound client does not yet check that the peer's
+  URI SAN matches the member it dials. Joins in certificate mode are refused at start.
+- In `certs` mode the cluster secret is not sent on Raft traffic and the Raft routes do not check it; the member
+  certificate is the admission. The secret is still required in configuration.
+- Membership changes (add, remove, set addresses) are refused in certificate mode: operator certificates that would
+  authorise them are not in this build. Use `cluster.auth = "secret"` for membership changes.
+- `cluster.auth = "both"` sends the cluster secret and the member certificate on outbound Raft traffic. Inbound admission
+  currently needs a member certificate at the TLS handshake, so the secret-only path is not reachable through the binary
+  until the listener allows it.
+- The `https://` rule applies once membership changes are enabled (a joining or re-addressed member's `raft_url`).
+
+### Fixed
+- LDAP (talaan-ldap 0.7.0): a negative search sizeLimit or timeLimit is a protocolError (2); it was read as a positive
+  limit or as no limit. A bind that fails leaves the connection anonymous.
+- LDAP (talaan-ldap 0.6.1): a negative paged-results pageSize is a protocolError (2); it was read as an unsigned value
+  and could serve a page. A search with more than one paged-results control is a protocolError. A request frame that
+  cannot be decoded exactly gets a Notice of Disconnection (protocolError) and the connection is closed.
+
+## Libraries: talaan-ldap 0.6.1 and 0.7.0 — 2026-12-13
+
+### talaan-ldap 0.7.0 (2026-12-13)
+- A critical request control that the operation does not read is refused with unavailableCriticalExtension (12). This
+  applies to operations that send a response; abandon and unbind have none. ManageDsaIT and the password policy control
+  are accepted on every operation. Non-critical controls are still ignored.
+- Refused requests are counted under `op="refused"` in the LDAP operation metrics.
+- A search whose sizeLimit or timeLimit is empty, or outside the 32-bit range, closes the connection after a Notice of
+  Disconnection (protocolError).
+- Fixed: a negative search sizeLimit or timeLimit was read as a positive limit or as no limit. It is now a protocolError (2).
+- Fixed: a bind that fails (refused, throttled, or TLS required) leaves the connection anonymous.
+
+### talaan-ldap 0.6.1 (2026-12-12)
+- Fixed: a paged-results control whose pageSize is a negative BER INTEGER is a protocolError (2), as documented for
+  negative sizes. Such a size was read as an unsigned value and could serve a page.
+- Fixed: requests with more than one paged-results control are refused (protocolError). A request frame that cannot be
+  decoded exactly closes the connection, after a Notice of Disconnection (protocolError).
+
 ## Libraries: talaan-core 0.4.23, 0.4.24, talaan-store-redb 0.4.4, 0.4.5 and talaan-ldap 0.6.0 — 2026-12-12
 
 Release images, the Helm chart and `--locked` builds arrive with talaan 0.8.0. Update talaan-core, talaan-store-redb and talaan-ldap together: talaan-ldap 0.6.0 needs talaan-core 0.4.24, the as-of time limit needs talaan-store-redb 0.4.5 or later, and talaan-core 0.4.23 must ship with talaan-store-redb 0.4.4 (index LAYOUT 4).
@@ -165,7 +287,8 @@ changes.
 - **The Raft certificate is checked at start, also on a member that joins later.** A certificate that doesn't verify
   against the member's own `raft_ca_file` (issued by another CA, a missing intermediate, expired, or not yet valid)
   is logged as an error, and the server starts. The refused cases are in the upgrade notes.
-- Cluster compaction is planned for 0.8.0, not 0.7.0 (`talaan compact` on a cluster says so).
+- Cluster compaction is planned for 0.8.0, not 0.7.0 (`talaan compact` on a cluster says so). (Later moved: it is not
+  in 0.8.0 either; it returns after a store change.)
 - Built with talaan-core 0.4.21, talaan-ldap 0.5.0, talaan-webhook 0.5.0, talaan-raft 0.6.0 and talaan-gateway 0.7.0.
 
 ## v0.6.4 — 2026-12-05
@@ -436,7 +559,7 @@ alone; recommended unless a helpdesk unlocks accounts. Talaan 0.6.0 turns it on.
 
 ### Fixed
 - The root DSE's `vendorVersion` is the server's version; it was talaan-core's (talaan-core 0.4.4, by Carl).
-- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0 (since moved to 0.8.0).
+- `talaan compact` on a cluster member now says cluster compaction is planned for 0.7.0 (since moved to 0.8.0; later moved again: not in 0.8.0).
 - README: the `ldapsearch` time-travel example base64-encodes the control value (`ldapsearch -e` decodes it).
 
 ### Added

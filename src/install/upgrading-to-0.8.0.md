@@ -13,7 +13,7 @@ Talaan 0.8.0 changes the index layout of the store (LAYOUT 4, talaan-store-redb 
 upgrade rebuilds the index in one write transaction, before the server opens its listener. Stored entries and events
 are not changed.
 
-Measured once on WSL, on a store of 50 000 entries (a 142 MB file), the rebuild took about 34 s and peaked at
+Measured once on a development machine, on a store of 50 000 entries (a 142 MB file), the rebuild took about 34 s and peaked at
 204 MB of resident memory. That fits under the chart's default memory limit of 256Mi. These figures come from one
 store size, so allow more time for a larger store.
 
@@ -37,7 +37,7 @@ release on a data directory that 0.8.0 has opened is not tested.
 
 ### A rollback needs more memory on its first start
 
-An earlier release rebuilds the index with its own layout (LAYOUT 3). Measured once on WSL, on the same 50 000-entry
+An earlier release rebuilds the index with its own layout (LAYOUT 3). Measured once on a development machine, on the same 50 000-entry
 store, that rebuild peaked at about 305 MB, above the 256Mi default. Before you roll back, do one of these:
 
 - **Raise the memory limit for the first start to 384Mi.** The chart's default is `resources.limits.memory: 256Mi`.
@@ -66,7 +66,7 @@ The session key and the paging key must differ: startup refuses identical keys i
 
 ### Clients that were paging restart the search
 
-0.8.0 changes the paged-results cookie (talaan-ldap 0.6.1): a walk reads one snapshot, and the cookie is signed. A
+0.8.0 changes the paged-results cookie (talaan-ldap 0.6.0): a walk reads one snapshot, and the cookie is signed. A
 cookie from an earlier version is refused with unwillingToPerform (53). A client that was paging when the server
 was upgraded must start its search again. Across a rolling upgrade, a paged search that moves between old and new
 members is refused the same way, so it restarts too.
@@ -106,6 +106,10 @@ Enter certificate mode (`cluster.auth = "both"` or `"certs"`) with a pin for eac
 
 Upgrade the members to 0.8.0 one at a time, and keep `cluster.auth = "secret"` (the default) on all of them.
 
+Members check each other's release every 10 seconds. The minimum release for the version gate is 0.8.0, and a release
+that cannot be read counts as older. While the gate does not pass, a newer snapshot format is not built, and `talaan cluster add` refuses a joining member
+whose release is older than 0.8.0 or unknown. The gate passes once every member runs 0.8.0.
+
 ### 2. Pin each member
 
 Once every member runs 0.8.0, bind each member's record to the pin of its certificate:
@@ -127,6 +131,24 @@ openssl x509 -in <raft cert> -noout -pubkey \
 
 Rebind works only with `cluster.auth = "secret"`. In `"secret"` mode, `talaan cluster add <id> ... --spki <pin>` sets a joining member's pin. Membership changes are refused in certificate mode.
 
+Before you switch modes, read the certificate status of each member. `GET /raft/status` on the member's Raft port reports
+these fields from 0.8.0, in every mode:
+
+- `mode`: the member's `cluster.auth`: `secret`, `both` or `certs`.
+- `accepted_member_spki`: the pins in `cluster.member_intermediates` that this member accepts. They are pins of
+  intermediate certificates.
+- `cert_issuer_spki`: the pin of the intermediate that signed this member's own Raft certificate, read from its
+  certificate file. It is `null` when the file does not include that intermediate.
+
+The intermediate pins above are not the member pin that `talaan cluster rebind --spki` takes. Set
+`cluster.member_intermediates` on every member before the switch: the setting is checked only in `both` and `certs`, so
+a mistake shows up at the switch. Then each member's `cert_issuer_spki` must appear in every other member's
+`accepted_member_spki`. If a member reports `null`, its status does not show the issuer, so check that member's
+certificate chain another way (for example with `openssl verify`).
+
+The status request's credential follows `cluster.auth`: in `secret` mode, the cluster secret as a bearer token; in `both`
+and `certs`, a member certificate, because the TLS listener requires one at the handshake.
+
 ### 3. Switch every member to `both` or `certs`
 
 When every member is pinned, stop every member, set `cluster.auth` to `"both"` or `"certs"` on all of them, and start
@@ -142,6 +164,20 @@ with each other. Writes are unavailable while the members are stopped.
   After you upgrade again, rebind every member.
 - The warning in the log about a certificate admission without a bound key stops growing once every member is
   pinned. This count is only in the log, not in `/metrics`.
+
+### Limits in 0.8.0
+
+- Mutual member authentication is not complete, including that the outbound client does not yet check that the peer's
+  URI SAN matches the member it dials. Joins in certificate mode are refused at start.
+- In `certs` mode the cluster secret is not sent on Raft traffic and the Raft routes do not check it; the member
+  certificate is the admission. The secret is still required in configuration.
+- Membership changes (add, remove, set addresses) are refused in certificate mode: operator certificates that would
+  authorise them are not in this build. Use `cluster.auth = "secret"` for membership changes.
+- `cluster.auth = "both"` sends the cluster secret and the member certificate on outbound Raft traffic. Inbound
+  admission currently needs a member certificate at the TLS handshake, so the secret-only path is not reachable through
+  the binary until the listener allows it.
+- The CLI's cluster commands send no cluster secret in `certs` mode, and refuse a leader redirect from `https` to plain
+  HTTP.
 
 ## Changes in behaviour
 
