@@ -103,9 +103,8 @@ entry today may read its past values too. To erase personal data for good:
    still learn it is gone. A DN such as `uid=juan,...` can itself be personal data.
 2. Delete or let expire the backups made before that point: they still hold the old values.
 
-On a cluster, run `talaan compact` on a member: from 0.8.0 the leader cuts the same history on every member
-(see [backup and restore](backup-restore.md#compaction-dropping-old-history)). Before 0.8.0, restore into a
-single server and start a new cluster from it.
+On a cluster, `talaan compact` is refused on a member in this release, so a cluster's own history can't be shrunk
+yet (see [backup and restore](backup-restore.md#compaction-dropping-old-history)).
 
 ## How fast is it?
 

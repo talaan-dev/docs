@@ -25,6 +25,16 @@ leader. The leader is ready once it has applied an entry of its own term. A foll
 entries of the commit index the leader last sent it, so a member that is still catching up after a restart or a
 snapshot stays out of rotation. A server without a `[cluster]` section only checks its store, as before.
 
+### Keep `snapshots.redb` with `raft.redb`
+
+Snapshot bodies are stored in `snapshots.redb`, next to `raft.redb`, in the data directory (talaan-raft 0.7.2).
+A file-level copy of the data directory, for a backup or a restore, must include both files together. The first start
+after the upgrade builds a snapshot when the server opens, and while a new snapshot is being written the disk holds
+about two snapshot bodies at once.
+
+Rolling back below talaan-raft 0.7.2 is only safe before any cluster compaction cut. 0.8.0 makes none: cluster
+compaction is not in this release.
+
 ### A rollback needs more memory on its first start
 
 An earlier release rebuilds the index with its own layout (LAYOUT 3). Measured once on WSL, on the same 50 000-entry
@@ -84,11 +94,9 @@ With the Helm chart, chart 0.10.0 or later creates the Secret `<release>-talaan-
 
 ## Cluster compaction
 
-0.8.0 lets `talaan compact` run on a cluster member, so the history of a cluster can be shrunk as well as a single
-server's. Nothing changes until you run it. It is one-way, so take a backup first, and it needs `cluster.auth = "secret"`.
-See [backup and restore](../guides/backup-restore.md#compaction-dropping-old-history).
-
-Until every member runs 0.8.0, the leader refuses each window with `422` (the version gate). `talaan compact` retries that for 30 s and then fails, so run it after the last member is upgraded.
+Cluster compaction is not in 0.8.0. `talaan compact` on a cluster member and `POST /raft/compact` are refused with a
+message, and no member compacts, so a cluster's history can't be shrunk in this release. Compact a standalone server
+offline instead (stop the server first). See [backup and restore](../guides/backup-restore.md#compaction-dropping-old-history).
 
 ## Certificate mode and member pins
 

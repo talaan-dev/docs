@@ -477,7 +477,7 @@ A larger snapshot is refused: the leader logs an error naming the member, the si
 `cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
 the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
 snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
-never catch up. Streamed snapshots are planned, after cluster compaction (no release yet).
+never catch up. Streamed snapshots are planned, after cluster compaction, which has no release yet.
 
 ### Start a cluster from an existing server
 
@@ -536,8 +536,8 @@ yet, and is ignored afterwards, so it can stay set.
 
 ### Not available in a cluster (yet)
 
-`talaan restore` refuses to run on a member: members must keep identical logs. From 0.8.0, `talaan compact` runs
-on a member and every member cuts the same history ([backup and restore](backup-restore.md#compaction-dropping-old-history)).
+`talaan restore` refuses to run on a member: members must keep identical logs. `talaan compact` is also refused on a
+member in this release, so a cluster's history can't be shrunk yet ([backup and restore](backup-restore.md#compaction-dropping-old-history)).
 
 > **Known issue up to 0.6.2, fixed in 0.6.3.** A replica of a compacted primary could answer time travel the primary
 > refuses, and a replica restarted behind a compacted primary stopped with "diverged". From 0.6.3 the primary sends
@@ -554,7 +554,7 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, run `talaan compact` on a member (0.8.0; see
+To **shrink** a cluster's history, there is no route in this release: `talaan compact` is refused on a member (see
 [backup and restore](backup-restore.md#compaction-dropping-old-history)). A compacted store still can't seed a
 cluster, because seeding replays the log and needs it without gaps.
 
@@ -567,4 +567,4 @@ cluster, because seeding replays the log and needs it without gaps.
 | Replicas poll (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming (long-poll) |
 | Lockout counters are per server | **Fixed in 0.3.0** for accounts: a lock applies on every server. Per-address locks and rate limits stay per server on purpose: each protects the server it runs on. Limit a whole cluster at your load balancer or [API gateway](api-gateways.md) |
 | Webhooks fire only on the primary | by design: each change is announced once |
-| Cluster compaction (`talaan compact` on a member) | **Ships in 0.8.0**: the leader cuts the same history on every member. See [backup and restore](backup-restore.md#compaction-dropping-old-history) |
+| Cluster compaction (`talaan compact` on a member) | **Not in 0.8.0**: refused on a member; planned after a store change (no release yet). See [backup and restore](backup-restore.md#compaction-dropping-old-history) |
