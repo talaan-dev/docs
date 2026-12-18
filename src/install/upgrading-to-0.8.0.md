@@ -37,10 +37,12 @@ one (see [backup and restore](../guides/backup-restore.md)).
 
 To roll back a member to 0.7.x, stop it, remove the settings that 0.7.x does not know, and start the earlier release on
 the same data directory. 0.7.x refuses unknown settings, so remove `[ldap] paging_key_file`, `cluster.auth`,
-`cluster.cluster_id` and `cluster.member_intermediates` first; a cluster in certificate mode switches back to
-`cluster.auth = "secret"` on every member before any member rolls back. The earlier release ignores `snapshots.redb`.
-In a test of a three-member cluster, a 0.7.2 member started on a data directory that 0.8.0 had opened and caught up
-with the others. `talaan restore` does not run on a cluster member: to rebuild a cluster from a backup, restore it
+`cluster.cluster_id` and `cluster.member_intermediates` first. A cluster in certificate mode first switches every
+member back to `cluster.auth = "secret"` (stop all members, change the setting, start them: the switch is not
+rolling). In one test of a three-member cluster in `"secret"` mode, a 0.7.2 member started on a data directory that
+0.8.0 had opened and rejoined the others; no other rollback path was tested. talaan-raft's own note that a downgrade
+is safe only before a compaction cut does not apply here: no release has run cluster compaction. A standalone
+server that you compacted keeps its compacted history after a rollback. `talaan restore` does not run on a cluster member: to rebuild a cluster from a backup, restore it
 into a single server, then start a new cluster from it with `--seed-from` (see
 [replication](../guides/replication.md)).
 
