@@ -91,7 +91,8 @@ starts every known label set at 0; each LDAP error code still appears on its fir
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
-| `talaan_ldap_operations_total` | counter | `op`, `result` | LDAP operations by type and result code |
+| `talaan_ldap_paged_history_pages_total` | counter | | paged LDAP search pages read from history instead of the live index (0.8.0) |
+| `talaan_ldap_operations_total` | counter | `op`, `result` | LDAP operations by type and result code. Requests refused because they carry a critical control the operation does not act on are counted under `op="refused"` (from 0.8.0, talaan-ldap 0.7.0) |
 | `talaan_ldap_operation_duration_seconds` | histogram | `op` | time per operation (0.5 ms to 4 s buckets) |
 | `talaan_ldap_connections` | gauge | | open LDAP connections |
 | `talaan_directory_entries` | gauge | | entries in the directory |
@@ -112,6 +113,15 @@ starts every known label set at 0; each LDAP error code still appears on its fir
 | `talaan_replication_lag_events` | gauge | | changes this replica is behind the primary |
 | `talaan_replication_last_success_timestamp_seconds` | gauge | | Unix time of this replica's last successful poll of the primary |
 | `talaan_replication_errors_total` | counter | | failed polls of the primary |
+| `talaan_raft_apply_seconds` | histogram | `kind` (events, compact) | time in the Raft apply critical section, lock wait included (0.8.0) |
+| `talaan_raft_lock_wait_seconds` | histogram | `op` (apply, compact, build_final, install) | time waiting for the Raft state machine lock (0.8.0) |
+| `talaan_raft_lock_hold_seconds` | histogram | `section` (compact, build_final, install_step) | time the Raft state machine lock was held (0.8.0) |
+| `talaan_raft_snapshot_build_seconds` | histogram | | time to build one Raft snapshot, lock waits included (0.8.0) |
+| `talaan_raft_snapshot_body_bytes` | histogram | | size of each Raft snapshot body built (0.8.0) |
+
+The Raft histograms are present, at 0, whenever the metrics module is on. Only a cluster member records observations,
+because they come from talaan-raft's observer. The seconds histograms use buckets from 1 ms to 60 s; the body-size
+histogram uses buckets from 4 KiB to 1 GiB, each four times the one before.
 
 Useful queries:
 

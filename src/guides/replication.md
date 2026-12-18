@@ -226,6 +226,9 @@ secret_file = "/etc/talaan/cluster-secret"         # the same on every member, 3
 3 = { raft_url = "http://ldap3.example.org:8080", ldap_url = "ldap://ldap3.example.org:3389", api_url = "http://ldap3.example.org:8080" }
 ```
 
+Write each `[cluster.members]` key as the plain decimal member id (`1`, not `01` or `+1`). From 0.8.0 a key with a sign
+or leading zeros, or two keys for the same id, stops the start; earlier releases accepted them.
+
 Start all members with **empty data directories**. Then check:
 
 <!-- e2e: id=cluster-status needs=cluster expect=stdout~voters -->
@@ -294,8 +297,16 @@ cluster where it can:
 
 - **The founder** (member 1, `talaan-0` on Kubernetes) refuses to start when its Raft state is
   new but the others have a cluster: *"it lost its data. Give it a new id"*.
-- **Any other member** is copied again by the leader and rejoins. That is safe once it has
-  caught up; the narrow risk is a vote cast while it had no memory of its earlier vote.
+- **Any other member** that comes back empty under its old id stays a Learner: the leader keeps
+  resending from where that member used to be and does not send it a snapshot (known issue, up to and
+  including 0.8.0). Recover it one of two ways:
+  - Restart the current leader. The new leader sends the member a snapshot, and it catches up
+    (about 10 s in a local test). On Kubernetes, delete the leader's pod.
+  - Or give it a new id: `talaan cluster remove <old id>` on a healthy member, start the member with
+    an empty data directory, a new id and `join = true`, then `talaan cluster add` it. A removed id
+    cannot be added again.
+
+  Until it has caught up, the narrow risk is a vote cast while it had no memory of its earlier vote.
 
 **If `talaan-0` (the founder) lost its volume on Kubernetes**, where the id comes from the
 pod's ordinal:
@@ -474,7 +485,7 @@ A larger snapshot is refused: the leader logs an error naming the member, the si
 `cluster.max_message_mib`, and that member stays behind (`talaan cluster status` shows it). Raise
 the limit and the memory on every member; re-adding the member doesn't help, as it needs the same
 snapshot. Before 0.5.1 the limit was 2 MB, so a member that joined a cluster with real data could
-never catch up. Streamed snapshots are planned, after cluster compaction (no release yet).
+never catch up. Streamed snapshots are planned, after cluster compaction, which has no release yet.
 
 ### Start a cluster from an existing server
 
@@ -533,8 +544,8 @@ yet, and is ignored afterwards, so it can stay set.
 
 ### Not available in a cluster (yet)
 
-`talaan compact` and `talaan restore` refuse to run on a member: members must keep identical
-logs. Cluster compaction is planned for 0.8.0 ([known issues](../about/where-we-are.md)).
+`talaan restore` refuses to run on a member: members must keep identical logs. `talaan compact` is also refused on a
+member in this release, so a cluster's history can't be shrunk yet ([backup and restore](backup-restore.md#compaction-dropping-old-history)).
 
 > **Known issue up to 0.6.2, fixed in 0.6.3.** A replica of a compacted primary could answer time travel the primary
 > refuses, and a replica restarted behind a compacted primary stopped with "diverged". From 0.6.3 the primary sends
@@ -551,8 +562,9 @@ cluster from it (tested on Talaan 0.4.4):
 3. Start a new cluster from the restored `talaan.redb`, as above. Point clients at the new
    cluster, then remove the old one.
 
-To **shrink** a cluster's history, wait for cluster compaction in 0.8.0: a compacted store can't
-seed a cluster, because seeding replays the log and needs it without gaps.
+To **shrink** a cluster's history, there is no route in this release: `talaan compact` is refused on a member (see
+[backup and restore](backup-restore.md#compaction-dropping-old-history)). A compacted store still can't seed a
+cluster, because seeding replays the log and needs it without gaps.
 
 
 ## Limits, and what comes next
@@ -563,3 +575,4 @@ seed a cluster, because seeding replays the log and needs it without gaps.
 | Replicas poll (up to `poll_interval_ms` behind) | **Fixed in 0.3.0**: streaming (long-poll) |
 | Lockout counters are per server | **Fixed in 0.3.0** for accounts: a lock applies on every server. Per-address locks and rate limits stay per server on purpose: each protects the server it runs on. Limit a whole cluster at your load balancer or [API gateway](api-gateways.md) |
 | Webhooks fire only on the primary | by design: each change is announced once |
+| Cluster compaction (`talaan compact` on a member) | **Not in 0.8.0**: refused on a member; planned after a store change (no release yet). See [backup and restore](backup-restore.md#compaction-dropping-old-history) |

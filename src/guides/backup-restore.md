@@ -168,3 +168,14 @@ move, so it ends up with the same directory. A new replica, or a restore of a co
 gets the compacted log and refuses time travel before the cut-off, just like the primary. To
 shrink a replica too, stop it and compact it the same way.
 
+**On a cluster.** Cluster compaction is not in this release. `talaan compact` on a cluster member and
+`POST /raft/compact` are refused with a message, and no member compacts. Each removed event is a write, which takes
+about 100 ms on slow storage and would stall a cluster. Compact a standalone server offline, as above.
+
+`talaan restore` still refuses to run on a member: restore into a single server, then start a new cluster from it
+([replication](replication.md#not-available-in-a-cluster-yet)).
+
+**File-level copies.** A server's snapshot bodies are stored in `snapshots.redb`, next to `raft.redb`, in the data
+directory (talaan-raft 0.7.2). A file-level copy of the data directory, for a backup or a restore, must include both
+files together.
+
