@@ -297,8 +297,16 @@ cluster where it can:
 
 - **The founder** (member 1, `talaan-0` on Kubernetes) refuses to start when its Raft state is
   new but the others have a cluster: *"it lost its data. Give it a new id"*.
-- **Any other member** is copied again by the leader and rejoins. That is safe once it has
-  caught up; the narrow risk is a vote cast while it had no memory of its earlier vote.
+- **Any other member** that comes back empty under its old id stays a Learner: the leader keeps
+  resending from where that member used to be and does not send it a snapshot (known issue, up to and
+  including 0.8.0). Recover it one of two ways:
+  - Restart the current leader. The new leader sends the member a snapshot, and it catches up
+    (about 10 s in a local test). On Kubernetes, delete the leader's pod.
+  - Or give it a new id: `talaan cluster remove <old id>` on a healthy member, start the member with
+    an empty data directory, a new id and `join = true`, then `talaan cluster add` it. A removed id
+    cannot be added again.
+
+  Until it has caught up, the narrow risk is a vote cast while it had no memory of its earlier vote.
 
 **If `talaan-0` (the founder) lost its volume on Kubernetes**, where the id comes from the
 pod's ordinal:

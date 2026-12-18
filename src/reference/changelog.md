@@ -85,6 +85,7 @@ cookie, the LDAP control checks and the member key format can each stop a member
   non-clustered server answers as before.
 
 ### Limits
+- A cluster member that comes back with an empty data directory under its old id stays a Learner: the leader resends from where the member used to be and does not send it a snapshot. Restart the leader (it then sends a snapshot), or remove the old id and add the member under a new id. A fix is planned.
 - Cluster compaction is not in 0.8.0. `talaan compact` on a cluster member and `POST /raft/compact` are refused with a
   message, and no member runs a compactor. Each removed event is a write, and on slow storage that write can take about
   100 ms, which stalls a cluster; cluster compaction returns after a store change. Standalone offline compaction
