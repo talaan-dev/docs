@@ -90,7 +90,7 @@ not start. Use the same file on every member, so a cookie made by one member is 
 setting, a single server uses a random key that is lost at a restart. The
 [configuration](../guides/configuration.md#paged-results-key-080) page has the details.
 
-With the Helm chart, chart 0.10.0 or later creates the Secret `<release>-talaan-paging` for appVersion 0.8.0. GitOps tools must set `ldap.paging.existingSecret` to a Secret they create, or each render makes a new key and rolls the pods. Chart 0.9.x renders no key.
+With the Helm chart, chart 0.10.0 or later creates the Secret `<fullname>-paging` for appVersion 0.8.0, where the chart's full name is `<release>-talaan` by default (the release name alone when it already contains `talaan`). GitOps tools must set `ldap.paging.existingSecret` to a Secret they create, or each render makes a new key and rolls the pods. Chart 0.9.x renders no key.
 
 ## Cluster compaction
 
@@ -107,7 +107,7 @@ Enter certificate mode (`cluster.auth = "both"` or `"certs"`) with a pin for eac
 Upgrade the members to 0.8.0 one at a time, and keep `cluster.auth = "secret"` (the default) on all of them.
 
 Members check each other's release every 10 seconds. The minimum release for the version gate is 0.8.0, and a release
-that cannot be read counts as older. While the gate does not pass, a newer snapshot format is not built, and `talaan cluster add` refuses a joining member
+that cannot be read counts as older. While the gate does not pass, a routine snapshot that follows a history cut or a member revoke is deferred (plain snapshots are not affected), and `talaan cluster add` refuses a joining member
 whose release is older than 0.8.0 or unknown. The gate passes once every member runs 0.8.0.
 
 ### 2. Pin each member
@@ -138,7 +138,7 @@ these fields from 0.8.0, in every mode:
 - `accepted_member_spki`: the pins in `cluster.member_intermediates` that this member accepts. They are pins of
   intermediate certificates.
 - `cert_issuer_spki`: the pin of the intermediate that signed this member's own Raft certificate, read from its
-  certificate file. It is `null` when the file does not include that intermediate.
+  certificate file. It is `null` when the file cannot be read, or does not include the certificate that signed this member's own certificate.
 
 The intermediate pins above are not the member pin that `talaan cluster rebind --spki` takes. Set
 `cluster.member_intermediates` on every member before the switch: the setting is checked only in `both` and `certs`, so
@@ -146,8 +146,10 @@ a mistake shows up at the switch. Then each member's `cert_issuer_spki` must app
 `accepted_member_spki`. If a member reports `null`, its status does not show the issuer, so check that member's
 certificate chain another way (for example with `openssl verify`).
 
-The status request's credential follows `cluster.auth`: in `secret` mode, the cluster secret as a bearer token; in `both`
-and `certs`, a member certificate, because the TLS listener requires one at the handshake.
+The status request's credential follows `cluster.auth`: in `secret` mode, the cluster secret as a bearer token; in `both`,
+the cluster secret or a member certificate; in `certs`, a member certificate only. The TLS listener asks for a member
+certificate at the handshake in `both` and `certs`, so through the binary a request in `both` needs one (see
+[Limits in 0.8.0](#limits-in-080)).
 
 ### 3. Switch every member to `both` or `certs`
 

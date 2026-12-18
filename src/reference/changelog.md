@@ -107,6 +107,45 @@ cookie, the LDAP control checks and the member key format can each stop a member
   and could serve a page. A search with more than one paged-results control is a protocolError. A request frame that
   cannot be decoded exactly gets a Notice of Disconnection (protocolError) and the connection is closed.
 
+## Libraries: talaan-raft 0.7.3 — 2026-12-19
+
+### talaan-raft 0.7.3 (2026-12-19)
+- Added: `Observer` trait and `Cluster::with_observer`, reporting apply time, lock waits and holds, snapshot build time
+  and size, and failed snapshot builds. A cluster without an observer is unchanged.
+- Fixed: after a compaction cut or a Revoke, routine snapshots no longer stop while a member is down.
+
+## Libraries: talaan-metrics 0.4.6 — 2026-12-14
+
+- Raft timing histograms: `talaan_raft_apply_seconds{kind}`, `talaan_raft_lock_wait_seconds{op}`,
+  `talaan_raft_lock_hold_seconds{section}`, `talaan_raft_snapshot_build_seconds` and
+  `talaan_raft_snapshot_body_bytes`. Seconds use 1 ms to 60 s buckets; body sizes use 4 KiB to 1 GiB in powers of 4.
+  Every label value is created at 0 on start. Talaan 0.8.0 feeds them on cluster members.
+
+## Libraries: talaan-raft 0.7.2 — 2026-12-14
+
+### talaan-raft 0.7.2 (2026-12-14)
+- Changed: snapshot bodies are stored in `snapshots.redb`, next to `raft.redb`. A file-level copy must include both files.
+- Changed: the first start after the upgrade builds a snapshot at open. A downgrade to 0.7.1 is only safe before any
+  compaction cut.
+- Fixed: writing a snapshot no longer holds up applies for its whole write, and an install no longer holds the apply lock
+  for the whole import.
+- Fixed: `Cluster::compact` takes one snapshot per cut, not one per window.
+
+## Libraries: talaan-raft 0.7.0 and 0.7.1 — 2026-12-12
+
+### talaan-raft 0.7.1 (2026-12-12)
+- Changed: `Cluster::compact` reports leadership lost during its read barrier as `NotLeader`. The barrier is bounded at 10 s.
+
+### talaan-raft 0.7.0 (2026-12-12)
+- Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- Added: cluster compaction in windows (`Cluster::compact`), snapshot format 3, member revoke (`revoke_member`), key pins
+  on member records (`Member::spki`, `rebind_member`), certificate-mode routers (`http::Auth`, `router_with_auth`) and
+  the `mode`, `accepted_member_spki` and `cert_issuer_spki` status fields.
+- Changed: `add_member` and `rebind_member` answer `NotLeader` (409) when leadership is lost during the read barrier,
+  instead of `Refused` (422).
+- Breaking: `http::router` and `forward::router` take the member's `Arc<Access>`; `Member` has a new `spki` field;
+  `Cluster::start` requires a network that implements `RaftNetworkV2`.
+
 ## Libraries: talaan-ldap 0.6.1 and 0.7.0 — 2026-12-13
 
 ### talaan-ldap 0.7.0 (2026-12-13)
