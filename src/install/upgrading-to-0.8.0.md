@@ -32,8 +32,17 @@ A file-level copy of the data directory, for a backup or a restore, must include
 after the upgrade builds a snapshot when the server opens, and while a new snapshot is being written the disk holds
 about two snapshot bodies at once.
 
-To roll back a cluster member, restore the backup you took before the upgrade: running an earlier
-release on a data directory that 0.8.0 has opened is not tested.
+Take a backup before you upgrade: `talaan backup --output <file>` on a stopped server, or `--url` against a running
+one (see [backup and restore](../guides/backup-restore.md)).
+
+To roll back a member to 0.7.x, stop it, remove the settings that 0.7.x does not know, and start the earlier release on
+the same data directory. 0.7.x refuses unknown settings, so remove `[ldap] paging_key_file`, `cluster.auth`,
+`cluster.cluster_id` and `cluster.member_intermediates` first; a cluster in certificate mode switches back to
+`cluster.auth = "secret"` on every member before any member rolls back. The earlier release ignores `snapshots.redb`.
+In a test of a three-member cluster, a 0.7.2 member started on a data directory that 0.8.0 had opened and caught up
+with the others. `talaan restore` does not run on a cluster member: to rebuild a cluster from a backup, restore it
+into a single server, then start a new cluster from it with `--seed-from` (see
+[replication](../guides/replication.md)).
 
 ### A rollback needs more memory on its first start
 
@@ -84,7 +93,7 @@ negative search size or time limit is a protocolError (2).
 
 ### Set `paging_key_file` on every member
 
-0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes, be
+0.8.0 reads the key that signs the cookies from `[ldap] paging_key_file`. The file must hold at least 32 bytes (for example `head -c 48 /dev/urandom > paging.key`), be
 not readable by other users and not writable by its group (`mode & 0o027 == 0`: for example 0400, 0600, or 0440, which a Kubernetes `fsGroup` mount gives), and be at most 4 KiB. In cluster mode the setting is required: a member without it does
 not start. Use the same file on every member, so a cookie made by one member is accepted by the others. Without the
 setting, a single server uses a random key that is lost at a restart. The
